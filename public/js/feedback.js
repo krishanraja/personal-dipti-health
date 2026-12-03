@@ -2,6 +2,7 @@
 // Each send is one row in the Sheet's Feedback tab. The draft stays on this
 // device until it is sent.
 import { wireMic, MIC } from './today.js';
+import { answeredFeedback } from './progress-model.js';
 
 let ctx, root, sent = false;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,6 +32,8 @@ export function feedbackFrom(screen) { if (screen && screen !== 'feedback') last
 function render() {
   if (!root) return;
   const d = draft.get();
+  // Requests of hers the app now answers, said back to her.
+  const done = answeredFeedback(ctx.canon?.() || {});
   if (sent) {
     root.innerHTML = `<div class="fb fb-done">
       <div class="fb-tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></div>
@@ -51,7 +54,9 @@ function render() {
       <div class="row"><button class="micbtn" data-mic aria-pressed="false">${MIC}<span>Speak</span></button><button class="btn primary grow" data-send>Send</button></div>
     </div>
     <p class="fb-hint" ${d.chip ? 'hidden' : ''}>Tap one. You can say more after.</p>
+    ${!d.chip && done.length ? `<div class="fb-answered"><p><b>${ctx.me?.().dipti ? "You" : "Dipti"} asked for ${esc(done.map(a => a.said).join(', and '))}.</b> ${done.length > 1 ? 'Both are' : 'It is'} in My progress now.</p><button type="button" class="btn tinted" data-progress>Open My progress</button></div>` : ''}
   </div>`;
+  root.querySelector('[data-progress]')?.addEventListener('click', () => ctx.openProgress());
   const ta = root.querySelector('#fbText');
   // No scrolling: long words shrink a little to stay in the box.
   const fitText = () => { ta.style.fontSize = ''; for (let f = 17; ta.scrollHeight > ta.clientHeight + 1 && f > 12; f--) ta.style.fontSize = f - 1 + 'px'; };

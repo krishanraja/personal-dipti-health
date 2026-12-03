@@ -9,6 +9,7 @@ import { noteParts, noteText } from '/js/brief.js';
 import { DOCTOR } from '/js/persona.js';
 import { mountFeedback, feedbackFrom } from '/js/feedback.js';
 import { mountConsole, openConsole } from '/js/console.js';
+import { openProgress } from '/js/progress.js';
 
 /* ---------------- tiny helpers ---------------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -99,6 +100,19 @@ async function save(action, payload) {
     if (e.status === 409) { setSync('warn', 'Sheet needs updating'); syncError = 'Your Sheet needs its latest script. Ask Krish to update it.'; return { ok: false, queued: true, outdated: true }; }
     setSync('warn', `${q.length} waiting to save`);
     return { ok: false, queued: true };
+  }
+}
+// "Let Krish know": sent now or not at all. It never joins the offline queue,
+// so nothing can reach Krish later without her seeing it go. Returns
+// {ok} | {notSetUp} (the Sheet's script or SHARE_TO is not in place yet) | {failed}.
+async function share(payload) {
+  try {
+    const out = await api('/api/write', { method: 'POST', body: { action: 'share', payload, by: who(), opId: opId() }, timeout: 30000 });
+    if (canon) { (canon.notes ||= []).push({ tsUTC: out.timestampUTC || new Date().toISOString(), by: who(), tag: 'shared-with-krish', text: `SHARED WITH KRISH: ${payload.title}\nDATA: ${JSON.stringify({ last: payload.last, kind: payload.kind })}` }); store.set('canon', canon); }
+    return { ok: true };
+  } catch (e) {
+    if (e.status === 409 || (e.status === 422 && /not set up/i.test(e.message))) return { notSetUp: true };
+    return { failed: true };
   }
 }
 // Add a note to the local copy straight away so screens reflect it, then save.
@@ -290,7 +304,7 @@ function listen(onText, onState) {
 
 /* ---------------- views ---------------- */
 function openAsk(text) { go('ask'); sendToChat(text); }
-const ctx = () => ({ openConsole: k => openConsole(k), canon: () => canon, session: () => session, me, who, save, addNote, toast, fit, listen, openSheet, openAsk, go, isWide, shareBrief, recordSpoke, factFlow, refresh: () => refreshAll(), openCondition: id => { go('conditions'); openCondition(id); }, reload: () => loadCanon(), addPhoto: () => { go('ask'); photoToChat(); } });
+const ctx = () => ({ openConsole: k => openConsole(k), openProgress: () => openProgress(ctx()), share, canon: () => canon, session: () => session, me, who, save, addNote, toast, fit, listen, openSheet, openAsk, go, isWide, shareBrief, recordSpoke, factFlow, refresh: () => refreshAll(), openCondition: id => { go('conditions'); openCondition(id); }, reload: () => loadCanon(), addPhoto: () => { go('ask'); photoToChat(); } });
 function buildToday() { mountToday($('#today'), ctx()); }
 function buildRecord() { mountRecord($('#rec'), ctx()); }
 function buildConditions() { mountConditions($('#conds'), ctx()); }

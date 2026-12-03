@@ -3,8 +3,8 @@
 import { requireAuth } from '../lib/auth.js';
 import { pingSheet } from '../lib/sheet.js';
 
-export const SHEET_VERSION = '2026-11-08b';
-export const NEEDED = ['feedback', 'journal', 'chat', 'check', 'appointment'];
+export const SHEET_VERSION = '2026-12-03';
+export const NEEDED = ['feedback', 'journal', 'chat', 'check', 'appointment', 'share'];
 
 export default async function handler(req, res) {
   if (!requireAuth(req, res)) return;

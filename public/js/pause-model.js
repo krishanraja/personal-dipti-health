@@ -24,22 +24,12 @@ export function pauseNote(p, { reason = '', until = '' } = {}) {
 }
 export const resumeNote = p => noteText(`BACK ON: ${p.nextStep}`, { pid: p.id, step: p.nextStep });
 
-// Is this priority's step set aside today? The latest choice for it wins. A
-// pause covers the step as it was worded: if the step is changed, the new
-// one is not set aside. Returns {until, reason} or null.
+// Is this priority's step set aside today? The latest choice for it wins
+// (stepState below). A pause covers the step as it was worded: if the step is
+// changed, the new one is not set aside. Returns {until, reason} or null.
 export function pauseOf(canon, p, today) {
-  if (!p?.id || !p.nextStep) return null;
-  let last = null;
-  for (const n of canon?.notes || []) {
-    if (n.tag !== PAUSE && n.tag !== RESUME) continue;
-    const d = noteData(n);
-    if (!d || d.pid !== p.id) continue;
-    if (!last || String(n.tsUTC) >= String(last.n.tsUTC)) last = { n, d };
-  }
-  if (!last || last.n.tag !== PAUSE) return null;
-  if (String(last.d.step).trim() !== String(p.nextStep).trim()) return null;
-  if (last.d.until && last.d.until <= today) return null; // its time has come
-  return { until: last.d.until || '', reason: last.d.reason || '' };
+  const s = stepState(canon, p, today);
+  return s?.state === 'paused' ? { until: s.until, reason: s.reason } : null;
 }
 
 // "Until 17 Nov", or "Until you ask".
@@ -49,4 +39,41 @@ export function pauseLine(pz) {
   if (!pz.until) return 'Set aside until you bring it back';
   const [, m, d] = pz.until.split('-').map(Number);
   return `Set aside until ${d} ${MON[m - 1]}`;
+}
+
+// "Done it": the Notes row it writes. It names the priority and the step, so
+// the step stays done even if the box is closed without saying what is next.
+export const DONE_PREFIX = 'DIPTI SAYS: Done: ';
+export const doneNote = p => noteText(`${DONE_PREFIX}${p.nextStep}`, { pid: p.id, step: p.nextStep, done: true });
+
+// Where one priority's step stands: 'done', 'paused' (with until and reason)
+// or null (open). The latest of her choices for this step wins. Older "Done"
+// rows carry no DATA; they are matched by the step's wording. A "Not now" and
+// a "Done" for the same step within a minute of each other count as done:
+// both taps were her saying it is off her plate today (seen 23 Nov 2026).
+export const SAME_MINUTE = 60000;
+export function stepState(canon, p, today) {
+  if (!p?.id || !p.nextStep) return null;
+  const step = String(p.nextStep).trim();
+  const ev = [];
+  for (const n of canon?.notes || []) {
+    const t = Date.parse(n.tsUTC);
+    if (!Number.isFinite(t)) continue;
+    if (n.tag === PAUSE || n.tag === RESUME) {
+      const d = noteData(n);
+      if (d && d.pid === p.id && String(d.step).trim() === step) ev.push({ t, kind: n.tag === PAUSE ? 'paused' : 'open', d });
+    } else if (n.tag === 'dipti-says' && String(n.text || '').startsWith(DONE_PREFIX)) {
+      const d = noteData(n);
+      const said = (d?.step ?? String(n.text).split('\nDATA: ')[0].slice(DONE_PREFIX.length)).trim();
+      if (said === step && (!d?.pid || d.pid === p.id)) ev.push({ t, kind: 'done', d: d || {} });
+    }
+  }
+  if (!ev.length) return null;
+  ev.sort((a, b) => a.t - b.t);
+  const last = ev[ev.length - 1];
+  if (last.kind === 'paused' && ev.some(e => e.kind === 'done' && last.t - e.t <= SAME_MINUTE)) return { state: 'done' };
+  if (last.kind === 'done') return { state: 'done' };
+  if (last.kind === 'open') return null;
+  if (last.d.until && last.d.until <= today) return null; // its time has come
+  return { state: 'paused', until: last.d.until || '', reason: last.d.reason || '' };
 }

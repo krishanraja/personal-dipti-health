@@ -61,7 +61,9 @@ test('fact checker writes: appointments, a check, and a change that counts as ch
   assert.equal(canon.appointments[0].date.slice(0, 10).length, 10);
   assert.ok(canon.appointments[0].checked);
   assert.ok(canon.medications[0].checked);
-  assert.ok(canon.changelog.some(x => x.key === 'Med Q.checked' && x.by === 'Dipti'));
+  // The tick is logged in the Sheet, and left out of what the app reads.
+  assert.ok(api.tabs.Changelog.rows.some(r => r[2] === 'Med Q.checked' && r[5] === 'Dipti'));
+  assert.ok(!canon.changelog.some(x => /\.checked$/.test(x.key)));
 });
 
 test('a Sheet without the new Appointments tab still reads, and setup() adds it', () => {
@@ -215,4 +217,68 @@ test('daily reminder: off until armed, never twice, only on a day without a chec
   assert.equal(api.mail.length, 1);
   api.run('stopReminder');
   assert.equal(api.triggers.length, 0);
+});
+
+// Invented record with a test to repeat, a result awaited and a cancelled visit.
+const DUE_SEED = {
+  priorities: [
+    { id: 'P1', rank: '1', title: 'Example tooth pain', status: 'waiting', nextStep: 'Starting medicine X today. Check lft and hmg in 1 month', updated: '2026-12-03' },
+    { id: 'P2', rank: '2', title: 'Example tummy pain', status: 'waiting', plan: 'Get the stool test results', updated: '2026-10-26' },
+  ],
+  changelog: [
+    { ts: '2026-10-26T10:00:00.000Z', tab: 'Priorities', key: 'P1.nextStep', old: '', new: 'Consult with Dr Example', by: 'Dipti', source: 'app' },
+    { ts: '2026-11-10T09:01:00.000Z', tab: 'Priorities', key: 'P1.nextStep', old: '', new: 'Cancelled', by: 'Dipti', source: 'app' },
+    { ts: '2026-11-12T09:00:00.000Z', tab: 'Priorities', key: 'P1.nextStep', old: '', new: 'Starting medicine X today. Check lft and hmg in 1 month', by: 'Dipti', source: 'app' },
+  ],
+  notes: [{ tsUTC: '2026-10-17T08:00:00.000Z', by: 'Krish', tag: 'record', text: 'REPORTED: Tummy pain, current; stool tests ordered.' }],
+  testResults: [{ date: '2026-10-05', test: 'SGPT', result: '40' }],
+};
+
+test('due list: the Sheet\'s copy of the rules gives the same lines as the app\'s', async () => {
+  const { emailLines } = await import('../public/js/due-model.js');
+  const api = createSheetApi({ secret: 's', seed: DUE_SEED });
+  const canon = api.get({ secret: 's', action: 'read' });
+  for (const today of ['2026-11-05', '2026-11-20', '2026-12-06', '2026-12-20', '2027-01-30']) {
+    assert.deepEqual(api.call('dueLines_', canon, today), emailLines(canon, today), today);
+  }
+  assert.equal(api.call('dueLines_', canon, '2026-12-06').length, 2);
+});
+
+test('let Krish know: nothing is sent without her tap, nothing without SHARE_TO, and the note follows the send', () => {
+  const api = createSheetApi({ secret: 's', seed: DUE_SEED });
+  api.props.REMINDER_TO = 'her@example.com';
+  // Reading, checking in and a fact check send nothing.
+  api.get({ secret: 's', action: 'read' });
+  api.post({ secret: 's', action: 'checkin', by: 'Dipti', payload: { answers: { tooth: 9, abdomen: 2, fatigue: 8, sleep: 'poor', bowels: 'normal', mood: 'very-low' } } });
+  api.post({ secret: 's', action: 'note', by: 'Dipti', payload: { tag: 'dipti-says', text: 'Example: worse than before (fact check)' } });
+  assert.equal(api.mail.length, 0);
+  // Her tap, before Krish has set SHARE_TO: refused, nothing sent, no note.
+  const body = { secret: 's', action: 'share', by: 'Dipti', payload: { text: 'Example pattern.\nExample step.', last: '2026-11-23T14:00:00Z', title: 'Example', kind: 'mood' } };
+  const r1 = api.post(body);
+  assert.equal(r1.ok, false);
+  assert.match(r1.error, /^not set up/);
+  assert.equal(api.mail.length, 0);
+  assert.ok(!api.get({ secret: 's', action: 'read' }).notes.some(n => n.tag === 'shared-with-krish'));
+  // With SHARE_TO: one email to that address only, then the note.
+  api.props.SHARE_TO = 'krish@example.com';
+  assert.equal(api.post({ ...body, opId: 'op-share-1' }).ok, true);
+  assert.equal(api.mail.length, 1);
+  assert.equal(api.mail[0].to, 'krish@example.com');
+  assert.match(api.mail[0].body, /^Example pattern\.\nExample step\./);
+  const shared = api.get({ secret: 's', action: 'read' }).notes.filter(n => n.tag === 'shared-with-krish');
+  assert.equal(shared.length, 1);
+  assert.match(shared[0].text, /"last":"2026-11-23T14:00:00Z"/);
+  // The same tap sent twice (a lost reply) sends once.
+  api.post({ ...body, opId: 'op-share-1' });
+  assert.equal(api.mail.length, 1);
+});
+
+test('daily reminder: carries at most two due lines, and still nothing about how she feels', () => {
+  const api = createSheetApi({ secret: 's', seed: DUE_SEED });
+  api.props.REMINDER_TO = 'someone@example.com';
+  const r = api.run('dailyReminder');
+  assert.equal(r.sent, true);
+  assert.ok(r.due <= 2);
+  assert.doesNotMatch(api.mail[0].body, /tooth|tummy|pain|medicine|mood|tired/i);
+  assert.equal((api.mail[0].body.match(/^- /gm) || []).length, r.due);
 });

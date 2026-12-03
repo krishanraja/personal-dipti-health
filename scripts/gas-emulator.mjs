@@ -110,6 +110,8 @@ export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null
     tabs, logs, locks, mail, triggers, props,
     setup: () => ctx.setup(),
     run: name => ctx[name](),
+    // Call one function in Code.gs with arguments; the answer comes back as plain JSON.
+    call: (name, ...args) => JSON.parse(JSON.stringify(ctx[name](...JSON.parse(JSON.stringify(args))))),
     get: params => JSON.parse(ctx.doGet({ parameter: params }).getContent()),
     post: body => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(body) } }).getContent()),
   };
@@ -120,7 +122,7 @@ export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null
 export const CANON_TABS = {
   priorities: 'Priorities', appointments: 'Appointments', conditions: 'Conditions', medications: 'Medications', testResults: 'TestResults',
   checkins: 'CheckIns', questions: 'Questions', gaps: 'KnowledgeGaps', clinicians: 'Clinicians',
-  evidence: 'Evidence', sources: 'Sources', notes: 'Notes',
+  evidence: 'Evidence', sources: 'Sources', notes: 'Notes', changelog: 'Changelog', feedback: 'Feedback',
 };
 function seedTabs(tabs, c, TABS) {
   const put = (tab, rows) => rows.forEach(r => tabs[tab].appendRow(r.map(v => v ?? '')));

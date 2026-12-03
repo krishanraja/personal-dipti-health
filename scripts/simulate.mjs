@@ -19,6 +19,9 @@ import { historyEvents, priorities, medicines } from '../public/js/record-model.
 import { doctorNote } from '../public/js/brief.js';
 import { patientContext } from '../api/ask.js';
 import { fixture } from './fixture.mjs';
+import { dueItems } from '../public/js/due-model.js';
+import { badRun } from '../public/js/patterns-model.js';
+import { medEvents } from '../public/js/progress-model.js';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const PORT = 3100 + Math.floor(Math.random() * 400);
@@ -275,6 +278,24 @@ check('A note for the dentist carries only the dentist\'s questions, two at most
 });
 const grew = { before: bankSize(bankBefore), after: bankSize(b) };
 check('Bank grew from this session', () => assert.ok(grew.after > grew.before));
+
+// "Let Krish know": only her tap, and nothing at all until Krish sets SHARE_TO.
+const shareKri = await kri.write('share', { text: 'Example pattern.', last: '2026-01-01T00:00:00Z', title: 'Example' });
+const shareDip = await dip.write('share', { text: 'Example pattern.', last: '2026-01-01T00:00:00Z', title: 'Example', kind: 'mood' });
+const canonEnd = await dip.call('/api/canon');
+check('Let Krish know: the family cannot send it; without SHARE_TO nothing is sent and nothing noted', () => {
+  assert.equal(shareKri.status, 403);
+  assert.equal(shareDip.status, 422);
+  assert.match(shareDip.error, /not set up/);
+  assert.ok(!canonEnd.notes.some(n => n.tag === 'shared-with-krish'));
+});
+check('Due items, the run of bad days and medicine changes come from the record as the Sheet returns it', () => {
+  const due = dueItems(canonEnd).map(d => d.kind);
+  assert.ok(due.includes('result') && due.includes('test'), due.join(','));
+  assert.ok(badRun(canonEnd));
+  assert.ok(medEvents(canonEnd).some(e => e.items.some(i => i.text.startsWith('Medicine B dose changed'))));
+  assert.ok(!canonEnd.changelog.some(r => /\.checked$/.test(r.key)));
+});
 
 server.kill();
 const pass = results.filter(r => r[0] === 'PASS').length;

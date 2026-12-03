@@ -36,6 +36,7 @@ const draft = {
 export function openConsole(start) {
   if (start === 'journal') return journal();
   if (typeof start === 'string' && start.startsWith('med:')) return medChange(ctx.canon() || {}, start.slice(4));
+  if (start === 'result' || start === 'appt') return run(start); // from the due list
   const canon = ctx.canon() || {};
   const day = localDay(new Date());
   const checked = (canon.checkins || []).some(c => localDay(c.tsUTC || c.tsLocal) === day);
@@ -146,14 +147,14 @@ function medChange(canon, preset = '') {
         const v = id => l.querySelector(id)?.value.trim() || '';
         const name = m.isNew ? v('#mName') : m.name;
         if (!name) { ctx.toast('Add the medicine name'); return; }
-        save({ name, dose: v('#mDose'), timing: v('#mTime'), status: 'current', checked: true }, m.isNew ? `${name} added` : `${name} updated`);
+        save({ name, dose: v('#mDose'), timing: v('#mTime'), status: 'current', checked: true }, m.isNew ? `${name} added` : `${name} updated`, '', m.isNew);
       };
     });
   };
   // One save per tap: the Sheet takes a few seconds, and her Changelog shows
   // each medicine saved twice while the button sat there.
   let busy = false;
-  async function save(payload, title, note = '') {
+  async function save(payload, title, note = '', isNew = false) {
     if (busy) return;
     busy = true;
     document.querySelectorAll('.flow [data-save], .flow [data-ch]').forEach(b => { b.disabled = true; if (b.matches('[data-save]')) b.textContent = 'Saving…'; });
@@ -162,7 +163,34 @@ function medChange(canon, preset = '') {
     const list = (canon.medications ||= []);
     const row = list.find(x => x.name === payload.name);
     if (row) Object.assign(row, payload); else list.push({ ...payload });
+    // A new medicine: one follow-up for its other name and what it is for,
+    // so it does not sit on her list as a name alone.
+    const now = list.find(x => x.name === payload.name) || payload;
+    if (isNew && (!String(now.generic || '').trim() || !String(now.purpose || '').trim())) return medInfoStep(now, r, title);
     saved(r, title);
+  }
+  function medInfoStep(med, r0, title) {
+    busy = false;
+    flow(`${head()}<p class="kicker">${esc(med.name)} added</p><h1>What is it for?</h1><p class="soft">If you know. It is on the box or the prescription.</p>
+      <div class="form">
+        <label>Its other name<input id="mGen" maxlength="60" value="${esc(med.generic || '')}" placeholder="e.g. paracetamol" autocomplete="off"></label>
+        <label>What it treats<input id="mFor" maxlength="80" value="${esc(med.purpose || '')}" placeholder="e.g. pain relief"></label>
+      </div>
+      <div class="row"><button class="btn ghost" data-skip>I do not know</button><button class="btn primary grow" data-save>Save</button></div>`, l => {
+      l.querySelector('[data-back]').onclick = () => saved(r0, title);
+      l.querySelector('[data-skip]').onclick = () => saved(r0, title);
+      l.querySelector('[data-save]').onclick = async e => {
+        const v = id => l.querySelector(id)?.value.trim() || '';
+        const p = { name: med.name };
+        if (v('#mGen')) p.generic = v('#mGen');
+        if (v('#mFor')) p.purpose = v('#mFor');
+        if (!p.generic && !p.purpose) return saved(r0, title);
+        e.currentTarget.disabled = true; e.currentTarget.textContent = 'Saving…';
+        const r = await ctx.save('medication', p);
+        Object.assign(med, p);
+        saved(r, `${med.name} saved`);
+      };
+    });
   }
   // Opened from a check-in note that named this medicine: start at "what changed".
   if (preset && cur.some(x => x.name === preset)) { m.name = preset; return step2(); }

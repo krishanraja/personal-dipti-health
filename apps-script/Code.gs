@@ -47,7 +47,7 @@ var TABS = {
 };
 var OPS_KEEP = 2000;
 // Shown in the app's settings, so it is easy to see this script is current.
-var VERSION = '2026-11-08b';
+var VERSION = '2026-12-03';
 var JOURNAL_PREVIEW = 400;
 
 var APPT_STATUS = ['booked', 'done', 'moved', 'cancelled'];
@@ -234,7 +234,13 @@ function readCanon() {
     // Older chat notes carried their full reply data; it is left in the Sheet
     // but never sent to the app.
     notes: arr('Notes').map(function (n) { if (n.tag === 'concern') n.text = String(n.text).split('\nDATA: ')[0]; return n; }),
-    changelog: arr('Changelog').slice(-100), // last 100 only; full history lives in the sheet
+    // The last 300 changes, without the "still right" ticks (most of the tab):
+    // enough for the step and medicine history My progress and the due list
+    // read. The full history lives in the Sheet.
+    changelog: arr('Changelog').filter(function (r) { return !/\.checked$/.test(r.key); }).slice(-300),
+    // Her feedback about the app, slim: so the app can say which requests are
+    // answered. Never her personal words beyond what she typed here.
+    feedback: arr('Feedback').slice(-50).map(function (f) { return { ts: f.ts, chip: f.chip, text: f.text, status: f.status }; }),
     sheetUrl: ss.getUrl ? ss.getUrl() : '',
     serverTimeUTC: nowUTC(),
     serverTimeLocal: nowLocal()
@@ -482,6 +488,27 @@ var ACTIONS = {
     return json({ ok: true });
   },
 
+  // "Let Krish know": sent only by her tap on the bad-run card. One email with
+  // the pattern and the one thing to do today, to SHARE_TO (Krish's address,
+  // a script property). Without SHARE_TO nothing is sent and the app says it
+  // is not set up yet. The Notes row is written only after the email has gone.
+  share: function (p, by) {
+    var bad = need(p, ['text', 'last']);
+    if (bad) return err(bad);
+    var to = shareTo();
+    if (!to) return err('not set up: add SHARE_TO');
+    var title = String(p.title || 'A pattern in her check-ins').slice(0, 120);
+    MailApp.sendEmail({
+      to: to,
+      name: 'Holistic',
+      subject: 'Dipti asked Holistic to let you know',
+      body: String(p.text).slice(0, 1500) + '\n\nSent because she tapped "Let Krish know". Nothing else was sent.\n\nHolistic'
+    });
+    var tsU = nowUTC();
+    appendObj('Notes', { tsUTC: tsU, by: by, tag: 'shared-with-krish', text: 'SHARED WITH KRISH: ' + title + '\nDATA: ' + JSON.stringify({ last: String(p.last).slice(0, 40), kind: String(p.kind || '').slice(0, 20) }) });
+    return json({ ok: true, timestampUTC: tsU });
+  },
+
   medication: function (p, by) {
     var bad = need(p, ['name']);
     if (bad) return err(bad);
@@ -535,14 +562,148 @@ function upgradeTab(name) {
 /* ---------- daily check-in reminder ---------- */
 
 // One short email in the evening, only on a day she has not checked in. It
-// says nothing about her health (email is less private than her Sheet); it
-// opens the check-in in one tap. Off until Krish arms it:
+// opens the check-in in one tap. Email is less private than her Sheet, so the
+// only health detail it carries is up to two "due this week" lines (a test's
+// name and date, or that a visit was cancelled), never a value or a symptom.
+// Off until Krish arms it:
 //   1. Project Settings > Script properties: add REMINDER_TO = her email.
 //      Optional: REMINDER_HOUR (0-23, India time, default 19).
 //   2. Run setupReminder() once and allow the permissions it asks for.
 // stopReminder() turns it off. Each email sent is a row in _Ops.
 var APP_URL = 'https://www.xrds.au/?checkin=1';
 var REMINDER_HOUR = 19;
+
+/* ---------- what is due (a copy of public/js/due-model.js) ---------- */
+// The same rules as the app's due list, for the evening email. A test in
+// test/sheet.test.js holds the two equal on the same record.
+var DUE_TESTS = [
+  ['liver', 'liver test', /\b(lft|lfts|liver|sgpt|sgot|alt|ast|ggt|bilirubin)\b/i],
+  ['blood', 'blood count', /\b(hmg|hemogram|haemogram|cbc|blood count|hb|haemoglobin|hemoglobin|platelets?)\b/i],
+  ['sugar', 'sugar test', /\b(hba1c|sugar|glucose)\b/i],
+  ['thyroid', 'thyroid test', /\b(tsh|thyroid|t3|t4)\b/i],
+  ['kidney', 'kidney test', /\b(kft|rft|kidney|creatinine|urea)\b/i],
+  ['cortisol', 'cortisol test', /\bcortisol\b/i],
+  ['vitd', 'vitamin D test', /\bvit(amin)?\.? ?d\b/i],
+  ['b12', 'B12 test', /\b(b12|cobalamin)\b/i],
+  ['stool', 'stool test', /\bstool\b/i],
+  ['urine', 'urine test', /\burine\b/i]
+];
+var DUE_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+var DUE_NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, six: 6 };
+
+function dueDayText_(d) { var x = String(d).split('-'); return Number(x[2]) + ' ' + DUE_MON[Number(x[1]) - 1]; }
+function dueDayOf_(s) {
+  var t = Date.parse(s);
+  if (!isNaN(t)) return Utilities.formatDate(new Date(t), TZ, 'yyyy-MM-dd');
+  return /^\d{4}-\d{2}-\d{2}/.test(String(s)) ? String(s).slice(0, 10) : '';
+}
+function dueAdd_(d, n, unit) {
+  var x = new Date(d + 'T12:00:00Z');
+  if (unit === 'month') x.setUTCMonth(x.getUTCMonth() + n); else x.setUTCDate(x.getUTCDate() + n * (unit === 'week' ? 7 : 1));
+  return x.toISOString().slice(0, 10);
+}
+function dueBetween_(a, b) { return Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86400000); }
+function dueTestsIn_(s) { return DUE_TESTS.filter(function (t) { return t[2].test(s); }); }
+function dueJoin_(l) { return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]; }
+function dueCap_(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function dueData_(text) { var i = String(text).indexOf('\nDATA: '); if (i < 0) return null; try { return JSON.parse(String(text).slice(i + 7)); } catch (ex) { return null; } }
+function dueResultSince_(c, t, day) {
+  return (c.testResults || []).some(function (r) { return t[2].test(r.test + ' ' + (r.notes || '')) && dueDayOf_(r.date) >= day; });
+}
+
+function dueTexts_(c) {
+  var out = [];
+  var log = (c.changelog || []).filter(function (r) { return r.tab === 'Priorities' && /\.(nextStep|plan)$/.test(r.key); });
+  log.forEach(function (r) { if (String(r.new || '').trim()) out.push({ text: String(r.new), day: dueDayOf_(r.ts) }); });
+  (c.priorities || []).forEach(function (p) {
+    ['nextStep', 'plan'].forEach(function (f) {
+      var v = String(p[f] || '').trim();
+      if (!v || log.some(function (r) { return r.key === p.id + '.' + f && String(r.new).trim() === v; })) return;
+      var day = dueDayOf_(p.updated);
+      if (day) out.push({ text: v, day: day });
+    });
+  });
+  (c.notes || []).forEach(function (n) {
+    if (!/^(fact|dipti-says|record|journal|found-out|symptom-log)$/.test(n.tag)) return;
+    var day = dueDayOf_(n.tsUTC);
+    if (day) out.push({ text: String(n.text).split('\nDATA: ')[0].split('\nRID: ')[0], day: day });
+  });
+  return out.filter(function (x) { return x.day; }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; });
+}
+
+// Every due item: {id, kind, due, email}. Soonest first.
+function dueItems_(c, today) {
+  var texts = dueTexts_(c), cleared = {}, out = [], order = [], by = {}, m, re;
+  (c.notes || []).forEach(function (n) { if (n.tag === 'due-cleared') { var d = dueData_(n.text); if (d && d.id) cleared[d.id] = true; } });
+  texts.forEach(function (x) {
+    re = /\b(?:check|re-?check|repeat|redo|re-?do|retest|re-?test)\s+([a-z0-9 ,&\/+.-]{2,50}?)\s+(?:again\s+)?(?:in|after)\s+(?:about\s+)?(\d+|an?|one|two|three|four|six)\s+(day|week|month)s?\b/ig;
+    while ((m = re.exec(x.text))) {
+      var tests = dueTestsIn_(m[1]);
+      if (!tests.length) continue;
+      var n = /^\d+$/.test(m[2]) ? Number(m[2]) : DUE_NUM[m[2].toLowerCase()] || 1;
+      var id = 'test:' + tests.map(function (t) { return t[0]; }).join('+');
+      if (!by[id]) order.push(id);
+      by[id] = { id: id, tests: tests, from: x.day, due: dueAdd_(x.day, n, m[3].toLowerCase()) };
+    }
+  });
+  order.forEach(function (id) {
+    var it = by[id];
+    if (cleared[id]) return;
+    var left = it.tests.filter(function (t) { return !dueResultSince_(c, t, it.from); });
+    if (!left.length) return;
+    var toGo = dueBetween_(today, it.due);
+    if (toGo > 7 || toGo < -60) return;
+    out.push({ id: id, kind: 'test', due: it.due, email: dueCap_(dueJoin_(left.map(function (t) { return t[1]; }))) + ': due about ' + dueDayText_(it.due) });
+  });
+  var asked = {}, askedOrder = [];
+  texts.forEach(function (x) {
+    re = /\b([a-z0-9][a-z0-9 .-]{1,30}?)\s+tests?\s+(?:were\s+|was\s+|have been\s+|has been\s+)?(ordered|taken|sent|given)\b/ig;
+    while ((m = re.exec(x.text))) {
+      if (/^no\b/i.test(m[1].trim())) continue;
+      dueTestsIn_(m[1]).forEach(function (t) { var id = 'result:' + t[0]; if (!asked[id]) { asked[id] = { id: id, t: t, from: x.day }; askedOrder.push(id); } });
+    }
+  });
+  askedOrder.forEach(function (id) {
+    var it = asked[id];
+    if (cleared[id] || dueResultSince_(c, it.t, it.from)) return;
+    var waited = dueBetween_(it.from, today);
+    if (waited < 14 || waited > 120) return;
+    out.push({ id: id, kind: 'result', due: it.from, email: dueCap_(it.t[1] + ' result') + ': asked for around ' + dueDayText_(it.from) + ', none in your record yet' });
+  });
+  var rows = (c.changelog || []).filter(function (r) { return r.tab === 'Priorities' && /\.nextStep$/.test(r.key); })
+    .map(function (r) { return { pid: String(r.key).split('.')[0], text: String(r.new || '').trim(), day: dueDayOf_(r.ts), t: Date.parse(r.ts) || 0 }; })
+    .filter(function (r) { return r.day; }).sort(function (a, b) { return a.t - b.t; });
+  var pids = [];
+  rows.forEach(function (r) { if (pids.indexOf(r.pid) < 0) pids.push(r.pid); });
+  pids.forEach(function (pid) {
+    var steps = rows.filter(function (r) { return r.pid === pid; }), prev = '', found = null;
+    steps.forEach(function (r, i) {
+      if (r.text && /\bcancel(l?ed|s)?\b/i.test(r.text)) {
+        var visit = /\b(consult|consultation|appointment|visit|see|seeing|review|follow[- ]?up|meet|check-?up)\b/i.test(r.text) && r.text.length > 12 ? r.text : prev;
+        var id = 'visit:' + pid + ':' + r.day;
+        var later = steps.slice(i + 1).some(function (s2) { return s2.text && /\b(booked|appointment (on|for|at))\b/i.test(s2.text) && !/\bcancel(l?ed|s)?\b/i.test(s2.text); });
+        var appt = (c.appointments || []).some(function (a) { return dueDayOf_(a.date) >= r.day && a.status !== 'cancelled'; });
+        var age = dueBetween_(r.day, today);
+        if (/\b(consult|consultation|appointment|visit|see|seeing|review|follow[- ]?up|meet|check-?up)\b/i.test(visit) && !later && !appt && !cleared[id] && age >= 0 && age <= 60) {
+          found = { id: id, kind: 'visit', due: r.day, email: 'A new visit: the last one was cancelled on ' + dueDayText_(r.day) };
+        }
+      }
+      if (r.text && !/\bcancel(l?ed|s)?\b/i.test(r.text)) prev = r.text;
+    });
+    if (found) out.push(found);
+  });
+  return out.sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
+}
+
+// At most two lines for the evening email.
+function dueLines_(c, today) {
+  return dueItems_(c, today).slice(0, 2).map(function (x) { return x.email; });
+}
+
+function shareTo() {
+  var p = PropertiesService.getScriptProperties().getProperty('SHARE_TO');
+  return p ? String(p).trim() : '';
+}
 
 function reminderTo() {
   var p = PropertiesService.getScriptProperties().getProperty('REMINDER_TO');
@@ -563,19 +724,28 @@ function dailyReminder() {
   var to = reminderTo();
   if (!to) return { sent: false, why: 'no REMINDER_TO' };
   if (checkedInToday()) return { sent: false, why: 'checked in today' };
+  // What is due this week, worked out from her record (at most two lines,
+  // test names and dates only: never a value or a symptom).
+  var due = [];
+  try {
+    var c = readCanon();
+    due = dueLines_(c, Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
+  } catch (ex) { due = []; }
+  var dueText = due.length ? '\n\nDue this week:\n' + due.map(function (l) { return '- ' + l; }).join('\n') : '';
+  var dueHtml = due.length ? '<p style="margin-top:18px"><b>Due this week</b></p><ul>' + due.map(function (l) { return '<li>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</li>'; }).join('') + '</ul>' : '';
   MailApp.sendEmail({
     to: to,
     name: 'Holistic',
     subject: 'How are you today?',
     body: 'Hi Dipti,\n\nA 30-second check-in, whenever suits you this evening:\n' + APP_URL +
-      '\n\nEach one helps you and your doctors see how things are moving.\n\nHolistic',
+      '\n\nEach one helps you and your doctors see how things are moving.' + dueText + '\n\nHolistic',
     htmlBody: '<p>Hi Dipti,</p><p>A 30-second check-in, whenever suits you this evening.</p>' +
       '<p><a href="' + APP_URL + '" style="display:inline-block;padding:12px 20px;border-radius:12px;background:#0f6e64;color:#fff;text-decoration:none;font-weight:600">Check in now</a></p>' +
-      '<p style="color:#666">Each one helps you and your doctors see how things are moving.</p>'
+      '<p style="color:#666">Each one helps you and your doctors see how things are moving.</p>' + dueHtml
   });
   var ops = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('_Ops');
-  if (ops) appendObj('_Ops', { opId: 'reminder-' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), ts: nowUTC(), action: 'reminder', result: '{"sent":true}' });
-  return { sent: true };
+  if (ops) appendObj('_Ops', { opId: 'reminder-' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), ts: nowUTC(), action: 'reminder', result: JSON.stringify({ sent: true, due: due.length }) });
+  return { sent: true, due: due.length };
 }
 
 function stopReminder() {
