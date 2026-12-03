@@ -16,7 +16,10 @@ It is built on the design system, architecture and mission of Beside (`krishanra
 - **Record.** Priorities, medicines, results, questions, things to clear up, doctors and history. Each section links to its tab in the Sheet.
 - **My care.** Her conditions grouped into a few areas of the body, each with the person who looks after it and where it stands. What is being looked into now comes first; everything else is known and looked after. Open an area to see each condition in plain words, and open a condition for what it is and what it is linked to in her record (the research pack's map, medicines first).
 - **Ask Ellie.** A chat with a young English GP who knows her whole record and the research pack in her Sheet. Replies are streamed. She can use voice or a photo.
-- **Still right? (the fact checker).** Her medicines, symptoms and appointments change often, so the app keeps asking, gently. A few quick checks come up each day on Today (and in the overview): "Are you still taking X?", "Did you see Dr Y yesterday?", "How is your tooth pain now?". One tap answers; a change asks for the new dose or date on a second screen. Anything not confirmed in 7 days comes round again; a booked appointment that has passed comes first. Each answer is written to her Sheet and its Changelog straight away. In chat, when she mentions a change ("I stopped X", "the dentist moved me to Friday"), Ellie shows a confirm card, and nothing is written until she taps Yes.
+- **Still right? (the fact checker).** Her medicines, symptoms and appointments change often, so the app keeps asking, gently. At most three quick checks a day come up on Today (and in the overview): "Are you still taking X?", "Did you see Dr Y yesterday?", "How is your tooth pain now?". A medicine her list and her prescription disagree on comes first, as a real choice between the two ("Yes, 20 mg" or "What the prescription says"). A new medicine with no other name or purpose gets one follow-up for both. One tap answers; a change asks for the new dose or date on a second screen. A confirmed fact rests for 30 days; oldest checks come first. Each answer is written to her Sheet and its Changelog straight away. In chat, when she mentions a change ("I stopped X", "the dentist moved me to Friday"), Ellie shows a confirm card, and nothing is written until she taps Yes.
+- **My progress.** Her tooth, tummy and tiredness scores over time (one small chart each, 0 to 10) and her mood as a strip of days, with every medicine change as a numbered marker on the same days, and a table of each change with the week before and the week after. Side by side only: it never says a medicine caused a change. From Record, and from the overview's check-in card. It answers two of her feedback requests, and Feedback says so.
+- **A run of bad days.** When her last three check-ins in a row were very low in mood, or one pain stayed at 8 or more three times running, or she has twice said her tiredness is worse, Today shows one calm card: the pattern in her own numbers and one thing to do today. "Let Krish know" emails him the pattern, and only when she taps it (Ruling, Krish, 2026-12-03); "Okay" hides it until a new run starts.
+- **What is due.** Worked out from her record, never typed twice: a test a step says to repeat ("check X in 1 month", due from the day the step was written), a result she was told about over two weeks ago with none in her results, and a visit that was cancelled with nothing booked since. Each clears itself when a result or booking is added, or when she taps "Not needed". On Today, in the overview, and (at most two lines, names and dates only) in the evening reminder email.
 - **Appointments.** In Record: what is coming up and what is done, with an Add button. The next one shows on Today, and summaries for a doctor list that doctor's next appointment and when the medicine list was last confirmed.
 - **Add to my record.** One round + (or "+ Add" on a computer) opens everything she can add: write or talk it through (as long as she likes, typed, spoken or dictated), how she feels today, a symptom, a medicine change, a test result (photo or typed), an appointment, a question for a doctor, and tablets taken.
 - **Feedback.** One tap on how it feels to use (confusing, missing, not right, too much to read, hard to tap or see, or I like this), then an optional note, typed or spoken. Each one is a row in the Sheet's Feedback tab, with the screen she came from.
@@ -24,7 +27,7 @@ It is built on the design system, architecture and mission of Beside (`krishanra
 
 ### How it behaves
 
-- **Nothing scrolls, on any device.** Every screen fits the window. Long lists turn pages (arrows, swipe, or the arrow keys) instead of scrolling, and each list re-packs itself when the window changes size. The one exception is the chat thread with Dr Ellie. `scripts/noscroll.mjs` checks every screen at 12 sizes, from a 320 px phone to a 1920 px desktop, in portrait and landscape.
+- **Nothing scrolls, on any device.** Every screen fits the window. Long lists turn pages (arrows, swipe, or the arrow keys) instead of scrolling, and each list re-packs itself when the window changes size. The one exception is the chat thread with Dr Ellie. `scripts/noscroll.mjs` checks every screen at 16 sizes, from a 320 px phone to a 1920 px desktop, in portrait and landscape, including My progress, the due list and the run card.
 - **One order on every screen.** What it is, then where it stands, then one action, then the detail behind a tap.
 - **Calm and proportionate.** Every log and reply gives one "how much to worry" level and one next step. It never lists rare possibilities. A repeat question within a day is answered by pointing back to the plan. Lists of "possible causes" in the research pack are for the doctor's reasoning and are never shown on screen.
 - **Never under-calls a real red flag.**
@@ -77,6 +80,7 @@ phone / laptop ──► Vercel (public/ static app + api/ functions)
    | `ANTHROPIC_API_KEY` | Optional. Without it the app uses the Vercel AI Gateway through the deployment's OIDC token |
 
 5. **Share the Sheet** with Dipti as an editor.
+6. **"Let Krish know" (optional).** In Apps Script, Project Settings › Script properties, add `SHARE_TO` = the address that should get her "Let Krish know" emails. Without it the button says it is not set up yet and nothing is sent. It is never sent to `REMINDER_TO` (her own address).
 
 **After a Code.gs update:** paste the new `apps-script/Code.gs`, run `setup()` (it adds any new columns), then Deploy › Manage deployments › edit › Version: New version › Deploy. The `/exec` URL stays the same. The app finds columns by their header text, so columns can be moved in the Sheet without breaking anything; do not rename a header.
 
@@ -87,7 +91,7 @@ npm install
 npm test                                     # unit tests
 node scripts/simulate.mjs                    # Dipti + Krish end to end against the real Code.gs (emulated)
 MOCK_SHEET=1 MOCK_AI=1 node scripts/dev-server.mjs   # http://localhost:3000, codes "dipti-local" / "local"
-node scripts/noscroll.mjs http://localhost:3000 [shots dir] [--quick]   # proves nothing scrolls or is cut off, at 12 sizes
+node scripts/noscroll.mjs http://localhost:3000 [shots dir] [--quick]   # proves nothing scrolls or is cut off, at 16 sizes
 node scripts/schema.mjs                      # regenerate data/schema.json after changing TABS in Code.gs
 python3 -I scripts/build_seed.py <record.json> <kb dir> <out dir>   # rebuild the seed workbook (data stays outside the repo)
 ```

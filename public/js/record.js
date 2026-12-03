@@ -227,7 +227,7 @@ function render() {
   const n = nextAppointment(canon);
   root.innerHTML = `<div class="rec-home fit">
     <div class="rec-head"><div class="hello"><h1>${you() ? 'Your' : "Dipti's"} record</h1><p>Everything in ${you() ? 'your' : 'her'} Sheet, kept tidy.</p></div>
-      <div class="rec-actions">${sheetUrl() ? `<a class="btn" href="${esc(sheetUrl())}" target="_blank" rel="noopener">${ICO.sheet}Open my Sheet</a>` : ''}<button class="btn" data-brief="">${ICO.share}Note for a doctor</button></div></div>
+      <div class="rec-actions">${sheetUrl() ? `<a class="btn" href="${esc(sheetUrl())}" target="_blank" rel="noopener">${ICO.sheet}Open my Sheet</a>` : ''}<button class="btn" data-brief="">${ICO.share}Note for a doctor</button><button class="btn" data-progress>${ICO.chart}My progress</button></div></div>
     <div class="tiles rec-tiles">
       ${tile('priorities', 'Priorities', pr.length ? "What's in hand" : 'Nothing open', pr[0] ? short(pr[0].title) : 'All sorted', pr.slice(1, 4).map(p => short(p.title)))}
       ${tile('medicines', 'Medicines', 'Your daily list', m.differ ? 'A few to confirm' : checked.length ? `Checked ${fmtDate(checked[checked.length - 1])}` : 'Kept up to date', m.current.slice(0, 3).map(x => [x.name, x.dose].filter(Boolean).join(' · ')))}
@@ -238,9 +238,11 @@ function render() {
       ${tile('history', 'History', "What you've added", lastEv ? `Latest ${lastEv.date.replace(/ \d{4}$/, '')}` : 'Nothing yet', ev3.map(e => e.title))}
       ${tile('gaps', 'To tidy up', gaps ? 'A few details' : 'All tidy', gaps ? 'Nothing urgent. Ask at a visit.' : 'Nothing to confirm', [], 'quiet-tile')}
     </div>
+    <button class="facts-line rec-progress" data-progress><span>${ICO.chart}My progress over time</span>${'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'}</button>
   </div>`.replace('for her doctors', you() ? 'for your doctors' : "for Dipti's doctors");
   root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => (b.dataset.go === 'conditions' ? ctx.go('conditions') : recordSpoke(b.dataset.go)));
   root.querySelector('[data-brief]').onclick = () => ctx.shareBrief();
+  root.querySelectorAll('[data-progress]').forEach(b => b.onclick = () => ctx.openProgress());
   // Text gets the room it needs; only if all eight tiles cannot fit does it
   // shrink a little (never below the floor), so nothing is cut mid-line.
   requestAnimationFrame(() => ctx.fit(root.querySelector('.rec-home')));

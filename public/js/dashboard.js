@@ -5,7 +5,8 @@
 // Simplicity rules: at most 3 items per card before "more", one accent
 // colour, urgency colours only for genuine flags.
 import { priorities, medicines, questionsByDoctor, openGaps, historyEvents } from './record-model.js';
-import { pauseOf, pauseLine } from './pause-model.js';
+import { stepState, pauseLine } from './pause-model.js';
+import { dueItems } from './due-model.js';
 import { dayOf } from './facts-model.js';
 import { resultCards, fmtDate, cardLabel } from './metrics.js';
 import { lastCheckin, scoreSeries, localDay, TZ } from './dipti-model.js';
@@ -49,8 +50,10 @@ export function renderDashboard(el, context) {
   }
   const you = ctx.me().dipti;
   const pr = priorities(canon).filter(p => p.status !== 'done');
-  pr.forEach(p => { p.paused = pauseOf(canon, p, dayOf()); });
-  const leadId = pr.find(p => !p.paused)?.id;
+  pr.forEach(p => { const st = stepState(canon, p, dayOf()); p.paused = st?.state === 'paused' ? st : null; p.stepDone = st?.state === 'done'; });
+  const leadId = pr.find(p => !p.paused && !p.stepDone)?.id;
+  const run = ctx.visibleRun(canon);
+  const due = dueItems(canon, dayOf());
   const ci = lastCheckin(canon);
   const checkedToday = ci && localDay(ci.ts) === localDay(new Date());
   const meds = medicines(canon);
@@ -75,7 +78,7 @@ export function renderDashboard(el, context) {
         <div class="dlist" data-list="facts"></div>
       </article>` : ''}
       <article class="dcard">
-        <div class="dc-head"><p class="kicker">Today's check-in</p>${checkedToday ? '<span class="ok-text">Done ✓</span>' : ''}</div>
+        <div class="dc-head"><p class="kicker">Today's check-in</p>${checkedToday ? '<span class="ok-text">Done ✓</span>' : ''}<button class="link" data-progress>My progress ${CHEV}</button></div>
         <div class="scores">${AREAS.map(([k, l]) => { const s = scoreSeries(canon, k); return `<div class="score-mini"><span>${l}</span><b>${s.length ? s[s.length - 1].value : '–'}<small>/10</small></b>${spark(s, { w: 90, h: 26, min: 0, max: 10 })}</div>`; }).join('')}</div>
         ${checkedToday ? '' : '<button class="btn primary" data-check>Check in now (30 seconds)</button>'}
         <div class="row"><button class="btn" data-add>${PEN}Write an update</button><button class="btn" data-log>Log a symptom</button></div>
@@ -83,6 +86,7 @@ export function renderDashboard(el, context) {
     </section>
 
     <section class="col">
+      ${run ? ctx.runCard(canon, run) : ''}
       <article class="dcard flex">
         <div class="dc-head"><p class="kicker">Medicines now</p>${meds.differ ? '<span class="soft small">A few to confirm with the prescriber</span>' : ''}</div>
         <div class="medrow medhead"><span>Medicine</span><span>Dose and time</span><span>For</span></div>
@@ -100,6 +104,10 @@ export function renderDashboard(el, context) {
         <p class="kicker">Results over time</p>
         <div class="dlist" data-list="results"></div>
       </article>
+      ${due.length ? `<article class="dcard flex due-card">
+        <div class="dc-head"><p class="kicker">Due</p><span class="soft small">From your record</span></div>
+        <div class="dlist" data-list="due"></div>
+      </article>` : ''}
       <article class="dcard flex">
         <p class="kicker">To tidy up <span class="soft small">· nothing urgent</span></p>
         <div class="dlist" data-list="gaps"></div>
@@ -109,8 +117,8 @@ export function renderDashboard(el, context) {
 
   const lists = {
     prios: pr.map((p, i) => `<button class="dp" data-p="${esc(p.id)}">
-      <span class="dp-top"><b>${esc(String(p.title).replace(/\s*\(.*\)\s*$/, ''))}</b><i class="ctag ${p.paused ? 'quiet' : p.status === 'waiting' ? 'wait' : p.status === 'better' ? 'ok' : 'hand'}">${p.paused ? 'Set aside' : p.status === 'waiting' ? 'Waiting' : p.status === 'better' ? 'Getting better' : 'In hand'}</i></span>
-      ${p.nextStep ? `<span class="dp-next">${p.paused ? esc(pauseLine(p.paused)) : `${p.id === leadId ? '<span class="lbl">Today\'s one step</span> ' : ''}${esc(p.nextStep)}`}</span>` : ''}
+      <span class="dp-top"><b>${esc(String(p.title).replace(/\s*\(.*\)\s*$/, ''))}</b><i class="ctag ${p.paused ? 'quiet' : p.stepDone ? 'ok' : p.status === 'waiting' ? 'wait' : p.status === 'better' ? 'ok' : 'hand'}">${p.paused ? 'Set aside' : p.stepDone ? 'Step done' : p.status === 'waiting' ? 'Waiting' : p.status === 'better' ? 'Getting better' : 'In hand'}</i></span>
+      ${p.nextStep ? `<span class="dp-next">${p.paused ? esc(pauseLine(p.paused)) : p.stepDone ? `Done: ${esc(p.nextStep)}. What comes next?` : `${p.id === leadId ? '<span class="lbl">Today\'s one step</span> ' : ''}${esc(p.nextStep)}`}</span>` : ''}
     </button>`),
     meds: meds.current.map((m, i) => `<button class="medrow" data-m="${i}"><span><b>${esc(m.name)}</b>${m.generic ? `<small>${esc(m.generic)}</small>` : ''}</span><span>${esc(`${m.dose} ${m.timing}`.trim())}${m.differs ? `<small class="ask">Prescription: ${esc(m.rx || 'not on it')}</small>` : ''}</span><span>${esc(String(m.purpose || '').split(/[.;]\s/)[0])}</span></button>`),
     qs: qg.map(g => `<button class="dq" data-q="${esc(g.who)}"><b>${esc(g.who)}</b><span>${esc(g.questions[0].question)}</span>${g.questions.length > 1 ? '<small>and more for later</small>' : ''}</button>`),
@@ -123,15 +131,19 @@ export function renderDashboard(el, context) {
   };
   lists.facts = facts.map((f, i) => `<button class="dq" data-fact="${i}"><span>${esc(f.question)}</span>${f.says ? `<small>${esc(f.says)}</small>` : ''}</button>`);
   lists.gaps = gaps.map(g => `<button class="dq" data-g="${esc(g.id)}"><span>${esc(g.gap)}</span></button>`);
-  const EMPTY = { facts: 'All checked.', gaps: 'Nothing open.', prios: 'No priorities yet. Add them in the Priorities tab of the Sheet.', meds: 'No medicines in the Sheet yet.', qs: 'No open questions.', results: 'No results yet.' };
+  lists.due = due.map(d => `<button class="dq" data-due><span>${esc(d.title)}</span><small>${esc(d.line)}</small></button>`);
+  const EMPTY = { due: 'Nothing due.', facts: 'All checked.', gaps: 'Nothing open.', prios: 'No priorities yet. Add them in the Priorities tab of the Sheet.', meds: 'No medicines in the Sheet yet.', qs: 'No open questions.', results: 'No results yet.' };
   root.querySelectorAll('[data-list]').forEach(el => {
     const k = el.dataset.list;
     pager(el, (lists[k].length ? lists[k] : [`<p class="soft">${EMPTY[k]}</p>`]).map(html => ({ html })), { label: k });
   });
 
   // One delegated listener: list items are redrawn on every page turn.
+  if (run) ctx.wireRun(root, canon, run, () => renderDashboard(root, ctx));
   root.onclick = e => {
     if (e.target.closest('[data-add]')) return ctx.openConsole?.('journal');
+    if (e.target.closest('[data-progress]')) return ctx.openProgress?.();
+    if (e.target.closest('[data-due]')) return ctx.openDue?.();
     const t = e.target.closest('[data-fact], [data-p], [data-check], [data-log], [data-meds], [data-q], [data-g], [data-m], [data-r], [data-more]');
     if (!t) return;
     const d = t.dataset;

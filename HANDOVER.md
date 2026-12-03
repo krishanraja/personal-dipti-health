@@ -1,5 +1,13 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-03: check-up (D57–D63)
+
+- [x] `public/js/progress-model.js` + `progress.js` (My progress), `patterns-model.js` (run of bad days), `due-model.js` (what is due), `stepState` in `pause-model.js`; Still right changes in `facts-model.js`. Tests for each; `scripts/noscroll.mjs` opens My progress, the due list and checks the run card.
+- [x] Code.gs `2026-12-03`: `share` action (MailApp, to `SHARE_TO` only, note after the send), `dueLines_` (a copy of the due rules) in the evening reminder, the app's read drops "still right" ticks from the Changelog and keeps 300 rows, and a slim Feedback read. `api/status.js` needs `share`.
+- [ ] **Krish:** paste `apps-script/Code.gs` (version `2026-12-03`), run `setup()`, then Deploy › Manage deployments › edit › Version: New version › Deploy. Until then the app works as before, "Let Krish know" says "not set up yet", and the due list and My progress see only the last 100 Changelog rows.
+- [ ] **Krish:** Project Settings › Script properties › add `SHARE_TO` = your address. `REMINDER_TO` is her address and is never used for this.
+- [ ] Not seen on her real record in a browser; checked on the invented fixture only.
+
 ## 2026-11-10: "Not now" (D56)
 
 - [x] `public/js/pause-model.js` (`pauseOf`, `pauseNote`, `resumeNote`, `untilFor`, `pauseLine`); tests in `test/pause-model.test.js`.

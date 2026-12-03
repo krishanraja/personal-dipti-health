@@ -12,7 +12,10 @@ import { replyStream } from '../lib/reply-stream.js';
 import { RESULTS_RULES, cleanResults, imageBlock, checkImage } from '../lib/photo.js';
 import { triage, maxLevel, LEVELS, CONTACTS, CONTACTS_SELF, SICK_DAY } from '../public/js/triage.js';
 import { bank, bankText, facts, factNote, FACT_TOPICS } from '../public/js/knowledge-bank.js';
-import { pauseOf } from '../public/js/pause-model.js';
+import { pauseOf, stepState } from '../public/js/pause-model.js';
+import { dueItems } from '../public/js/due-model.js';
+import { badRun } from '../public/js/patterns-model.js';
+import { medEvents, beforeAfter, cellText, SCORES } from '../public/js/progress-model.js';
 import { dayOf } from '../public/js/facts-model.js';
 import { localDay, repeatAsk } from '../public/js/dipti-model.js';
 import { evidenceText, entitiesIn, related } from '../public/js/evidence.js';
@@ -31,9 +34,11 @@ export function patientContext(canon) {
   const routine = /^(meds-taken|fact|concern)$/;
   const today = dayOf();
   const meds = (canon.medications || []);
+  const run = badRun(canon, new Date());
+  const changes = beforeAfter(canon, medEvents(canon)).slice(-6);
   return [
     '## Profile', profile || '(none)',
-    '## Her priorities right now (in her order)', rows([...(canon.priorities || [])].sort((a, b) => (+a.rank || 9) - (+b.rank || 9)), 10, p => { const z = pauseOf(canon, p, today); return `- ${p.id} [${p.status}] ${p.title}. Why: ${p.why} Plan: ${String(p.plan).replace(/\n/g, ' / ')} Next step: ${p.nextStep}${p.askWhom ? ' (' + p.askWhom + ')' : ''}${z ? ` [SHE HAS SET THIS STEP ASIDE ${z.until ? 'until ' + z.until : 'until she brings it back'}${z.reason ? '. Her reason: ' + z.reason : ''}. Respect it: do not push this step. You may help with other parts of the plan, and if she raises it, ask gently whether she wants to bring it back.]` : ''}`; }),
+    '## Her priorities right now (in her order)', rows([...(canon.priorities || [])].sort((a, b) => (+a.rank || 9) - (+b.rank || 9)), 10, p => { const z = pauseOf(canon, p, today); return `- ${p.id} [${p.status}] ${p.title}. Why: ${p.why} Plan: ${String(p.plan).replace(/\n/g, ' / ')} Next step: ${p.nextStep}${stepState(canon, p, today)?.state === 'done' ? ' [SHE HAS DONE THIS STEP; the next one is not set yet]' : ''}${p.askWhom ? ' (' + p.askWhom + ')' : ''}${z ? ` [SHE HAS SET THIS STEP ASIDE ${z.until ? 'until ' + z.until : 'until she brings it back'}${z.reason ? '. Her reason: ' + z.reason : ''}. Respect it: do not push this step. You may help with other parts of the plan, and if she raises it, ask gently whether she wants to bring it back.]` : ''}`; }),
     '## Conditions (Doc = in a report; Stated = she said it)', rows(canon.conditions, 40, c => `- ${c.name} [${c.status}, ${c.evidence || '?'}] since ${c.since}. ${c.notes}`),
     '## Medicines: her current list, with what the last written prescription says', rows(meds.filter(m => m.status !== 'stopped'), 40, m => `- ${m.name}${m.generic ? ' (' + m.generic + ')' : ''}: ${m.dose} ${m.timing}. Prescription: ${m.rx || 'not on it'}. For: ${m.purpose}${m.status === 'check' ? ' [CHECK: differs from the prescription]' : ''}`),
     '## Stopped medicines', rows(meds.filter(m => m.status === 'stopped'), 30, m => `- ${m.name}: ${m.dose} ${m.timing}`),
@@ -44,6 +49,9 @@ export function patientContext(canon) {
     '## Her doctors', rows(canon.clinicians, 20, c => `- ${c.name}: ${c.role}. Looks after: ${c.owns}${c.lastSeen ? '. Last seen ' + c.lastSeen : ''}`),
     '## Open questions for her doctors', rows((canon.questions || []).filter(q => q.status !== 'answered'), 25, q => `- ${q.id} (${q.askWhom}, p${q.priority}): ${q.question}`),
     '## Things in her record that disagree or are unknown', rows((canon.gaps || []).filter(g => g.status !== 'closed'), 20, g => `- ${g.id}: ${g.gap}. Settled by: ${g.whatAnswersIt}`),
+    '## Due, worked out from her record (raise gently if it fits; never as a lecture)', rows(dueItems(canon, today), 6, d => `- ${d.title}: ${d.line}`),
+    '## A run in her recent check-ins (shown to her on Today)', run ? `- ${run.pattern} The one thing suggested today: ${run.todo}` : '(none)',
+    '## Medicine changes, with the week before and after (side by side only; never say one caused the other)', rows(changes, 6, r => `- ${r.day}: ${r.change}. ${SCORES.map(sc => `${sc.label.toLowerCase()} ${cellText(r[sc.key])}`).join(', ')}`),
     '## Knowledge bank (distilled from every entry since records began)', bankText(bank(canon)),
   ].join('\n');
 }

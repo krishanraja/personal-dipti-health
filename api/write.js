@@ -7,6 +7,8 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST only' });
   const { action, payload, by, opId } = req.body || {};
   if (!WRITE_ACTIONS.includes(action)) return res.status(400).json({ ok: false, error: 'unknown action' });
+  // "Let Krish know" is hers alone to send (Ruling, Krish, 2026-12-03).
+  if (action === 'share' && role !== 'dipti') return res.status(403).json({ ok: false, error: 'only Dipti can send this' });
   // Whatever Dipti adds is always attributed to her.
   try {
     const out = await write(action, payload || {}, byFor(role, by), { opId: String(opId || '').slice(0, 64) });

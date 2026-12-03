@@ -9,7 +9,9 @@ import { DOCTOR } from './persona.js';
 import { renderDashboard } from './dashboard.js';
 import { factsToday, writesFor, needsEdit, applyLocal, nextAppointment, whenText, dayOf } from './facts-model.js';
 import { afterCheckin, todayTrend, medsMentioned } from './insights-model.js';
-import { pauseOf, pauseLine, pauseNote, resumeNote, untilFor, REASONS, WHEN as BACK, PAUSE, RESUME } from './pause-model.js';
+import { pauseOf, pauseLine, pauseNote, resumeNote, untilFor, stepState, doneNote, REASONS, WHEN as BACK, PAUSE, RESUME } from './pause-model.js';
+import { badRun, sharedRun, shareText } from './patterns-model.js';
+import { dueItems, clearNote } from './due-model.js';
 
 let ctx, root, flowOpen = false;
 const $ = (s, el = root) => el.querySelector(s);
@@ -21,6 +23,7 @@ export const ICO = {
   sheet: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg>',
   share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16"/><path d="M5 15l4-5 4 3 6-7"/></svg>',
 };
 export const MIC = '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 export const CAM = '<svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.6"/></svg>';
@@ -35,7 +38,7 @@ const you = () => ctx.me().dipti;
 
 function render() {
   const canon = ctx.canon();
-  if (ctx.isWide()) { root.classList.add('wide'); return renderDashboard(root, { ...ctx, openPriority, startCheckin, logSymptom, tablets, factFlow }); }
+  if (ctx.isWide()) { root.classList.add('wide'); return renderDashboard(root, { ...ctx, openPriority, startCheckin, logSymptom, tablets, factFlow, visibleRun, runCard, wireRun, openDue }); }
   root.classList.remove('wide');
   if (!canon) {
     root.innerHTML = `<div class="rec-empty"><p class="kicker">Today</p><h3>${ctx.session().sheetConfigured === false ? 'The Sheet is not connected yet' : 'Loading your record'}</h3></div>`;
@@ -58,30 +61,105 @@ function render() {
   const short = t => String(t || '').replace(/\s*\(.*\)\s*$/, '');
   // A step she has set aside ("Not now") gives way: the focus is the first
   // step she has not set aside, and the set-aside one waits quietly below.
+  // A step she has done gives way too, until she says what comes next.
   const today = dayOf();
-  pr.forEach(p => { p.paused = pauseOf(canon, p, today); });
-  const tagOf = p => (p.paused ? ['quiet', 'Set aside'] : p.status === 'waiting' ? ['wait', 'Waiting'] : p.status === 'better' ? ['ok', 'Getting better'] : ['hand', 'In hand']);
-  const lead = pr.find(p => !p.paused);
+  pr.forEach(p => { const st = stepState(canon, p, today); p.paused = st?.state === 'paused' ? st : null; p.stepDone = st?.state === 'done'; });
+  const tagOf = p => (p.paused ? ['quiet', 'Set aside'] : p.stepDone ? ['ok', 'Step done'] : p.status === 'waiting' ? ['wait', 'Waiting'] : p.status === 'better' ? ['ok', 'Getting better'] : ['hand', 'In hand']);
+  const lead = pr.find(p => !p.paused && !p.stepDone);
   const rest = pr.filter(p => p !== lead);
+  const rowLine = p => (p.paused ? pauseLine(p.paused) : p.stepDone ? `Done: ${p.nextStep}. What comes next?` : p.status === 'waiting' ? p.nextStep || 'Waiting on the next step' : p.nextStep ? 'Next: ' + p.nextStep.charAt(0).toLowerCase() + p.nextStep.slice(1) : '');
+  const run = visibleRun(canon);
+  const due = dueItems(canon, today);
   root.innerHTML = `<div class="fit today-home calm">
-    <div class="hello"><p class="lbl">${esc(next ? `Next: ${next.with}, ${whenText(next.date, next.time)}` : date)}</p><h1>${esc(hello)}${name ? ', ' + esc(name) : ''}.</h1><p class="lede drop">${esc(todayLine(canon).replace('Everything else', pr.length ? 'Everything else' : 'Everything'))}</p></div>
+    <div class="hello"><p class="lbl${run ? ' drop' : ''}">${esc(next ? `Next: ${next.with}, ${whenText(next.date, next.time)}` : date)}</p><h1>${esc(hello)}${name ? ', ' + esc(name) : ''}.</h1><p class="lede drop">${esc(todayLine(canon).replace('Everything else', pr.length ? 'Everything else' : 'Everything'))}</p></div>
+    ${run ? runCard(canon, run) : ''}
     ${lead ? `<div class="focus" data-p="${esc(lead.id)}" role="button" tabindex="0">
         <span class="lbl">Today's one step</span>
         <b>${esc(lead.nextStep || short(lead.title))}</b>
         <span class="focus-foot"><small>For ${you() ? 'your' : 'her'} ${esc(short(lead.title).toLowerCase())}</small><span class="focus-acts"><button class="not-now" data-notnow="${esc(lead.id)}">Not now</button><button class="done-it" data-done="${esc(lead.id)}">Done it</button></span></span>
       </div>` : ''}
-    ${rest.length ? `<div class="also">${rest.map(p => { const [tone, text] = tagOf(p); return `<button class="also-row" data-p="${esc(p.id)}"><span class="area-t"><b>${esc(short(p.title))}</b><small class="drop">${esc(p.paused ? pauseLine(p.paused) : p.status === 'waiting' ? p.nextStep || 'Waiting on the next step' : p.nextStep ? 'Next: ' + p.nextStep.charAt(0).toLowerCase() + p.nextStep.slice(1) : '')}</small></span><i class="ctag ${tone}">${text}</i></button>`; }).join('')}</div>` : ''}
+    ${rest.length ? `<div class="also${run ? ' drop' : ''}">${rest.map(p => { const [tone, text] = tagOf(p); return `<button class="also-row" data-p="${esc(p.id)}"><span class="area-t"><b>${esc(short(p.title))}</b><small class="drop">${esc(rowLine(p))}</small></span><i class="ctag ${tone}">${text}</i></button>`; }).join('')}</div>` : ''}
     ${checkedToday
       ? `<button class="kc checkin done" data-check><span><small>${trend ? `Checked in ✓ · ${esc(trend.replace(/ this week$/, ''))}` : "Today's check-in ✓"}</small><b>Tooth ${ci.tooth} · Tummy ${ci.abdomen} · Tiredness ${ci.fatigue}</b></span>${CHEV}</button>`
       : `<button class="kc checkin" data-check><span><small>${trend ? esc(trend) : '30 seconds'}</small><b>How are you today?</b></span><span class="go">Check in</span></button>`}
-    ${facts.length ? `<button class="facts-line" data-facts><span>Still right? ${facts.length} quick check${facts.length === 1 ? '' : 's'}</span>${CHEV}</button>` : ''}
+    ${facts.length || due.length ? `<div class="lines${facts.length && due.length ? ' two' : ''}">${due.length ? `<button class="facts-line due-line" data-due><span>${esc(dueText(due, facts.length > 0))}</span>${CHEV}</button>` : ''}${facts.length ? `<button class="facts-line" data-facts><span>Still right? ${facts.length}${due.length ? '' : ` quick check${facts.length === 1 ? '' : 's'}`}</span>${CHEV}</button>` : ''}</div>` : ''}
   </div>`;
   root.querySelector('[data-done]')?.addEventListener('click', e => { e.stopPropagation(); const p = pr.find(x => x.id === e.currentTarget.dataset.done); if (p) editNextStep(canon, p, true); });
   root.querySelector('[data-notnow]')?.addEventListener('click', e => { e.stopPropagation(); const p = pr.find(x => x.id === e.currentTarget.dataset.notnow); if (p) notNow(p); });
   root.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openPriority(b.dataset.p));
   $('[data-check]').onclick = startCheckin;
   root.querySelector('[data-facts]')?.addEventListener('click', () => factFlow(facts));
+  root.querySelector('[data-due]')?.addEventListener('click', () => openDue());
+  if (run) wireRun(root, canon, run);
   requestAnimationFrame(() => ctx.fit($('.fit')));
+}
+
+// "Due: liver test", or "Due: 3 things" when it shares the row.
+const dueText = (due, short) => (due.length === 1 ? `Due: ${due[0].title.toLowerCase()}` : short ? `Due: ${due.length} things` : `Due: ${due[0].title.toLowerCase()} and ${due.length - 1} more`);
+
+/* ---------- a run of bad days (patterns-model.js) ---------- */
+// One calm card: the pattern in her own numbers, one thing to do today, and
+// "Let Krish know". Only her tap sends anything; "Okay" hides this run on
+// this device until a new run starts.
+const RUN_OK = 'dipti.runOk';
+export function visibleRun(canon) {
+  const run = badRun(canon, new Date());
+  if (!run) return null;
+  try { if (localStorage.getItem(RUN_OK) === run.last) return null; } catch { /* private mode */ }
+  return run;
+}
+export function runCard(canon, run) {
+  const shared = sharedRun(canon, run);
+  return `<section class="run-card" aria-label="${esc(run.title)}">
+    <span class="lbl">${esc(run.title)}</span>
+    <p class="run-pat drop">${esc(run.pattern)}</p>
+    <p class="run-todo">${esc(run.todo)}</p>
+    ${run.safety ? `<p class="run-safe">${esc(run.safety)}</p>` : ''}
+    <span class="run-acts">${shared ? '<small class="ok-text">Krish knows ✓</small>' : ''}<button class="btn ghost" data-run-ok>Okay</button>${you() && !shared ? '<button class="btn primary" data-run-share>Let Krish know</button>' : ''}</span>
+  </section>`;
+}
+export function wireRun(el, canon, run, after = render) {
+  el.querySelector('[data-run-ok]')?.addEventListener('click', e => {
+    e.stopPropagation();
+    try { localStorage.setItem(RUN_OK, run.last); } catch { /* private mode */ }
+    after();
+  });
+  el.querySelector('[data-run-share]')?.addEventListener('click', async e => {
+    e.stopPropagation();
+    const b = e.currentTarget;
+    b.disabled = true; b.textContent = 'Sending…';
+    const r = await ctx.share({ text: shareText(run), last: run.last, title: run.title, kind: run.kind });
+    if (r.ok) ctx.toast('Krish knows. Only this was sent.', 4000);
+    else if (r.notSetUp) ctx.toast('This is not set up yet. Nothing was sent.', 4500);
+    else ctx.toast('Could not send just now. Nothing was sent. Try again later.', 4500);
+    after();
+  });
+}
+
+/* ---------- what is due (due-model.js) ---------- */
+export function openDue() {
+  const canon = ctx.canon() || {};
+  const items = dueItems(canon, dayOf());
+  if (!items.length) return;
+  ctx.openSheet(`<p class="kicker">From your record</p><h3 class="sheet-title">What is due</h3>
+    <div data-pages="What is due">${items.map(it => `<div class="due-item"><b>${esc(it.title)}</b><p class="soft">${esc(it.line)}</p>
+      <div class="row">${it.actions.map(([k, l]) => `<button class="btn${k === 'clear' ? ' ghost' : ''}" data-due-act="${k}" data-due-id="${esc(it.id)}">${esc(l)}</button>`).join('')}</div></div>`).join('')}</div>
+    <p class="meta">From your steps, notes and results. Each one clears itself when a result or a booking is added.</p>`, (sheet, close) => {
+    sheet.addEventListener('click', async e => {
+      const b = e.target.closest('[data-due-act]');
+      if (!b) return;
+      const it = items.find(x => x.id === b.dataset.dueId);
+      if (!it) return;
+      const act = b.dataset.dueAct;
+      close();
+      if (act === 'result') return ctx.openConsole('result');
+      if (act === 'appt') return ctx.openConsole('appt');
+      const n = clearNote(it);
+      const r = await ctx.addNote(n.tag, n.text);
+      ctx.toast(r.ok ? 'Taken off the list' : 'Taken off on this device, will sync');
+      refreshToday(); ctx.refresh?.();
+    });
+  });
 }
 
 export async function tablets() {
@@ -99,18 +177,19 @@ export function openPriority(id) {
   const p = priorities(canon).find(x => x.id === id);
   if (!p) return;
   const qs = questionsByDoctor(canon).filter(g => p.askWhom && g.who.toLowerCase().includes(p.askWhom.toLowerCase().split(/[,(]/)[0].trim())).flatMap(g => g.questions).slice(0, 4);
-  const pz = pauseOf(canon, p, dayOf());
+  const st = stepState(canon, p, dayOf());
+  const pz = st?.state === 'paused' ? st : null, stepDone = st?.state === 'done';
   // What it is and where it stands first; the plan and questions page below;
   // the actions stay fixed at the bottom.
   ctx.openSheet(`<p class="kicker">Priority ${esc(p.rank || '')}</p><h3 class="sheet-title">${esc(p.title)}</h3>
     <div data-pages="${esc(p.title)}">
-      ${p.nextStep ? `<div class="answer-box"><p class="kicker">${pz ? esc(pauseLine(pz)) : 'Next step'}</p><p>${esc(p.nextStep)}</p>${pz?.reason ? `<p class="soft">Why: ${esc(pz.reason)}</p>` : ''}</div>` : ''}
+      ${p.nextStep ? `<div class="answer-box"><p class="kicker">${pz ? esc(pauseLine(pz)) : stepDone ? 'Done ✓ What comes next?' : 'Next step'}</p><p>${esc(p.nextStep)}</p>${pz?.reason ? `<p class="soft">Why: ${esc(pz.reason)}</p>` : ''}</div>` : ''}
       ${p.why ? `<p class="soft">${esc(p.why)}</p>` : ''}
       ${p.steps.length ? `<p class="kicker" data-keep>The plan</p>${p.steps.map((s, i) => `<p class="qline"><span class="prio-n">${i + 1}</span>${esc(s)}</p>`).join('')}` : ''}
       ${qs.length ? `<p class="kicker" data-keep>To ask ${esc(p.askWhom)}</p>${qs.map(q => `<p class="qline dotq">${esc(q.question)}</p>`).join('')}` : ''}
     </div>
     <div class="sheet-foot"><p class="kicker">How is it going?</p><div class="choose" role="group" aria-label="How is it going?">${Object.entries(STATUS).map(([k, v]) => `<button class="st-${k}" data-st="${k}" aria-pressed="${p.status === k}"><i></i>${esc(v.label)}</button>`).join('')}</div>
-    <div class="row"><button class="btn" data-edit>${ICO.edit}Edit step</button>${p.nextStep ? `<button class="btn" data-pause>${pz ? 'Bring it back' : 'Not now'}</button>` : ''}<button class="btn" data-ask>${ICO.chat}Ask ${esc(DOCTOR.first)}</button></div></div>`, (sheet, close) => {
+    <div class="row"><button class="btn" data-edit>${ICO.edit}${stepDone ? 'Next step' : 'Edit step'}</button>${p.nextStep && !stepDone ? `<button class="btn" data-pause>${pz ? 'Bring it back' : 'Not now'}</button>` : ''}<button class="btn" data-ask>${ICO.chat}Ask ${esc(DOCTOR.first)}</button></div></div>`, (sheet, close) => {
     sheet.querySelector('[data-pause]')?.addEventListener('click', () => { close(); pz ? bringBack(p) : notNow(p); });
     sheet.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => {
       if (b.dataset.st === p.status) return;
@@ -118,24 +197,25 @@ export function openPriority(id) {
       savePriority(canon, p, { status: b.dataset.st });
     });
     sheet.querySelector('[data-ask]').onclick = () => { close(); ctx.openAsk(`About ${you() ? 'my' : "Dipti's"} ${p.title.toLowerCase()}: what is the most useful thing to do next?`); };
-    sheet.querySelector('[data-edit]').onclick = () => { close(); editNextStep(canon, p); };
+    sheet.querySelector('[data-edit]').onclick = () => { close(); editNextStep(canon, p, false, stepDone); };
   });
 }
 
 // done: she has just done the step. It goes into her history, and she can
 // say what comes next (or leave it for now).
-function editNextStep(canon, p, done = false) {
-  ctx.openSheet(`<p class="kicker">${esc(p.title)}</p><h3 class="sheet-title">${done ? 'Well done. What comes next?' : 'What is the next step?'}</h3>
-    ${done ? `<p class="soft">You did: ${esc(p.nextStep)}</p>` : ''}
-    <textarea id="nextStep" rows="3" maxlength="300" placeholder="${done ? 'e.g. Wait for them to call back' : 'e.g. Appointment booked for Tuesday'}">${done ? '' : esc(p.nextStep)}</textarea>
+function editNextStep(canon, p, done = false, wasDone = false) {
+  const blank = done || wasDone;
+  ctx.openSheet(`<p class="kicker">${esc(p.title)}</p><h3 class="sheet-title">${done ? 'Well done. What comes next?' : wasDone ? 'What comes next?' : 'What is the next step?'}</h3>
+    ${blank ? `<p class="soft">You did: ${esc(p.nextStep)}</p>` : ''}
+    <textarea id="nextStep" rows="3" maxlength="300" placeholder="${blank ? 'e.g. Wait for them to call back' : 'e.g. Appointment booked for Tuesday'}">${blank ? '' : esc(p.nextStep)}</textarea>
     <div class="row"><button class="btn ghost" data-close>${done ? 'Not sure yet' : 'Cancel'}</button><button class="btn primary grow" data-save>Save</button></div>`, (sheet, close) => {
-    if (done) {
-      ctx.addNote(TAGS.says, `DIPTI SAYS: Done: ${p.nextStep}`);
-      sheet.querySelector('[data-close]').addEventListener('click', () => savePriority(canon, p, { nextStep: '' }));
-    }
+    // The done note names the step, so it stays done however the sheet is
+    // closed; "Not sure yet" leaves the step's words in place.
+    if (done) { ctx.addNote(TAGS.says, doneNote(p)); refreshToday(); }
     sheet.querySelector('[data-save]').onclick = () => {
       const nextStep = sheet.querySelector('#nextStep').value.trim();
       close();
+      if (blank && !nextStep) return; // nothing new yet: the done step stays done
       if (nextStep !== p.nextStep) savePriority(canon, p, { nextStep });
     };
   });
@@ -371,16 +451,18 @@ export function factFlow(list) {
   const step = () => {
     if (i >= total) return done();
     const f = list[i];
+    if (f.kind === 'medInfo') return infoStep(f, 'info');
     flow(`${head(i + 1, total)}<p class="kicker">Still right?</p><h1>${esc(f.question)}</h1>
       ${f.says ? `<p class="soft">${esc(f.says)}</p>` : ''}
-      <div class="opts">${f.answers.map(([v, l]) => `<button class="o" data-a="${v}">${esc(l)}</button>`).join('')}</div>
-      <button class="btn ghost" data-skip>Not now</button>`, l => {
+      <div class="opts${f.answers.length > 4 ? ' many' : ''}">${f.answers.map(([v, l]) => `<button class="o" data-a="${v}">${esc(l)}</button>`).join('')}</div>
+      ${f.answers.some(([v]) => v === 'unsure') ? '' : '<button class="btn ghost" data-skip>Not now</button>'}`, l => {
       l.querySelector('[data-back]').onclick = () => { if (i === 0) closeFlow(); else { i--; step(); } };
-      l.querySelector('[data-skip]').onclick = () => { i++; step(); };
+      l.querySelector('[data-skip]')?.addEventListener('click', () => { i++; step(); });
       l.querySelectorAll('[data-a]').forEach(b => b.onclick = () => (needsEdit(f, b.dataset.a) ? editStep(f, b.dataset.a) : apply(f, b.dataset.a)));
     });
   };
   const editStep = (f, answer) => {
+    if (f.kind === 'medInfo') return infoStep(f, answer);
     const med = f.kind === 'med';
     flow(`${head(i + 1, total)}<p class="kicker">${esc(med ? f.key : f.row.with)}</p><h1>${med ? 'What is it now?' : 'When is it now?'}</h1>
       ${med
@@ -395,6 +477,20 @@ export function factFlow(list) {
         const edit = med ? { dose: v('#fDose'), timing: v('#fTime') } : { date: v('#fDate'), time: v('#fTime') };
         if (!med && !/^\d{4}-\d{2}-\d{2}$/.test(edit.date || '')) { ctx.toast('Pick the new date'); return; }
         apply(f, answer, edit);
+      };
+    });
+  };
+  const infoStep = (f, answer) => {
+    flow(`${head(i + 1, total)}<p class="kicker">Still right?</p><h1>${esc(f.question)}</h1>${f.says ? `<p class="soft">${esc(f.says)}</p>` : ''}
+      <label class="kicker" for="fGen">Its other name</label><input id="fGen" class="finput" value="${esc(f.row.generic)}" placeholder="e.g. paracetamol">
+      <label class="kicker" for="fFor">What it treats</label><input id="fFor" class="finput" value="${esc(f.row.purpose)}" placeholder="e.g. pain relief">
+      <div class="row"><button class="btn ghost" data-unsure>I do not know</button><button class="btn primary grow" data-save>Save</button></div>`, l => {
+      l.querySelector('[data-back]').onclick = () => { if (i === 0) closeFlow(); else { i--; step(); } };
+      l.querySelector('[data-unsure]').onclick = () => apply(f, 'unsure');
+      l.querySelector('[data-save]').onclick = () => {
+        const v = id => l.querySelector(id)?.value.trim();
+        const edit = { generic: v('#fGen'), purpose: v('#fFor') };
+        apply(f, edit.generic || edit.purpose ? answer : 'unsure', edit);
       };
     });
   };

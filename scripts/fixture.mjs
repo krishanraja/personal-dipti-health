@@ -71,6 +71,20 @@ export function fixture() {
     notes: [
       { tsUTC: iso(3), by: 'Dipti', tag: 'symptom-log', text: 'SYMPTOM: Tooth or gum pain, earlier today, moderate. Biting bread\nDATA: {"symptom":"tooth","when":"today","severity":"moderate","note":"Biting bread","level":"routine"}' },
       { tsUTC: iso(2), by: 'Krish', tag: 'fact', text: 'FACT: Dentist wants a specialist opinion (example)\nDATA: {"topic":"care","from":"chat"}' },
+      // For the due list, the run card and My progress (all invented).
+      { tsUTC: iso(27), by: 'Krish', tag: 'fact', text: 'FACT: The example doctor said to repeat the sugar test in 1 month (example)' },
+      { tsUTC: iso(20), by: 'Krish', tag: 'record', text: 'REPORTED: Example tummy check; stool tests ordered.' },
+      { tsUTC: iso(9), by: 'Dipti', tag: 'dipti-says', text: 'Tiredness: worse than before (fact check)' },
+      { tsUTC: iso(3), by: 'Dipti', tag: 'dipti-says', text: 'Tiredness: worse than before (fact check)' },
+    ],
+    changelog: [
+      { ts: iso(30), tab: 'Priorities', key: 'P1.nextStep', old: '', new: 'Consult with the example dentist', by: 'Dipti', source: 'app' },
+      { ts: iso(25), tab: 'Priorities', key: 'P1.nextStep', old: 'Consult with the example dentist', new: 'Cancelled', by: 'Dipti', source: 'app' },
+      { ts: iso(10), tab: 'Medications', key: 'Supplement D', old: '(none)', new: 'current', by: 'Dipti', source: 'app' },
+      { ts: iso(7), tab: 'Medications', key: 'Medicine B.dose', old: '10 mg', new: '20 mg', by: 'Dipti', source: 'app' },
+    ],
+    feedback: [
+      { ts: iso(20), by: 'Dipti', chip: "Something's missing", text: 'Example: a chart of my progress over time', screen: 'today', status: 'new' },
     ],
   };
 }

@@ -119,6 +119,9 @@ const closeLayer = async p => {
 async function phoneRun(p, vp) {
   const nav = name => visibleClick(p, `.nav-btn[data-go="${name}"]`);
   await nav('today'); await check(p, vp, 'today');
+  // The run card (the invented record has one) is on Today and fits.
+  if (!(await p.locator('.view:not([hidden]) .run-card').count())) failures.push(`${vp.join('x')} no run card on Today`);
+  if (await visibleClick(p, '.view:not([hidden]) [data-due]')) { await wait(p, 300); await pages(p, vp, 'what is due', '.sheet'); await closeLayer(p); }
   if (await visibleClick(p, '.view:not([hidden]) .focus b')) { await wait(p, 300); await check(p, vp, 'priority sheet'); await closeLayer(p); }
   if (await visibleClick(p, '.view:not([hidden]) [data-notnow]')) { await wait(p, 300); await check(p, vp, 'not now sheet'); await closeLayer(p); }
   if (await visibleClick(p, '.view:not([hidden]) [data-check]')) { await flowWalk(p, vp, 'check-in'); }
@@ -131,6 +134,10 @@ async function phoneRun(p, vp) {
     if (!(await visibleClick(p, `.rec-tiles [data-go="${s}"]`))) continue;
     await pages(p, vp, `record ${s}`);
   }
+  await nav('record');
+  if (await visibleClick(p, '.back[data-home]')) await wait(p, 150);
+  if (await visibleClick(p, '.view:not([hidden]) [data-progress]')) { await wait(p, 300); await pages(p, vp, 'my progress', '.sheet'); await closeLayer(p); }
+  else failures.push(`${vp.join('x')} could not open My progress`);
   await nav('record');
   if (await visibleClick(p, '.back[data-home]')) await wait(p, 150);
   if (await visibleClick(p, '.rec-tiles [data-go="appointments"]') && await visibleClick(p, '[data-add-appt]')) { await check(p, vp, 'add an appointment'); await closeLayer(p); }
@@ -275,6 +282,10 @@ async function layers(p, vp) {
 async function wideRun(p, vp) {
   const tab = name => visibleClick(p, `.tt[data-go="${name}"]`);
   await tab('today'); await check(p, vp, 'overview');
+  if (!(await p.locator('.dash .run-card').count())) failures.push(`${vp.join('x')} no run card on the overview`);
+  if (await visibleClick(p, '.dash [data-due]')) { await wait(p, 300); await pages(p, vp, 'what is due', '.sheet'); await closeLayer(p); }
+  if (await visibleClick(p, '.dash [data-progress]')) { await wait(p, 300); await pages(p, vp, 'my progress', '.sheet'); await closeLayer(p); }
+  else failures.push(`${vp.join('x')} could not open My progress from the overview`);
   for (const [s, label] of [['.dash [data-p]', 'priority'], ['.dash [data-m]', 'medicine panel'], ['.dash [data-r]', 'result panel'], ['.dash [data-q]', 'questions panel'], ['.dash [data-g]', 'gap panel']]) {
     if (await visibleClick(p, s)) { await pages(p, vp, label, '.panel, .sheet'); await closeLayer(p); }
   }
