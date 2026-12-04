@@ -81,3 +81,32 @@ export function openPicture(ctx, focusId) {
     });
   });
 }
+
+// The deck is exactly as tall as its tallest card (plus Back and Next when
+// there is more than one), measured at the width it has now. Cards never
+// stretch into an empty box; any spare screen height goes between the
+// sections instead. Re-measures when the width changes.
+export function fitDeck(slidesEl, htmls, after = () => {}) {
+  if (!slidesEl || !htmls.length) return;
+  const measure = () => {
+    const probe = document.createElement('div');
+    probe.className = slidesEl.className.replace(/\bpg\b/, '') + ' pg-probe';
+    probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${slidesEl.clientWidth}px;height:auto;display:block`;
+    probe.innerHTML = htmls.map(h => `<div class="pg-item">${h}</div>`).join('');
+    slidesEl.parentElement.appendChild(probe);
+    const tallest = Math.max(...[...probe.children].map(c => c.getBoundingClientRect().height));
+    probe.remove();
+    const foot = htmls.length > 1 ? 50 : 0;
+    slidesEl.style.height = `${Math.ceil(tallest + foot + 4)}px`;
+    after();
+  };
+  let w = 0;
+  const ro = new ResizeObserver(() => {
+    if (!slidesEl.isConnected) return ro.disconnect();
+    if (slidesEl.clientWidth === w) return;
+    w = slidesEl.clientWidth;
+    requestAnimationFrame(measure);
+  });
+  ro.observe(slidesEl);
+  document.fonts?.ready.then(() => slidesEl.isConnected && measure());
+}

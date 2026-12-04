@@ -14,7 +14,7 @@ import { entitiesIn, related, sourcesFor, GRADE_LABEL } from './evidence.js';
 import { DOCTOR } from './persona.js';
 import { pager, autoPages } from './pager.js';
 import { todayLine } from './care-model.js';
-import { pictureItems, picTile, openPicture } from './picture.js';
+import { pictureItems, picTile, openPicture, fitDeck } from './picture.js';
 
 const PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
 import { openSheet } from './record.js';
@@ -144,6 +144,7 @@ export function renderDashboard(el, context) {
   const deck = root.querySelector('.pic-deck');
   if (deck) {
     pager(deck, slides.map(html => ({ html })), { label: 'Your picture' });
+    fitDeck(deck, slides);
     if (run) ctx.wireRun(deck, canon, run, () => renderDashboard(root, ctx));
   }
   // One delegated listener: list items are redrawn on every page turn.

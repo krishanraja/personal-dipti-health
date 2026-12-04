@@ -325,3 +325,17 @@ small, .small, .chip, .tile-sub, .lbl, .tr small, .tr-v small, .tr-l small { fon
 .t5-slides .pg-item:only-child > .run-card, .pic-deck .pg-item:only-child > .run-card { flex: 1 1 auto; align-content: start; }
 .pg-item:only-child > .run-card .run-acts { margin-top: auto; }
 @media (min-width: 1024px) and (max-height: 820px) { .dash-hello .lede { display: none; } }
+
+/* ---------- the deck hugs its tallest card (Krish, 4 Dec: "too much empty space below") ---------- */
+.calm5 .t5-deck { flex: none !important; min-height: 0 !important; }
+.calm5 .t5-slides { flex: none; }
+/* Spare height goes between the sections, never inside a card. */
+.today-home.calm5 { justify-content: space-between; }
+/* A shorter card sits centred in the deck's height, so any spare room is a
+   few even pixels above and below, never a block at the bottom. */
+.t5-slides .pg-item:only-child > .pic-tile, .pic-deck .pg-item:only-child > .pic-tile,
+.t5-slides .pg-item:only-child > .run-card, .pic-deck .pg-item:only-child > .run-card { align-content: center; }
+.pg-item:only-child > .run-card .run-acts { margin-top: 0; }
+.dash .pic-card { flex: none !important; }
+.dash .pic-deck { flex: none; }
+.pg-probe .pg-item { display: block; }

@@ -12,7 +12,7 @@ import { afterCheckin, todayTrend, medsMentioned, daysThisWeek } from './insight
 import { pauseOf, pauseLine, pauseNote, resumeNote, untilFor, stepState, doneNote, REASONS, WHEN as BACK, PAUSE, RESUME } from './pause-model.js';
 import { badRun, sharedRun, shareText } from './patterns-model.js';
 import { dueItems, clearNote } from './due-model.js';
-import { pictureItems, picTile, openPicture } from './picture.js';
+import { pictureItems, picTile, openPicture, fitDeck } from './picture.js';
 import { pager } from './pager.js';
 
 let ctx, root, flowOpen = false;
@@ -78,13 +78,13 @@ function render() {
   const ciDays = new Set((canon.checkins || []).map(c => localDay(c.tsUTC)));
   const slides = [...(run ? [runCard(canon, run)] : []), ...pics.map(picTile)];
   root.innerHTML = `<div class="fit today-home calm5">
-    <header class="t5-hello"><p class="lbl" data-shed="3">${esc(next ? `Next: ${next.with}, ${whenText(next.date, next.time)}` : date)}</p><h1>${esc(hello)}${name ? ', ' + esc(name) : ''}.</h1></header>
-    ${slides.length ? `<section class="t5-deck" aria-label="Your picture"><div class="t5-deck-head" data-shed="2"><span class="lbl">Your picture</span>${pics.length ? '<button class="pill" type="button" data-think-open>Think it through</button>' : ''}</div><div class="t5-slides"></div></section>` : ''}
+    <header class="t5-hello"><p class="lbl" data-shed="2">${esc(next ? `Next: ${next.with}, ${whenText(next.date, next.time)}` : date)}</p><h1>${esc(hello)}${name ? ', ' + esc(name) : ''}.</h1></header>
+    ${slides.length ? `<section class="t5-deck" aria-label="Your picture"><div class="t5-deck-head" data-shed="4"><span class="lbl">Your picture</span>${pics.length ? '<button class="pill" type="button" data-think-open>Think it through</button>' : ''}</div><div class="t5-slides"></div></section>` : ''}
     ${lead ? `<div class="focus t5-step" data-p="${esc(lead.id)}" role="button" tabindex="0">
         <span class="lbl">Today's one step</span>
         <span class="focus-acts"><button class="pill on-accent ghost" data-notnow="${esc(lead.id)}">Not now</button><button class="pill on-accent" data-done="${esc(lead.id)}">Done it</button></span>
         <b>${esc(lead.nextStep || short(lead.title))}</b>
-        <small class="t5-for" data-shed="4">For ${you() ? 'your' : 'her'} ${esc(short(lead.title).toLowerCase())}</small>
+        <small class="t5-for" data-shed="3">For ${you() ? 'your' : 'her'} ${esc(short(lead.title).toLowerCase())}</small>
       </div>` : ''}
     <div class="t5-tiles" data-align=".t5-fig">
       <button class="t5-tile${checkedToday ? ' done' : ' go'}" data-check type="button"><span class="lbl">${checkedToday ? 'Checked in' : 'Check in'}</span><span class="t5-fig"><b>${week}</b><small>of 7 days</small></span><span class="t5-days" aria-hidden="true">${last7.map(d => `<i class="${ciDays.has(d) ? 'on' : ''}"></i>`).join('')}</span></button>
@@ -104,27 +104,10 @@ function render() {
   if (deck) {
     // As many slides as fit, then Back and Next. Taps are delegated: slides
     // are redrawn on every turn.
-    // A card is never shrunk to fit: if the pager had to zoom one, the deck
-    // asks for more room and the screen sheds its least important parts.
-    let grow = 0;
-    pager(deck, slides.map(html => ({ html })), {
-      label: 'Your picture',
-      onRender(body) {
-        const z = [...body.querySelectorAll('.pg-item')].some(el => el.style.zoom && +el.style.zoom < 1);
-        if (!z || grow >= 6) return;
-        grow++;
-        const box = deck.closest('.t5-deck');
-        box.style.minHeight = `${box.getBoundingClientRect().height + 24}px`;
-        requestAnimationFrame(() => {
-          const f = $('.fit');
-          ctx.fit(f);
-          // Never at the cost of the tiles: give back any height that the
-          // screen could not shed.
-          const over = f.scrollHeight - f.clientHeight;
-          if (over > 0) box.style.minHeight = `${Math.max(0, parseFloat(box.style.minHeight) - over)}px`;
-        });
-      },
-    });
+    pager(deck, slides.map(html => ({ html })), { label: 'Your picture' });
+    // The deck takes its tallest card's height; the screen sheds what does
+    // not fit and spreads what is left between the sections.
+    fitDeck(deck, slides, () => ctx.fit($('.fit')));
     deck.addEventListener('click', e => {
       const t = e.target.closest('[data-pic]');
       if (t) openPicture(ctx, t.dataset.pic);
