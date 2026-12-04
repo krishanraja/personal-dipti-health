@@ -65,10 +65,21 @@ function chat(msg, image, prompt) {
   };
 }
 
+// "Think it through": connects the facts it is given without adding any.
+function think(prompt) {
+  const facts = [...prompt.matchAll(/^\d+\. (.+?) \(bears on: ([^;]+);/gm)].map(m => ({ text: m[1], on: m[2] }));
+  const doctors = [...new Set([...prompt.matchAll(/\b(Dr [A-Z][a-z]+)/g)].map(m => m[1]))];
+  return {
+    connects: `${facts.length === 1 ? 'One thing stands out in your record' : `These ${facts.length === 2 ? 'two' : 'three'} things sit in the same few weeks of your record`}. Each has its own numbers, and they read best side by side rather than one at a time. None of them is new on its own; what is new is seeing them together, ready for your next visit.`,
+    ask: doctors.slice(0, 2).map(d => `${d}, could we look at these numbers together at my next visit?`),
+  };
+}
+
 export async function mockComplete({ system, user, onProgress = () => {}, onText = () => {}, web }) {
   const { msg, image, text: prompt } = latest(user);
   let out;
-  if (/"unreadable": "/.test(system)) out = { kind: 'lab report', summary: 'A liver and sugar blood test from 2 November. Both are better than before.', results: PHOTO_ROWS, unreadable: '' };
+  if (/THINK_IT_THROUGH/.test(system)) out = think(prompt);
+  else if (/"unreadable": "/.test(system)) out = { kind: 'lab report', summary: 'A liver and sugar blood test from 2 November. Both are better than before.', results: PHOTO_ROWS, unreadable: '' };
   else {
     if (web && /cost|price|where/i.test(msg)) { onProgress({ kind: 'search' }); await sleep(300); onProgress({ kind: 'results', n: 5 }); }
     await sleep(400);

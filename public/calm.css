@@ -1,0 +1,327 @@
+/* Holistic, calm v5. Loaded last.
+   - Solid soft tiles: no mesh, gradient or glass anywhere.
+   - One big figure per tile, with a small built-in visual (sparkline, bars,
+     ring). Generous type: nothing under 12px, every target 44px or more.
+   - Red only for a true emergency; everything else is ink, sage and sand.
+   - What does not fit becomes a deck: Back, Next and "3 to 5 of 12". */
+
+:root {
+  /* Palette from Corbel's sage set (Krish, 4 Dec), made solid: no mesh, no glass. */
+  --bg: #e9ebe4; --bg-2: #e9ebe4; --card: #f8f9f5; --raised: #f8f9f5;
+  --ink: #17211c; --ink-2: #47524b; --ink-3: #5d6861;
+  --tile: #ece2a8; --tile-ink: #3d3614;            /* lemon */
+  --sage: #bfe0c4; --sage-ink: #1c3a29;            /* sage */
+  --sky: #a9dcc6; --sky-ink: #173a30;              /* mint */
+  --clay: #e9c9a7; --clay-ink: #4a3019;            /* peach */
+  --well: rgba(23, 33, 28, .08);
+  --ocean: #234a3a; --ocean-ink: #f1f5f0;          /* the one dark pane */
+  --dock: #17211c; --on-dock: #eef2ee;
+  --accent: #2f6b4f; --accent-ink: #ffffff; --accent-soft: #dcede3;
+  --emergency: #c4281c;
+  --r-tile: 22px;
+  --sans: "Urbanist", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c120f; --bg-2: #0c120f; --card: #161e19; --raised: #1c2620;
+    --ink: #e8efe9; --ink-2: #b4c0b8; --ink-3: #9aa69e;
+    --tile: #35311b; --tile-ink: #efe6b5; --sage: #1d3a2b; --sage-ink: #cfe9d6;
+    --sky: #1b352f; --sky-ink: #c6eadb; --clay: #3a2c1e; --clay-ink: #f0d9c0;
+    --well: rgba(255, 255, 255, .08);
+    --ocean: #2a5845; --ocean-ink: #f1f5f0; --dock: #1c2620; --on-dock: #e8efe9;
+    --accent: #8fd1ad; --accent-ink: #0c120f; --accent-soft: #1d3a2b;
+    --emergency: #ff5a4e;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c120f; --bg-2: #0c120f; --card: #161e19; --raised: #1c2620;
+  --ink: #e8efe9; --ink-2: #b4c0b8; --ink-3: #9aa69e;
+  --tile: #35311b; --tile-ink: #efe6b5; --sage: #1d3a2b; --sage-ink: #cfe9d6;
+  --sky: #1b352f; --sky-ink: #c6eadb; --clay: #3a2c1e; --clay-ink: #f0d9c0;
+  --well: rgba(255, 255, 255, .08); --ocean: #2a5845; --dock: #1c2620; --on-dock: #e8efe9;
+  --accent: #8fd1ad; --accent-ink: #0c120f; --accent-soft: #1d3a2b; --emergency: #ff5a4e;
+}
+body { background: var(--bg); }
+
+/* ---------- no glass, no gradients ---------- */
+.top, .nav, .toast { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.top { background: var(--bg) !important; }
+.nav { background: var(--card) !important; }
+.card.level.emergency, .kc.level.emergency, .dad-alert.hot, .bubble.hot.emergency { background: var(--emergency) !important; }
+.card.level.urgent, .kc.level.urgent, .dad-alert.warm, .bubble.hot.urgent { background: var(--clay) !important; color: var(--clay-ink) !important; }
+.card.level.soon, .kc.level.soon { background: var(--sky) !important; color: var(--sky-ink) !important; }
+.card.level.routine, .kc.level.routine { background: var(--sage) !important; color: var(--sage-ink) !important; }
+
+/* ---------- controls: pills, 44px and up ---------- */
+.pill { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--accent-soft); color: var(--accent); font: 600 15px/1 var(--sans); display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.pill.on-accent { background: #fff; color: var(--accent); }
+.pill.on-accent.ghost { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .55); }
+.icon-btn, .sheet-x, .back, .link, .chip, .nav-btn, .tt { min-height: 44px; min-width: 44px; }
+
+/* ---------- the deck: Back and Next, and where you are ---------- */
+.pg-foot { grid-template-columns: auto 1fr auto !important; min-height: 44px; gap: 8px; font: 600 13px/1 var(--sans); color: var(--ink-3); }
+.pg-btn { min-height: 44px; min-width: 44px; padding: 0 14px 0 10px; border: 0; border-radius: 999px; background: var(--fill); color: var(--ink); font: 600 14px/1 var(--sans); display: inline-flex; align-items: center; gap: 4px; }
+.pg-btn[data-next] { padding: 0 10px 0 14px; }
+.pg-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pg-btn[disabled] { visibility: hidden; }
+.pg-n { font-variant-numeric: tabular-nums; }
+
+/* ---------- small built-in visuals ---------- */
+.v { display: block; flex: none; overflow: visible; }
+.v-spark, .v-bars { width: 100px; height: 40px; }
+.v-line { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.v-dot { fill: currentColor; }
+.v-band { fill: currentColor; opacity: .1; }
+.v-on { fill: currentColor; }
+.v-off { fill: currentColor; opacity: .28; }
+.v-track { fill: none; stroke: currentColor; stroke-width: 4; opacity: .18; }
+.v-arc { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; }
+
+/* ---------- horizon pills ---------- */
+.hz { font: 600 12.5px/1 var(--sans); font-style: normal; padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, .55); white-space: nowrap; }
+.hz-now { background: var(--card); }
+
+/* ---------- Today (phone and tablet) ---------- */
+.today-home.calm5 { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; font-size: 16px; overflow: hidden; padding-bottom: 4px; }
+.calm5 .t5-hello .lbl { font: 600 13px/1.3 var(--sans); color: var(--ink-3); }
+.calm5 .t5-hello h1 { font: 500 30px/1.1 var(--serif); letter-spacing: -.015em; margin-top: 2px; }
+.calm5 .t5-deck { flex: 1 1 0; min-height: 270px; display: flex; flex-direction: column; gap: 8px; }
+.calm5 .t5-deck-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.calm5 .t5-deck-head .lbl { font: 600 14px/1.2 var(--sans); color: var(--ink-2); }
+.calm5 .t5-deck-head .pill { min-height: 44px; font-size: 14px; }
+.calm5 .t5-slides { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.calm5 .t5-slides .pg-body { gap: 10px; }
+
+/* One picture tile: horizon and visual on top, the figure, the sentence. */
+.pic-tile { width: 100%; text-align: left; border: 0; border-radius: var(--r-tile); padding: 14px 16px 16px; background: var(--sage); color: var(--sage-ink); display: grid; gap: 6px; font: inherit; cursor: pointer; }
+.pg-item:nth-child(3n + 2) .pic-tile { background: var(--sky); color: var(--sky-ink); }
+.pg-item:nth-child(3n + 3) .pic-tile { background: var(--clay); color: var(--clay-ink); }
+.pic-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pic-fig { display: flex; align-items: baseline; gap: 6px; }
+.pic-fig b { font: 500 40px/1 var(--serif); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.pic-fig small { font: 600 14px/1 var(--sans); opacity: .75; }
+.pic-h { font: 500 17px/1.3 var(--serif); }
+
+/* The run card, as a calm tile in the same deck. */
+.calm5 .run-card, .pic-deck .run-card { background: var(--tile); color: var(--tile-ink); border: 0; border-radius: var(--r-tile); box-shadow: none; padding: 14px 16px; display: grid; gap: 6px; }
+.calm5 .run-card .lbl, .pic-deck .run-card .lbl { font: 600 13.5px/1.25 var(--sans); color: var(--ink-2); }
+.calm5 .run-card .run-pat, .pic-deck .run-card .run-pat { font: 400 15px/1.38 var(--sans); color: var(--ink-2); margin: 0; }
+.calm5 .run-card .run-todo, .pic-deck .run-card .run-todo { font: 500 17px/1.35 var(--serif); margin: 0; }
+.calm5 .run-card .run-safe, .pic-deck .run-card .run-safe { font: 400 13px/1.4 var(--sans); color: var(--ink-2); margin: 0; }
+.calm5 .run-card .run-acts, .pic-deck .run-card .run-acts { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.calm5 .run-card .btn, .pic-deck .run-card .btn { min-height: 44px; border-radius: 999px; padding: 0 16px; font-size: 15px; }
+
+/* Today's one step: the one solid accent tile. */
+.calm5 .t5-step { flex: none; border-radius: var(--r-tile); padding: 12px 14px 14px 16px; gap: 6px 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lbl acts" "b b" "for for"; align-items: center; }
+.calm5 .t5-step > .lbl { grid-area: lbl; }
+.calm5 .t5-step > .focus-acts { grid-area: acts; }
+.calm5 .t5-step > b { grid-area: b; }
+.calm5 .t5-step > .t5-for { grid-area: for; }
+@media (max-width: 380px) {
+  .calm5 .t5-step { grid-template-areas: "lbl lbl" "b b" "for acts"; }
+}
+.calm5 .t5-step > b { font: 500 20px/1.25 var(--serif); }
+.calm5 .t5-step .t5-for { font: 400 13.5px/1.2 var(--sans); color: rgba(255, 255, 255, .82); }
+.calm5 .t5-step .focus-acts { display: flex; gap: 6px; flex: none; }
+.calm5 .t5-step .pill { padding: 0 14px; font-size: 14px; }
+
+/* Three figure tiles. */
+.calm5 .t5-tiles { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.t5-tile { border: 0; border-radius: var(--r-tile); background: var(--tile); color: var(--tile-ink); padding: 12px 14px; min-height: 96px; display: grid; align-content: space-between; justify-items: start; gap: 6px; text-align: left; font: inherit; cursor: pointer; position: relative; }
+.t5-tile .lbl { font: 600 13px/1.25 var(--sans); color: inherit; opacity: .78; }
+.t5-tile.go { background: var(--accent-soft); color: var(--accent); }
+.t5-tile .v-ring { position: absolute; right: 12px; top: 12px; color: var(--accent); }
+.t5-fig { display: flex; align-items: baseline; gap: 5px; }
+.t5-fig b { font: 500 34px/1 var(--serif); font-variant-numeric: tabular-nums; }
+.t5-fig small { font: 600 12.5px/1.2 var(--sans); opacity: .75; }
+.t5-sub { font: 400 13px/1.3 var(--sans); opacity: .8; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.t5-days { display: flex; gap: 4px; }
+.t5-days i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .2; }
+.t5-days i.on { opacity: 1; }
+.calm5 .t5-also { flex: none; display: flex; flex-wrap: wrap; align-content: center; gap: 0 14px; margin: -4px 76px 0 0; min-height: 60px; }
+/* The + button sits in the last row, beside the quiet line, not below it. */
+@media (max-width: 1023px) and (orientation: portrait) {
+  body[data-view="today"] #view-today:has(.calm5) { padding-bottom: 10px; }
+}
+.calm5 .t5-also .link { font: 600 14px/1.2 var(--sans); color: var(--ink-2); padding: 0; gap: 6px; }
+.calm5 .t5-also .link small { font: 400 13px/1 var(--sans); color: var(--ink-3); }
+
+/* Short phones: compact tiles and a compact run card, so the deck keeps a
+   full card. */
+@media (max-height: 760px) and (orientation: portrait) {
+  .calm5 .t5-hello h1 { font-size: 26px; }
+  .calm5 .t5-tile { min-height: 0; padding: 10px 12px; gap: 2px; }
+  .calm5 .t5-fig b { font-size: 26px; }
+  .calm5 .t5-days, .calm5 .t5-sub { display: none; }
+  .calm5 .t5-tile .v-ring { display: none; }
+  .calm5 .t5-step > b { font-size: 18px; }
+  .calm5 .t5-deck { min-height: 222px; }
+  /* The + button moves beside the tiles; the quiet line goes. */
+  .calm5 .t5-also { display: none; }
+  .calm5 .t5-tiles { margin-right: 72px; }
+  .calm5 .run-card .run-pat, .pic-deck .run-card .run-pat { display: none; }
+  .calm5 .run-card .run-todo, .pic-deck .run-card .run-todo { font-size: 16px; }
+  .pic-fig b { font-size: 32px; }
+}
+
+/* Short screens held sideways: the deck on the right, the rest on the left. */
+@media (orientation: landscape) and (max-height: 500px) {
+  body[data-view="today"] #app:has(.calm5) { max-width: none; box-shadow: none; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .today-home.calm5 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto auto 1fr; column-gap: 16px; row-gap: 8px; }
+  .calm5 .t5-hello { grid-column: 1; grid-row: 1; }
+  .calm5 .t5-hello h1 { font-size: 24px; }
+  .calm5 .t5-step { grid-column: 1; grid-row: 2; padding: 10px 14px; }
+  .calm5 .t5-step > b { font-size: 18px; }
+  .calm5 .t5-tiles { grid-column: 1; grid-row: 3; align-self: end; }
+  .calm5 .t5-tile { min-height: 84px; padding: 10px 12px; }
+  .calm5 .t5-fig b { font-size: 26px; }
+  .calm5 .t5-deck { grid-column: 2; grid-row: 1 / 4; min-height: 0; }
+  .calm5 .t5-also { display: none; }
+}
+
+/* ---------- the picture sheet ---------- */
+.pic-body { display: flex; flex-direction: column; min-height: 0; }
+.pic-row { background: var(--fill); border-radius: 18px; padding: 12px 14px; display: grid; gap: 6px; }
+.pic-row p { font: 400 16.5px/1.4 var(--serif); margin: 0; }
+.pic-row small { font-size: 13px; }
+.pic-row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pic-row-fig b { font: 500 22px/1 var(--serif); }
+.pic-row-fig small { font: 600 13px/1 var(--sans); color: var(--ink-3); }
+.pic-acts { display: flex; justify-content: flex-end; margin-top: 12px; }
+.pic-acts .btn { border-radius: 999px; }
+.think { display: grid; gap: 8px; }
+.think-text { font: 400 17px/1.45 var(--serif); margin: 0; }
+.think-ask { margin: 0; font: 500 16px/1.4 var(--sans); padding-left: 12px; border-left: 3px solid var(--accent); }
+.think .meta { font-size: 13px; color: var(--ink-3); }
+
+/* ---------- the overview (wide) ---------- */
+.dash .pic-card { display: flex; flex-direction: column; gap: 10px; flex-grow: 1.7; }
+.dash .pic-deck .run-card { grid-template-columns: none; padding: 14px 16px; }
+.dash .pic-deck .run-card .run-acts { grid-column: auto; grid-row: auto; flex-direction: row; align-items: center; justify-content: flex-end; }
+.dash .pic-card .dc-head { display: flex; align-items: center; justify-content: space-between; }
+.dash .pic-deck { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.dash .pic-deck .pg-body { gap: 10px; }
+.dash .dcard { border: 0; box-shadow: none; border-radius: var(--r-tile); background: var(--card); }
+.dash .score-mini { background: var(--tile); border-radius: 16px; }
+
+/* ---------- type floor: nothing under 12px ---------- */
+small, .small, .meta, .soft.small { font-size: max(12px, 1em * .8); }
+.t5-tile:has(.v-ring) .lbl { padding-right: 24px; }
+
+/* ---------- Corbel's tile vocabulary ---------- */
+/* Figures in Urbanist, semibold and tight, like Corbel's KPI tiles; the
+   sentences stay in Newsreader, which she reads best (D43). */
+.pic-fig b, .t5-fig b, .pic-row-fig b { font-family: var(--sans); font-weight: 650; letter-spacing: -.03em; }
+.t5-tile.go { background: var(--sage); color: var(--sage-ink); }
+.t5-tile[data-due] { background: var(--clay); color: var(--clay-ink); }
+.t5-tile[data-facts] { background: var(--tile); color: var(--tile-ink); }
+.t5-tile .v-ring { color: currentColor; }
+.t5-days i { border-radius: 3px; width: 10px; }
+/* The one dark pane: today's one step (Corbel's ocean pane). */
+.focus, .calm5 .t5-step { background: var(--ocean); color: var(--ocean-ink); }
+.pill.on-accent { color: var(--ocean); }
+/* Ink pills for the primary action, as Corbel's buttons. */
+.btn.primary, .pic-acts .btn.primary { background: var(--dock); color: var(--on-dock); border-radius: 999px; }
+.pill { background: var(--well); color: var(--ink); }
+.hz { background: rgba(255, 255, 255, .6); color: inherit; }
+.v-off { opacity: .3; }
+
+/* The dock: the phone's sections on one solid ink bar. */
+@media (max-width: 1023px) and (orientation: portrait) {
+  .nav { background: var(--dock) !important; border: 0 !important; margin: 0 10px calc(8px + var(--safe-b)); border-radius: 24px; padding: 0 4px; }
+  #app { grid-template-rows: calc(52px + var(--safe-t)) 1fr calc(var(--nav-h) + 8px + var(--safe-b)); }
+  .nav-btn { color: color-mix(in srgb, var(--on-dock) 62%, transparent); margin: 6px 0; border-radius: 18px; }
+  .nav-btn[aria-current="page"] { color: var(--on-dock); background: rgba(255, 255, 255, .14); }
+}
+
+/* ---------- 44px targets and 12px text across the older screens ---------- */
+#sync, .sheet-tab, .spill, .seg2 button, .choose button, .due-item .row .btn, .qhead .pill,
+.np-when button, .bmeta button, .facts-line, .rec-progress { min-height: 44px !important; }
+#sync, .sheet-tab { display: inline-flex; align-items: center; }
+.tick { min-width: 44px !important; min-height: 44px !important; }
+.bmeta button, .seg2 button { min-width: 44px; }
+.score input[type="range"], #sr { min-height: 44px; }
+.ev-kind, .prio-n { font-size: 12px !important; }
+
+/* ---------- one tile anatomy: label, figure, dot row; figures line up ---------- */
+.t5-tile { grid-template-rows: auto 1fr auto; align-content: stretch; align-items: end; }
+.t5-tile .lbl { align-self: start; white-space: nowrap; }
+.t5-tile .t5-days { height: 10px; align-self: end; }
+.t5-tile .t5-days:empty { visibility: hidden; }
+.t5-fig { align-self: end; }
+@media (max-height: 760px) and (orientation: portrait) {
+  .calm5 .t5-days { display: flex; }
+  .calm5 .t5-tile { gap: 4px; }
+}
+.calm5 .t5-also .link { align-items: baseline; }
+
+/* ---------- the 44px and 12px floor, everywhere ---------- */
+button, .btn, a.btn, .link, .o, .opts .o, #addTop, #sheetLink, input:not([type="hidden"]), select { min-height: 44px !important; }
+#sync { min-width: 44px; }
+.area-foot .btn.quiet, .dc-head .link { padding-top: 0; padding-bottom: 0; }
+.run-acts .btn, .dash .run-card .run-acts .btn { min-height: 44px !important; font-size: 14px; }
+small, .small, .chip, .tile-sub, .lbl, .tr small, .tr-v small, .tr-l small { font-size: max(12px, 1em * .8) !important; }
+.lbl, .chip { font-size: max(12px, .85em) !important; }
+.calm5 .t5-also { margin: 0 76px 0 0; gap: 0 16px; }
+@media (max-height: 760px) and (orientation: portrait) {
+  .today-home.calm5 { gap: 10px; }
+  .calm5 .t5-hello h1 { font-size: 24px; }
+  .calm5 .t5-deck { min-height: 212px; }
+  .calm5 .t5-step { padding: 10px 12px 12px 14px; }
+}
+
+/* ---------- nothing cut off (Krish, 4 Dec) ----------
+   Every older preview clamp is undone: text wraps in full and the pager
+   turns what does not fit into another page. */
+.story-text, .area-t small, .area-t b, .o.pk small, .rec-tiles .tile-sub, .tile-more span,
+.dp-next, .dq span, .medrow > span:nth-child(3), .medrow small.ask, .zhead p, .crow-plain,
+.kc.facts b, .prio-top b, .prio.lead .prio-top b, .dad-feed .ev-body > span, .care .area-t small {
+  display: block !important; -webkit-line-clamp: unset !important; white-space: normal !important;
+  overflow: visible !important; text-overflow: clip !important;
+}
+/* A label that does not fit wraps to a second line instead of being cut. */
+.btn { white-space: normal !important; overflow: visible !important; line-height: 1.2 !important; padding-top: 6px; padding-bottom: 6px; text-wrap: balance; }
+
+.story-more { display: block; font: 600 13px/1.3 var(--sans); color: var(--accent); margin-top: 2px; }
+.think { min-height: 0; flex: 1 1 auto; display: flex; flex-direction: column; }
+.tile-h { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
+/* No overlaps: the record tiles take the room their words need (the box
+   then drops the smallest lines), the form's fields share a row evenly, and
+   a sheet's first lines stop short of its close button. */
+.rec-home .rec-tiles { grid-template-rows: none !important; grid-auto-rows: minmax(min-content, 1fr) !important; }
+.form .row > label { min-width: 0; flex: 1 1 0; }
+.form .row input { min-width: 0; width: 100%; box-sizing: border-box; }
+.sheet > .kicker, .sheet > .sheet-title, .sheet > p:first-of-type { max-width: calc(100% - 56px); }
+.rec-home .rec-tiles { flex: 1 0 auto !important; min-height: min-content !important; }
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Sideways phones use the full width, so the section bar in the top row
+     never sits on the status and share buttons. */
+  #app { max-width: none !important; box-shadow: none !important; }
+  /* Sheets keep their content clear of the close button: the pages on the
+     right start below it, and a short form keeps a lane free beside it. */
+  .sheet > .pg { top: 62px !important; }
+  .sheet:not(:has(> .pg)) { padding-right: 64px !important; }
+}
+/* A back link is only as wide as its words. */
+.back { width: max-content; max-width: 100%; }
+@media (orientation: landscape) and (max-height: 500px) {
+  /* The question form: the text box keeps its room above the picker. */
+  .flow-inner > #qText { min-height: 120px !important; flex: 0 0 auto !important; height: auto !important; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .flow-inner:has(> #qText) > label.form { grid-column: 1 !important; grid-row: 3 !important; align-self: start; }
+}
+
+/* A compact run card, so the deck keeps its heading and one whole card. */
+.calm5 .run-card { padding: 12px 14px; gap: 4px; }
+.calm5 .run-card .run-pat { font-size: 14px; line-height: 1.35; }
+.calm5 .run-card .run-todo { font-size: 16px; line-height: 1.32; }
+@media (min-height: 761px) and (orientation: portrait) { .calm5 .t5-deck { min-height: 290px; } }
+/* A card fills the deck, so a short one never leaves a gap above Back and Next. */
+.t5-slides .pg-item:only-child, .pic-deck .pg-item:only-child { flex: 1 1 auto; display: flex; flex-direction: column; }
+.t5-slides .pg-item:only-child > .pic-tile, .pic-deck .pg-item:only-child > .pic-tile { flex: 1 1 auto; align-content: start; }
+.t5-slides .pg-item:only-child > .run-card, .pic-deck .pg-item:only-child > .run-card { flex: 1 1 auto; align-content: start; }
+.pg-item:only-child > .run-card .run-acts { margin-top: auto; }
+@media (min-width: 1024px) and (max-height: 820px) { .dash-hello .lede { display: none; } }

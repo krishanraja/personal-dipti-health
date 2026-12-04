@@ -14,6 +14,7 @@ import { entitiesIn, related, sourcesFor, GRADE_LABEL } from './evidence.js';
 import { DOCTOR } from './persona.js';
 import { pager, autoPages } from './pager.js';
 import { todayLine } from './care-model.js';
+import { pictureItems, picTile, openPicture } from './picture.js';
 
 const PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
 import { openSheet } from './record.js';
@@ -64,6 +65,8 @@ export function renderDashboard(el, context) {
   const AREAS = [['tooth', 'Tooth'], ['abdomen', 'Tummy'], ['fatigue', 'Tiredness']];
   const facts = factsToday(canon);
   const next = nextAppointment(canon);
+  const pics = pictureItems(canon).filter(x => x.kind !== 'run');
+  const slides = [...(run ? [ctx.runCard(canon, run)] : []), ...pics.map(picTile)];
 
   // Each column: fixed cards, plus one card that pages when the window is short.
   root.innerHTML = `<div class="dash">
@@ -86,16 +89,15 @@ export function renderDashboard(el, context) {
     </section>
 
     <section class="col">
-      ${run ? ctx.runCard(canon, run) : ''}
+      ${slides.length ? `<article class="dcard flex pic-card">
+        <div class="dc-head"><p class="kicker">Your picture</p>${pics.length ? '<button class="pill" type="button" data-think-open>Think it through</button>' : ''}</div>
+        <div class="pic-deck"></div>
+      </article>` : ''}
       <article class="dcard flex">
         <div class="dc-head"><p class="kicker">Medicines now</p>${meds.differ ? '<span class="soft small">A few to confirm with the prescriber</span>' : ''}</div>
         <div class="medrow medhead"><span>Medicine</span><span>Dose and time</span><span>For</span></div>
         <div class="dlist" data-list="meds"></div>
         ${meds.stopped.length ? `<button class="link" data-more="medicines">Medicines you have stopped ${CHEV}</button>` : ''}
-      </article>
-      <article class="dcard flex">
-        <p class="kicker">Questions, by doctor</p>
-        <div class="dlist" data-list="qs"></div>
       </article>
     </section>
 
@@ -104,14 +106,14 @@ export function renderDashboard(el, context) {
         <p class="kicker">Results over time</p>
         <div class="dlist" data-list="results"></div>
       </article>
+      <article class="dcard flex">
+        <p class="kicker">Questions, by doctor</p>
+        <div class="dlist" data-list="qs"></div>
+      </article>
       ${due.length ? `<article class="dcard flex due-card">
         <div class="dc-head"><p class="kicker">Due</p><span class="soft small">From your record</span></div>
         <div class="dlist" data-list="due"></div>
       </article>` : ''}
-      <article class="dcard flex">
-        <p class="kicker">To tidy up <span class="soft small">· nothing urgent</span></p>
-        <div class="dlist" data-list="gaps"></div>
-      </article>
     </section>
   </div>`;
 
@@ -138,9 +140,17 @@ export function renderDashboard(el, context) {
     pager(el, (lists[k].length ? lists[k] : [`<p class="soft">${EMPTY[k]}</p>`]).map(html => ({ html })), { label: k });
   });
 
+  // The picture: as many cards as fit, then Back and Next.
+  const deck = root.querySelector('.pic-deck');
+  if (deck) {
+    pager(deck, slides.map(html => ({ html })), { label: 'Your picture' });
+    if (run) ctx.wireRun(deck, canon, run, () => renderDashboard(root, ctx));
+  }
   // One delegated listener: list items are redrawn on every page turn.
-  if (run) ctx.wireRun(root, canon, run, () => renderDashboard(root, ctx));
   root.onclick = e => {
+    if (e.target.closest('[data-think-open]')) return openPicture(ctx);
+    const pic = e.target.closest('[data-pic]');
+    if (pic) return openPicture(ctx, pic.dataset.pic);
     if (e.target.closest('[data-add]')) return ctx.openConsole?.('journal');
     if (e.target.closest('[data-progress]')) return ctx.openProgress?.();
     if (e.target.closest('[data-due]')) return ctx.openDue?.();

@@ -217,7 +217,7 @@ function render() {
   const lastEv = historyEvents(canon)[0];
   // Words, not counts: a big number reads as a big problem. The preview
   // lines (wide screens) show what is inside.
-  const tile = (go, h, title, sub, more = [], tone = '') => `<button class="tile ${tone}" data-go="${go}"><span class="tile-h">${esc(h)}</span><span class="tile-title">${esc(title)}</span><span class="tile-sub">${esc(sub)}</span>${more.length ? `<span class="tile-more">${more.slice(0, 3).map(x => `<span>${esc(x)}</span>`).join('')}</span>` : ''}</button>`;
+  const tile = (go, h, title, sub, more = [], tone = '') => `<button class="tile ${tone}" data-go="${go}"><span class="tile-h">${esc(h)}</span><span class="tile-title">${esc(title)}</span><span class="tile-sub drop">${esc(sub)}</span>${more.length ? `<span class="tile-more">${more.slice(0, 3).map(x => `<span>${esc(x)}</span>`).join('')}</span>` : ''}</button>`;
   const short = t => String(t || '').replace(/\s*\(.*\)\s*$/, '');
   const qs = questionsByDoctor(canon);
   const ap = appointments(canon).upcoming;

@@ -251,9 +251,15 @@ function go(name) {
 }
 
 // Shrink text until a no-scroll box fits. Lists that are meant to scroll do not use this.
+// On a short screen, parts marked data-shed go first, lowest number first,
+// before any text gets smaller.
 function fit(box) {
   if (!box || !box.isConnected || !box.clientHeight) return;
+  const over = () => box.scrollHeight > box.clientHeight + 1;
+  const shed = [...box.querySelectorAll('[data-shed]')].sort((a, b) => +a.dataset.shed - +b.dataset.shed);
+  shed.forEach(e => { if (e.dataset.shedHidden) { e.hidden = false; delete e.dataset.shedHidden; } });
   let fs = 18; box.style.setProperty('--fs', fs + 'px');
+  for (const e of shed) { if (!over()) break; e.hidden = true; e.dataset.shedHidden = '1'; }
   while (box.scrollHeight > box.clientHeight + 1 && fs > 12) { fs -= .5; box.style.setProperty('--fs', fs + 'px'); }
   const drops = [...box.querySelectorAll('.drop')];
   while (box.scrollHeight > box.clientHeight + 1 && drops.length) drops.pop().hidden = true;
@@ -304,7 +310,7 @@ function listen(onText, onState) {
 
 /* ---------------- views ---------------- */
 function openAsk(text) { go('ask'); sendToChat(text); }
-const ctx = () => ({ openConsole: k => openConsole(k), openProgress: () => openProgress(ctx()), share, canon: () => canon, session: () => session, me, who, save, addNote, toast, fit, listen, openSheet, openAsk, go, isWide, shareBrief, recordSpoke, factFlow, refresh: () => refreshAll(), openCondition: id => { go('conditions'); openCondition(id); }, reload: () => loadCanon(), addPhoto: () => { go('ask'); photoToChat(); } });
+const ctx = () => ({ think: () => api('/api/think', { method: 'POST', body: {}, timeout: 90000 }), openConsole: k => openConsole(k), openProgress: () => openProgress(ctx()), share, canon: () => canon, session: () => session, me, who, save, addNote, toast, fit, listen, openSheet, openAsk, go, isWide, shareBrief, recordSpoke, factFlow, refresh: () => refreshAll(), openCondition: id => { go('conditions'); openCondition(id); }, reload: () => loadCanon(), addPhoto: () => { go('ask'); photoToChat(); } });
 function buildToday() { mountToday($('#today'), ctx()); }
 function buildRecord() { mountRecord($('#rec'), ctx()); }
 function buildConditions() { mountConditions($('#conds'), ctx()); }

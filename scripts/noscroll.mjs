@@ -1,34 +1,42 @@
 // No-scroll proof. Walks every screen, list page, sheet, panel and flow at
 // phone, tablet and desktop sizes (portrait and landscape) and fails if
-// anything scrolls, is cut off, or sits outside the window. Two places may
-// scroll: the chat thread, and the long-note editor (a spoken update can run
-// for pages).
+// anything scrolls, is cut off, or sits outside the window; if text is cut
+// outside a deliberate line clamp; if a tap target is under 44px; or if text
+// is under 12px. Two places may scroll: the chat thread, and the long-note
+// editor (a spoken update can run for pages).
 //
-// Usage: node scripts/noscroll.mjs <base url> [shots dir] [--quick] [--only=320x568,844x390]
+// Usage: node scripts/noscroll.mjs <base url> [shots dir] [--quick] [--core] [--only=320x568,844x390]
+//        node scripts/noscroll.mjs --self-test   (proves each rule catches a planted fault)
+// --core checks the seven sizes the calm reskin promises: 320x640, 390x844,
+// 412x915, 844x390, 1280x800, 1440x900 and 1920x1080.
 // Run it against the dev server: MOCK_SHEET=1 MOCK_AI=1 node scripts/dev-server.mjs
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PW || '/opt/node-tools/node_modules/playwright');
 
-const BASE = process.argv[2] || 'http://localhost:3000';
+const SELF = process.argv.includes('--self-test');
+const BASE = (!SELF && process.argv[2] && !process.argv[2].startsWith('--') && process.argv[2]) || 'http://localhost:3000';
 const SHOTS = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : null;
 const QUICK = process.argv.includes('--quick');
+const ALLOW_CLAMP = process.argv.includes('--allow-clamp');
+const CORE = [[320, 640], [390, 844], [412, 915], [844, 390], [1280, 800], [1440, 900], [1920, 1080]];
 const VIEWPORTS = [
-  [320, 568], [360, 640], [375, 667], [390, 844], [430, 932], [568, 320], [844, 390],
+  [320, 568], [320, 640], [360, 640], [375, 667], [390, 844], [412, 915], [430, 932], [568, 320], [844, 390],
   [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080],
   // Laptops with the browser's own bars taking height.
   [1366, 657], [1440, 760], [1280, 680],
   // A phone with larger text or page zoom on (about 115%): the page is
   // smaller in CSS pixels. Her phone, 9 Nov.
   [358, 644],
-].filter((_, i) => !QUICK || [0, 5, 8, 15].includes(i));
+].filter((_, i) => !QUICK || [1, 7, 10, 17].includes(i));
+if (process.argv.includes('--core')) VIEWPORTS.splice(0, VIEWPORTS.length, ...CORE);
 // --only=320x568,844x390 checks just those sizes.
 const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
 if (ONLY.length) VIEWPORTS.splice(0, VIEWPORTS.length, ...ONLY.map(v => v.split('x').map(Number)));
 
 // Runs in the page: every way content can fail to fit.
-function audit() {
+function audit(ALLOW_CLAMP = false) {
   const out = [];
   const name = el => el.id ? '#' + el.id : el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : '');
   const path = el => { const p = []; for (let e = el; e && e !== document.body && p.length < 4; e = e.parentElement) p.unshift(name(e)); return p.join(' > '); };
@@ -56,14 +64,89 @@ function audit() {
       const ar = a.getBoundingClientRect();
       if (r.bottom > ar.bottom + 2 || r.top < ar.top - 2 || r.right > ar.right + 2 || r.left < ar.left - 2) { out.push('cut off: ' + path(el)); break; }
     }
-    const clamped = cs.webkitLineClamp && cs.webkitLineClamp !== 'none';
-    if (cs.overflowY === 'hidden' && !clamped && cs.textOverflow !== 'ellipsis' && el.scrollHeight > el.clientHeight + 2 && el.tagName !== 'TEXTAREA') out.push('text cut: ' + path(el));
+    // Text cut off. A line clamp or an ellipsis that actually cuts words
+    // counts too (Krish, 4 Dec: "no cut off components"); with --allow-clamp
+    // a deliberate clamp passes, as the first brief allowed.
+    const clamped = ALLOW_CLAMP && ((cs.webkitLineClamp && cs.webkitLineClamp !== 'none') || cs.textOverflow === 'ellipsis');
+    const cutBelow = cs.overflowY !== 'visible' && el.scrollHeight > el.clientHeight + 2;
+    const cutSide = cs.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 2;
+    if ((cutBelow || cutSide) && !clamped && !/^(TEXTAREA|INPUT|SELECT)$/.test(el.tagName) && !/(auto|scroll)/.test(cs.overflowY + cs.overflowX)) out.push('text cut: ' + path(el));
+    // Text under 12px, after any zoom the pager applied (0px is hidden on purpose).
+    const hasText = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+    const px = parseFloat(cs.fontSize) * (el.currentCSSZoom || 1);
+    if (hasText && px > 0 && px < 11.95) out.push(`text under 12px (${px.toFixed(1)}px): ` + path(el));
+  }
+  // Overlap: two separate pieces of text or controls drawn over each other.
+  const scope = layer || document.body;
+  const leaves = [...scope.querySelectorAll('*')].filter(el => {
+    if (el.closest('.sr, svg, template, .thread, .jbox, .pg-in-l, .pg-in-r, #toast') || !visible(el)) return false;
+    const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || /^(BUTTON|INPUT|TEXTAREA|SELECT|IMG)$/.test(el.tagName);
+    if (!own) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 2 && r.height > 2;
+  }).slice(0, 400);
+  const boxes = leaves.map(el => ({ el, r: el.getBoundingClientRect() }));
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i], b = boxes[j];
+    if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+    const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    if (w > 3 && h > 3) out.push(`overlap: ${path(a.el)} over ${path(b.el)}`);
+  }
+  // Alignment: in a row marked data-align=".selector", the matching part of
+  // each child must sit at the same height (figures in a row of tiles).
+  for (const row of (layer || document.body).querySelectorAll('[data-align]')) {
+    if (!visible(row)) continue;
+    const tops = [...row.children].filter(c => visible(c)).map(c => c.querySelector(row.dataset.align)).filter(Boolean).map(e => e.getBoundingClientRect().bottom);
+    if (tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 1.5) out.push(`misaligned (${Math.round(Math.max(...tops) - Math.min(...tops))}px): ` + path(row));
+  }
+  // Every tap target 44px or more each way.
+  for (const el of (layer || document.body).querySelectorAll('button, a[href], select, input:not([type="hidden"]), [role="button"], [tabindex="0"]')) {
+    if (el.closest('.sr, template') || el.disabled) continue;
+    const cs = getComputedStyle(el);
+    if (!visible(el) || cs.pointerEvents === 'none') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    if (r.width < 43.5 || r.height < 43.5) out.push(`tap target under 44px (${Math.round(r.width)}x${Math.round(r.height)}): ` + path(el));
   }
   return [...new Set(out)];
 }
 
 const browser = await chromium.launch();
 const failures = [];
+
+// --self-test: a page with one planted fault per rule, and one clean page.
+// Every rule must catch its fault, and the clean page must pass.
+if (SELF) {
+  const PLANTED = {
+    'page scrolls': '<div style="height:3000px">tall</div>',
+    'scrolls:': '<div id="box" style="height:80px;overflow:auto"><p style="height:400px">a long list</p></div>',
+    'text cut': '<p id="cut" style="height:20px;overflow:hidden;font-size:16px;line-height:20px;width:200px">One line of text that runs on to a second and a third line here</p>',
+    'outside the window': '<button style="position:fixed;left:-200px;top:10px;width:60px;height:60px">Hidden</button>',
+    'tap target under 44px': '<button style="width:30px;height:30px;padding:0">x</button>',
+    'text under 12px': '<p style="font-size:10px">Tiny words</p>',
+    'overlap': '<p style="font-size:16px;margin:0">Words underneath</p><p style="font-size:16px;margin:-14px 0 0">Words on top</p>',
+    'misaligned': '<div data-align="b" style="display:flex;gap:8px"><div style="width:100px;height:80px"><b>6</b></div><div style="width:100px;height:80px;padding-top:20px"><b>2</b></div></div>',
+    'text cut (a clamp that cuts)': '<p style="font-size:16px;width:200px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden">A clamp that cuts these words off after two lines, which Krish has ruled out for good</p>',
+  };
+  const CLEAN = '<p style="font-size:16px">Calm words</p><button style="width:120px;height:48px">Done it</button><div data-align="b" style="display:flex;gap:8px"><div><b>6</b></div><div><b>2</b></div></div>';
+  const p = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  const shell = body => `<!doctype html><html><head><style>html,body{margin:0}</style></head><body>${body}</body></html>`;
+  const missed = [];
+  for (const [rule, html] of Object.entries(PLANTED)) {
+    await p.setContent(shell(CLEAN + html));
+    const bad = await p.evaluate(audit, false);
+    const hit = bad.some(b => b.startsWith(rule.split(' (')[0]));
+    console.log(`${hit ? 'caught' : 'MISSED'}: ${rule}`);
+    if (!hit) missed.push(rule);
+  }
+  await p.setContent(shell(CLEAN));
+  const clean = await p.evaluate(audit, false);
+  console.log(clean.length ? `clean page flagged: ${clean.join('; ')}` : 'clean page: passes');
+  await browser.close();
+  if (missed.length || clean.length) { console.log('Self-test failed.'); process.exit(1); }
+  console.log('Self-test passed: every rule catches its planted fault.');
+  process.exit(0);
+}
 let checks = 0;
 const wait = (p, ms = 350) => p.waitForTimeout(ms);
 
@@ -83,9 +166,10 @@ async function check(p, vp, label) {
   where = `${vp.join('x')} after ${label}`;
   await wait(p, 420);
   checks++;
-  const bad = await p.evaluate(audit);
+  const bad = await p.evaluate(audit, ALLOW_CLAMP);
   if (bad.length) {
     failures.push(`${vp.join('x')} ${label}:\n    ${bad.slice(0, 6).join('\n    ')}`);
+    if (process.env.STREAM) console.log(failures[failures.length - 1]);
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/fail-${vp.join('x')}-${label.replace(/[^a-z0-9]+/gi, '-')}.png` });
   } else if (SHOTS && process.env.ALL_SHOTS) await p.screenshot({ path: `${SHOTS}/${vp.join('x')}-${label.replace(/[^a-z0-9]+/gi, '-')}.png` });
 }
@@ -121,6 +205,10 @@ async function phoneRun(p, vp) {
   await nav('today'); await check(p, vp, 'today');
   // The run card (the invented record has one) is on Today and fits.
   if (!(await p.locator('.view:not([hidden]) .run-card').count())) failures.push(`${vp.join('x')} no run card on Today`);
+  // Every card of the picture deck, then the picture sheet and the write-up.
+  await pages(p, vp, 'today: your picture', '.view:not([hidden]) .t5-slides');
+  await nav('today');
+  await pictureWalk(p, vp, '.view:not([hidden]) .t5-slides [data-pic], .view:not([hidden]) [data-think-open]');
   if (await visibleClick(p, '.view:not([hidden]) [data-due]')) { await wait(p, 300); await pages(p, vp, 'what is due', '.sheet'); await closeLayer(p); }
   if (await visibleClick(p, '.view:not([hidden]) .focus b')) { await wait(p, 300); await check(p, vp, 'priority sheet'); await closeLayer(p); }
   if (await visibleClick(p, '.view:not([hidden]) [data-notnow]')) { await wait(p, 300); await check(p, vp, 'not now sheet'); await closeLayer(p); }
@@ -270,6 +358,18 @@ async function consoleWalk(p, vp, open) {
   await closeLayer(p);
 }
 
+// The picture sheet, every page of it, then "Think it through".
+async function pictureWalk(p, vp, opener) {
+  if (!(await visibleClick(p, opener))) { failures.push(`${vp.join('x')} could not open the picture`); return; }
+  await wait(p, 300);
+  await pages(p, vp, 'your picture', '.sheet');
+  if (await visibleClick(p, '.sheet [data-think]')) {
+    await p.waitForSelector('.sheet [data-think-out]:not([hidden])', { timeout: 15000 }).catch(() => failures.push(`${vp.join('x')} no write-up after Think it through`));
+    await check(p, vp, 'your picture: thought through');
+  } else failures.push(`${vp.join('x')} no Think it through`);
+  await closeLayer(p);
+}
+
 async function layers(p, vp) {
   if (await visibleClick(p, '#gearBtn')) { await check(p, vp, 'settings sheet'); await closeLayer(p); }
   if (await visibleClick(p, '#shareBtn')) {
@@ -283,6 +383,9 @@ async function wideRun(p, vp) {
   const tab = name => visibleClick(p, `.tt[data-go="${name}"]`);
   await tab('today'); await check(p, vp, 'overview');
   if (!(await p.locator('.dash .run-card').count())) failures.push(`${vp.join('x')} no run card on the overview`);
+  await pages(p, vp, 'overview: your picture', '.dash .pic-deck');
+  await tab('today');
+  await pictureWalk(p, vp, '.dash [data-think-open], .dash [data-pic]');
   if (await visibleClick(p, '.dash [data-due]')) { await wait(p, 300); await pages(p, vp, 'what is due', '.sheet'); await closeLayer(p); }
   if (await visibleClick(p, '.dash [data-progress]')) { await wait(p, 300); await pages(p, vp, 'my progress', '.sheet'); await closeLayer(p); }
   else failures.push(`${vp.join('x')} could not open My progress from the overview`);

@@ -8,10 +8,12 @@ import { CONTACTS_SELF, CONTACTS, SICK_DAY } from './triage.js';
 import { DOCTOR } from './persona.js';
 import { renderDashboard } from './dashboard.js';
 import { factsToday, writesFor, needsEdit, applyLocal, nextAppointment, whenText, dayOf } from './facts-model.js';
-import { afterCheckin, todayTrend, medsMentioned } from './insights-model.js';
+import { afterCheckin, todayTrend, medsMentioned, daysThisWeek } from './insights-model.js';
 import { pauseOf, pauseLine, pauseNote, resumeNote, untilFor, stepState, doneNote, REASONS, WHEN as BACK, PAUSE, RESUME } from './pause-model.js';
 import { badRun, sharedRun, shareText } from './patterns-model.js';
 import { dueItems, clearNote } from './due-model.js';
+import { pictureItems, picTile, openPicture } from './picture.js';
+import { pager } from './pager.js';
 
 let ctx, root, flowOpen = false;
 const $ = (s, el = root) => el.querySelector(s);
@@ -70,27 +72,65 @@ function render() {
   const rowLine = p => (p.paused ? pauseLine(p.paused) : p.stepDone ? `Done: ${p.nextStep}. What comes next?` : p.status === 'waiting' ? p.nextStep || 'Waiting on the next step' : p.nextStep ? 'Next: ' + p.nextStep.charAt(0).toLowerCase() + p.nextStep.slice(1) : '');
   const run = visibleRun(canon);
   const due = dueItems(canon, today);
-  root.innerHTML = `<div class="fit today-home calm">
-    <div class="hello"><p class="lbl${run ? ' drop' : ''}">${esc(next ? `Next: ${next.with}, ${whenText(next.date, next.time)}` : date)}</p><h1>${esc(hello)}${name ? ', ' + esc(name) : ''}.</h1><p class="lede drop">${esc(todayLine(canon).replace('Everything else', pr.length ? 'Everything else' : 'Everything'))}</p></div>
-    ${run ? runCard(canon, run) : ''}
-    ${lead ? `<div class="focus" data-p="${esc(lead.id)}" role="button" tabindex="0">
+  const pics = pictureItems(canon).filter(x => x.kind !== 'run');
+  const week = daysThisWeek(canon);
+  const last7 = [...Array(7)].map((_, i) => localDay(Date.now() - (6 - i) * 86400000));
+  const ciDays = new Set((canon.checkins || []).map(c => localDay(c.tsUTC)));
+  const slides = [...(run ? [runCard(canon, run)] : []), ...pics.map(picTile)];
+  root.innerHTML = `<div class="fit today-home calm5">
+    <header class="t5-hello"><p class="lbl" data-shed="3">${esc(next ? `Next: ${next.with}, ${whenText(next.date, next.time)}` : date)}</p><h1>${esc(hello)}${name ? ', ' + esc(name) : ''}.</h1></header>
+    ${slides.length ? `<section class="t5-deck" aria-label="Your picture"><div class="t5-deck-head" data-shed="2"><span class="lbl">Your picture</span>${pics.length ? '<button class="pill" type="button" data-think-open>Think it through</button>' : ''}</div><div class="t5-slides"></div></section>` : ''}
+    ${lead ? `<div class="focus t5-step" data-p="${esc(lead.id)}" role="button" tabindex="0">
         <span class="lbl">Today's one step</span>
+        <span class="focus-acts"><button class="pill on-accent ghost" data-notnow="${esc(lead.id)}">Not now</button><button class="pill on-accent" data-done="${esc(lead.id)}">Done it</button></span>
         <b>${esc(lead.nextStep || short(lead.title))}</b>
-        <span class="focus-foot"><small>For ${you() ? 'your' : 'her'} ${esc(short(lead.title).toLowerCase())}</small><span class="focus-acts"><button class="not-now" data-notnow="${esc(lead.id)}">Not now</button><button class="done-it" data-done="${esc(lead.id)}">Done it</button></span></span>
+        <small class="t5-for" data-shed="4">For ${you() ? 'your' : 'her'} ${esc(short(lead.title).toLowerCase())}</small>
       </div>` : ''}
-    ${rest.length ? `<div class="also${run ? ' drop' : ''}">${rest.map(p => { const [tone, text] = tagOf(p); return `<button class="also-row" data-p="${esc(p.id)}"><span class="area-t"><b>${esc(short(p.title))}</b><small class="drop">${esc(rowLine(p))}</small></span><i class="ctag ${tone}">${text}</i></button>`; }).join('')}</div>` : ''}
-    ${checkedToday
-      ? `<button class="kc checkin done" data-check><span><small>${trend ? `Checked in ✓ · ${esc(trend.replace(/ this week$/, ''))}` : "Today's check-in ✓"}</small><b>Tooth ${ci.tooth} · Tummy ${ci.abdomen} · Tiredness ${ci.fatigue}</b></span>${CHEV}</button>`
-      : `<button class="kc checkin" data-check><span><small>${trend ? esc(trend) : '30 seconds'}</small><b>How are you today?</b></span><span class="go">Check in</span></button>`}
-    ${facts.length || due.length ? `<div class="lines${facts.length && due.length ? ' two' : ''}">${due.length ? `<button class="facts-line due-line" data-due><span>${esc(dueText(due, facts.length > 0))}</span>${CHEV}</button>` : ''}${facts.length ? `<button class="facts-line" data-facts><span>Still right? ${facts.length}${due.length ? '' : ` quick check${facts.length === 1 ? '' : 's'}`}</span>${CHEV}</button>` : ''}</div>` : ''}
+    <div class="t5-tiles" data-align=".t5-fig">
+      <button class="t5-tile${checkedToday ? ' done' : ' go'}" data-check type="button"><span class="lbl">${checkedToday ? 'Checked in' : 'Check in'}</span><span class="t5-fig"><b>${week}</b><small>of 7 days</small></span><span class="t5-days" aria-hidden="true">${last7.map(d => `<i class="${ciDays.has(d) ? 'on' : ''}"></i>`).join('')}</span></button>
+      ${due.length ? `<button class="t5-tile" data-due type="button" data-shed="6"><span class="lbl">Due</span><span class="t5-fig"><b>${due.length}</b><small>${due.length === 1 ? 'thing' : 'things'}</small></span><span class="t5-days" aria-hidden="true">${due.slice(0, 7).map(() => '<i class="on"></i>').join('')}</span></button>` : ''}
+      ${facts.length ? `<button class="t5-tile" data-facts type="button" data-shed="5"><span class="lbl">Still right?</span><span class="t5-fig"><b>${facts.length}</b><small>to check</small></span><span class="t5-days" aria-hidden="true">${facts.slice(0, 7).map(() => '<i class="on"></i>').join('')}</span></button>` : ''}
+    </div>
+    <p class="t5-also">${rest.map(p => `<button class="link" data-shed="1" data-p="${esc(p.id)}">${esc(short(p.title))}<small>${esc(tagOf(p)[1])}</small></button>`).join('')}</p>
   </div>`;
   root.querySelector('[data-done]')?.addEventListener('click', e => { e.stopPropagation(); const p = pr.find(x => x.id === e.currentTarget.dataset.done); if (p) editNextStep(canon, p, true); });
   root.querySelector('[data-notnow]')?.addEventListener('click', e => { e.stopPropagation(); const p = pr.find(x => x.id === e.currentTarget.dataset.notnow); if (p) notNow(p); });
-  root.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openPriority(b.dataset.p));
+  root.querySelectorAll('.t5-step[data-p], .t5-also [data-p]').forEach(b => b.onclick = () => openPriority(b.dataset.p));
   $('[data-check]').onclick = startCheckin;
   root.querySelector('[data-facts]')?.addEventListener('click', () => factFlow(facts));
   root.querySelector('[data-due]')?.addEventListener('click', () => openDue());
-  if (run) wireRun(root, canon, run);
+  root.querySelector('[data-think-open]')?.addEventListener('click', () => openPicture(ctx));
+  const deck = root.querySelector('.t5-slides');
+  if (deck) {
+    // As many slides as fit, then Back and Next. Taps are delegated: slides
+    // are redrawn on every turn.
+    // A card is never shrunk to fit: if the pager had to zoom one, the deck
+    // asks for more room and the screen sheds its least important parts.
+    let grow = 0;
+    pager(deck, slides.map(html => ({ html })), {
+      label: 'Your picture',
+      onRender(body) {
+        const z = [...body.querySelectorAll('.pg-item')].some(el => el.style.zoom && +el.style.zoom < 1);
+        if (!z || grow >= 6) return;
+        grow++;
+        const box = deck.closest('.t5-deck');
+        box.style.minHeight = `${box.getBoundingClientRect().height + 24}px`;
+        requestAnimationFrame(() => {
+          const f = $('.fit');
+          ctx.fit(f);
+          // Never at the cost of the tiles: give back any height that the
+          // screen could not shed.
+          const over = f.scrollHeight - f.clientHeight;
+          if (over > 0) box.style.minHeight = `${Math.max(0, parseFloat(box.style.minHeight) - over)}px`;
+        });
+      },
+    });
+    deck.addEventListener('click', e => {
+      const t = e.target.closest('[data-pic]');
+      if (t) openPicture(ctx, t.dataset.pic);
+    });
+    if (run) wireRun(deck, canon, run);
+  }
   requestAnimationFrame(() => ctx.fit($('.fit')));
 }
 
@@ -118,15 +158,17 @@ export function runCard(canon, run) {
     <span class="run-acts">${shared ? '<small class="ok-text">Krish knows ✓</small>' : ''}<button class="btn ghost" data-run-ok>Okay</button>${you() && !shared ? '<button class="btn primary" data-run-share>Let Krish know</button>' : ''}</span>
   </section>`;
 }
+// Taps are caught on the container, so the card's buttons still work after a
+// deck redraws them on a page turn.
 export function wireRun(el, canon, run, after = render) {
-  el.querySelector('[data-run-ok]')?.addEventListener('click', e => {
+  el.addEventListener('click', async e => {
+    const b = e.target.closest('[data-run-ok], [data-run-share]');
+    if (!b || !el.contains(b)) return;
     e.stopPropagation();
-    try { localStorage.setItem(RUN_OK, run.last); } catch { /* private mode */ }
-    after();
-  });
-  el.querySelector('[data-run-share]')?.addEventListener('click', async e => {
-    e.stopPropagation();
-    const b = e.currentTarget;
+    if (b.hasAttribute('data-run-ok')) {
+      try { localStorage.setItem(RUN_OK, run.last); } catch { /* private mode */ }
+      return after();
+    }
     b.disabled = true; b.textContent = 'Sending…';
     const r = await ctx.share({ text: shareText(run), last: run.last, title: run.title, kind: run.kind });
     if (r.ok) ctx.toast('Krish knows. Only this was sent.', 4000);
