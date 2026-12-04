@@ -1,5 +1,14 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-04: calm reskin and the picture (D64–D71)
+
+- [x] `public/js/picture-model.js` (the ranked picture, wording rules) and `test/picture-model.test.js`; `lib/think.js`, `api/think.js` (Think it through) and `test/think.test.js`; `public/js/picture.js` (tiles, sheet, `fitDeck`); `public/calm.css` (loaded last: palette, tiles, deck, floors); Today and the overview reworked; `pager.js` reads "3 to 5 of 12".
+- [x] `scripts/noscroll.mjs --core` clean at the seven sizes (514 screens); `--self-test` passes; software-qa `floor:scan --gate` 0 fail.
+- [x] Approved by Krish from rendered screens (4 Dec).
+- [ ] Merge to `main` when Krish says merge (pull request, see AGENTS.md).
+- [ ] Not seen on her real record, and Think it through only ran against the scripted model: watch the first real write-ups.
+- [ ] Possible next: the same hug-the-content treatment for the overview's other cards ("This week", "Questions, by doctor"), offered to Krish, not asked for yet.
+
 ## 2026-12-03: check-up (D57–D63)
 
 - [x] `public/js/progress-model.js` + `progress.js` (My progress), `patterns-model.js` (run of bad days), `due-model.js` (what is due), `stepState` in `pause-model.js`; Still right changes in `facts-model.js`. Tests for each; `scripts/noscroll.mjs` opens My progress, the due list and checks the run card.

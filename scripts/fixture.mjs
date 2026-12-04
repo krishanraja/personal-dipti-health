@@ -42,6 +42,9 @@ export function fixture() {
       { date: '2026-10-05', test: 'Cortisol, morning', result: '1.5 ug/dL', range: '6.6-22.6', lab: 'Example Labs', notes: '', source: 'mock' },
     ],
     checkins,
+    appointments: [
+      { id: 'A1', date: iso(-12).slice(0, 10), time: '10:30', with: 'Dr Sample (gastro)', where: 'Example clinic', for: 'Tummy pain and liver tests', status: 'booked', notes: '', updated: '', checked: '' },
+    ],
     questions: [
       { id: 'Q1', question: 'Would a crown protect the tooth?', askWhom: 'Dr Example (dentist)', priority: '1', status: 'open', answer: '', updated: '' },
       { id: 'Q2', question: 'Can you do a bite test and a fresh X-ray?', askWhom: 'Dr Example (dentist)', priority: '1', status: 'open', answer: '', updated: '' },
@@ -54,7 +57,7 @@ export function fixture() {
     ],
     clinicians: [
       { name: 'Dr Example', role: 'Dentist', owns: 'Tooth pain', contact: '', lastSeen: '', notes: '' },
-      { name: 'Dr Sample', role: 'Gastroenterologist', owns: 'Tummy pain, liver', contact: '', lastSeen: '', notes: '' },
+      { name: 'Dr Sample', role: 'Gastroenterologist', owns: 'Tummy pain, liver', contact: '', lastSeen: iso(40).slice(0, 10), notes: '' },
       { name: 'Dr Placeholder', role: 'Endocrinologist', owns: 'Steroids, sugar, tiredness', contact: '', lastSeen: '', notes: '' },
     ],
     evidence: [

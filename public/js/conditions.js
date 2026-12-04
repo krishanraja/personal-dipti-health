@@ -107,13 +107,16 @@ function areaBody(a) {
 }
 // The area's page: its conditions, the story so far (newest first, a tap
 // shows the whole note), and at most two questions for whoever looks after it.
+// A story row shows the note's first sentence whole (never cut mid-line);
+// a tap opens the whole note.
+const lead = t => { const x = String(t || '').trim(); const m = x.match(/^.*?[.?!](?=\s|$)/); return m ? m[0] : x; };
 function areaItems2(a) {
   const canon = ctx.canon() || {};
   const items = a.conditions.map(c => ({ html: `<button class="cond-row" data-c="${esc(c.id)}" ${c.id === sel ? 'aria-current="true"' : ''}><span class="area-t"><b>${esc(c.short)}</b>${c.line ? `<small>${esc(c.line)}</small>` : ''}</span>${tag(c.tag)}</button>` }));
   const story = storyFor(canon, a.id);
   if (story.length) {
     items.push({ html: '<p class="lbl story-h">The story so far</p>', keep: true });
-    story.forEach((x, i) => items.push({ html: `<button class="story-row" data-story="${i}"><span class="story-when">${esc(x.ts ? fmtDate(x.ts, { year: true }) : '')}${x.ts ? ' · ' : ''}${esc(x.title)}</span><span class="story-text">${esc(x.text)}</span></button>` }));
+    story.forEach((x, i) => items.push({ html: `<button class="story-row" data-story="${i}"><span class="story-when">${esc(x.ts ? fmtDate(x.ts, { year: true }) : '')}${x.ts ? ' · ' : ''}${esc(x.title)}</span><span class="story-text">${esc(lead(x.text))}</span>${lead(x.text) !== String(x.text).trim() ? '<small class="story-more">Tap to read it all</small>' : ''}</button>` }));
   }
   const g = a.doctor ? questionsByDoctor(canon).filter(q => q.who.startsWith(a.doctor) || a.doctor.startsWith(q.who.split(' (')[0])) : [];
   const qs = g.flatMap(x => x.questions).sort((p, q) => (+p.priority || 9) - (+q.priority || 9)).slice(0, 2);

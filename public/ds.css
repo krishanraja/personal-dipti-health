@@ -213,7 +213,7 @@
 /* ---------- bottom nav: five tabs ---------- */
 .nav { grid-template-columns: repeat(5, 1fr); }
 .nav-btn span { white-space: nowrap; }
-@media (max-width: 360px) { .nav-btn { font-size: 10.5px; } .nav-btn svg { width: 23px; height: 23px; } }
+@media (max-width: 360px) { .nav-btn { font-size: 12px; } .nav-btn svg { width: 23px; height: 23px; } }
 
 /* ---------- feedback ---------- */
 .fbwrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }

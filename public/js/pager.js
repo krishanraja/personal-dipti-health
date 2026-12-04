@@ -14,12 +14,15 @@
 const ARROW_L = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 const ARROW_R = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
+// "3 to 5 of 12" for a page holding items 3, 4 and 5; "4 of 12" for one.
+export const rangeText = (page = [], total = 0) => (!page.length ? '' : page.length === 1 ? `${page[0] + 1} of ${total}` : `${page[0] + 1} to ${page[page.length - 1] + 1} of ${total}`);
+
 export function pager(box, items, { onRender, label = 'Page', start = 0, pin = false } = {}) {
   box.classList.add('pg');
   box.innerHTML = `<div class="pg-body"></div><div class="pg-foot" hidden>
-    <button class="nav-arrow" type="button" data-prev aria-label="Previous page">${ARROW_L}</button>
+    <button class="pg-btn" type="button" data-prev aria-label="Back">${ARROW_L}<span>Back</span></button>
     <span class="pg-n" aria-live="polite"></span>
-    <button class="nav-arrow" type="button" data-next aria-label="Next page">${ARROW_R}</button></div>`;
+    <button class="pg-btn" type="button" data-next aria-label="Next"><span>Next</span>${ARROW_R}</button></div>`;
   const body = box.querySelector('.pg-body'), foot = box.querySelector('.pg-foot'), n = box.querySelector('.pg-n');
   let pages = [[...items.keys()]], page = 0, want = start, lastSize = '';
 
@@ -79,14 +82,12 @@ export function pager(box, items, { onRender, label = 'Page', start = 0, pin = f
     });
     const many = pages.length > 1;
     foot.hidden = !many;
-    // Dots for a few pages, words for many.
-    n.className = 'pg-n' + (many && pages.length <= 7 ? ' pg-dots' : '');
-    n.innerHTML = !many ? '' : pages.length <= 7
-      ? pages.map((_, i) => `<i class="${i === page ? 'on' : ''}"></i>`).join('') + `<span class="sr">Page ${page + 1} of ${pages.length}</span>`
-      : `${page + 1} of ${pages.length}`;
+    // Which items are showing, of how many: "3 to 5 of 12", or "4 of 12".
+    n.className = 'pg-n';
+    n.textContent = !many ? '' : rangeText(pages[page], items.length);
     foot.querySelector('[data-prev]').disabled = page === 0;
     foot.querySelector('[data-next]').disabled = page >= pages.length - 1;
-    box.setAttribute('aria-label', many ? `${label} ${page + 1} of ${pages.length}` : label);
+    box.setAttribute('aria-label', many ? `${label}, ${rangeText(pages[page], items.length)}` : label);
     onRender?.(body, { page, pages: pages.length });
   }
 
