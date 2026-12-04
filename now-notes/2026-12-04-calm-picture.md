@@ -1,6 +1,6 @@
 # 2026-12-04: calm reskin and the picture
 
-Status: Mock built on branch `claude/calm-reskin-picture`, not approved and not on `main`. Built and checked on the invented record only.
+Status: Approved by Krish from rendered screens (4 Dec, "Yes looks good"), on branch `claude/calm-reskin-picture`, not on `main`. Decisions D64 to D71. Built and checked on the invented record only.
 
 - The picture: `public/js/picture-model.js` joins insights, patterns, progress, metrics, due and facts into one ranked list. Each item has a headline, evidence ids, what it bears on, a horizon (now, this week, next appointment) and a score (consequence x novelty x evidence quality). It covers trajectories on her own scores and results ("if this pace holds", arithmetic only), what comes within two days of each other, scores before and after a medicine change ("after", never "because"), what has changed since she last saw each doctor, and what is blocking an open question. Tests: `test/picture-model.test.js`, including a wording test that fails on diagnosis, risk, probability, cause, reassurance and instruction words.
 - Think it through: `api/think.js` and `lib/think.js`, through the existing AI path (`lib/ai.js`). The model only connects the top three items; its text is checked (banned words, no new numbers, no comparing with others) and the plain write-up stands in when it fails. The triage level comes from the record by rule and the model cannot lower it. Tests: `test/think.test.js`. Only the scripted model (MOCK_AI) was called.
@@ -13,6 +13,6 @@ Status: Mock built on branch `claude/calm-reskin-picture`, not approved and not 
 - Approved taste: not read. `get_approved_taste` refused this repository because it serves several ventures and none of the listed ventures is Holistic.
 - No Code.gs change. Nothing sent, no Sheet writes, no paid AI calls.
 
-Next: Krish looks at the screens and says yes or what to change. Only after his yes: commit as approved, add D64 onwards to `docs/DECISIONS.md`, and open a pull request when he says merge.
+Next: when Krish says merge, open a pull request into `main` and merge it (production deploys from `main`). Then watch the first real Think it through write-ups on her record.
 
 North Star check (2026-12-04): moves the "what to do next, from her own record" half, and aims at the weekly-use number by giving her a reason to open Today. Not measured this session (no Sheet read); last reading 3 Dec, 1 active day of a target of 2 for the week of 30 Nov.
