@@ -15,7 +15,9 @@ import { dueItems, clearNote } from './due-model.js';
 import { pictureItems, picTile, openPicture, fitDeck } from './picture.js';
 import { pager } from './pager.js';
 
-let ctx, root, flowOpen = false;
+let ctx, root, flowOpen = false, compact = false;
+// A new size or text size starts from the full layout again.
+addEventListener('resize', () => { compact = false; });
 const $ = (s, el = root) => el.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
@@ -77,29 +79,37 @@ function render() {
   const week = daysThisWeek(canon);
   const last7 = [...Array(7)].map((_, i) => localDay(Date.now() - (6 - i) * 86400000));
   const ciDays = new Set((canon.checkins || []).map(c => localDay(c.tsUTC)));
-  const slides = [...(run ? [runCard(canon, run)] : []), ...picTiles];
-  root.innerHTML = `<div class="fit today-home calm5">
-    <header class="t5-hello"><p class="lbl" data-shed="2">${esc(next ? `Next: ${next.with}, ${whenText(next.date, next.time)}` : date)}</p><h1>${esc(hello)}${name ? ', ' + esc(name) : ''}.</h1></header>
-    ${slides.length ? `<section class="t5-deck" aria-label="Your picture"><div class="t5-deck-head" data-shed="4"><span class="lbl">Your picture</span>${pics.length ? '<button class="pill" type="button" data-think-open>Think it through</button>' : ''}</div><div class="t5-slides"></div></section>` : ''}
-    ${lead ? `<div class="focus t5-step" data-p="${esc(lead.id)}" role="button" tabindex="0">
+  const stepHtml = lead ? `<div class="focus t5-step" data-p="${esc(lead.id)}" role="button" tabindex="0">
         <span class="lbl">Today's one step</span>
         <span class="focus-acts"><button class="pill on-accent ghost" data-notnow="${esc(lead.id)}">Not now</button><button class="pill on-accent" data-done="${esc(lead.id)}">Done it</button></span>
         <b>${esc(lead.nextStep || short(lead.title))}</b>
         <small class="t5-for" data-shed="3">For ${you() ? 'your' : 'her'} ${esc(short(lead.title).toLowerCase())}</small>
-      </div>` : ''}
+      </div>` : '';
+  // On a small screen with large text, today's step joins the deck as its
+  // first card, so nothing has to squeeze.
+  const slides = [...(run ? [runCard(canon, run)] : []), ...(compact && stepHtml ? [stepHtml] : []), ...picTiles];
+  root.innerHTML = `<div class="fit today-home calm5">
+    <header class="t5-hello"><p class="lbl" data-shed="2">${esc(next ? `Next: ${next.with}, ${whenText(next.date, next.time)}` : date)}</p><h1>${esc(hello)}${name ? ', ' + esc(name) : ''}.</h1></header>
+    ${slides.length ? `<section class="t5-deck" aria-label="Your picture"><div class="t5-deck-head" data-shed="4"><span class="lbl">Your picture</span>${pics.length ? '<button class="pill" type="button" data-think-open>Think it through</button>' : ''}</div><div class="t5-slides"></div></section>` : ''}
+    ${lead && !compact ? stepHtml : ''}
     <div class="t5-tiles" data-align=".t5-fig">
-      <button class="t5-tile${checkedToday ? ' done' : ' go'}" data-check type="button"><span class="lbl">${checkedToday ? 'Checked in' : 'Check in'}</span><span class="t5-fig"><b>${week}</b><small>of 7 days</small></span><span class="t5-days" aria-hidden="true">${last7.map(d => `<i class="${ciDays.has(d) ? 'on' : ''}"></i>`).join('')}</span></button>
+      <button class="t5-tile${checkedToday ? ' done' : ' go'}" data-check type="button" data-shed="7"><span class="lbl">${checkedToday ? 'Checked in' : 'Check in'}</span><span class="t5-fig"><b>${week}</b><small>of 7 days</small></span><span class="t5-days" aria-hidden="true">${last7.map(d => `<i class="${ciDays.has(d) ? 'on' : ''}"></i>`).join('')}</span></button>
       ${due.length ? `<button class="t5-tile" data-due type="button" data-shed="6"><span class="lbl">Due</span><span class="t5-fig"><b>${due.length}</b><small>${due.length === 1 ? 'thing' : 'things'}</small></span><span class="t5-days" aria-hidden="true">${due.slice(0, 7).map(() => '<i class="on"></i>').join('')}</span></button>` : ''}
       ${facts.length ? `<button class="t5-tile" data-facts type="button" data-shed="5"><span class="lbl">Still right?</span><span class="t5-fig"><b>${facts.length}</b><small>to check</small></span><span class="t5-days" aria-hidden="true">${facts.slice(0, 7).map(() => '<i class="on"></i>').join('')}</span></button>` : ''}
     </div>
     <p class="t5-also">${rest.map(p => `<button class="link" data-shed="1" data-p="${esc(p.id)}">${esc(short(p.title))}<small>${esc(tagOf(p)[1])}</small></button>`).join('')}</p>
   </div>`;
-  root.querySelector('[data-done]')?.addEventListener('click', e => { e.stopPropagation(); const p = pr.find(x => x.id === e.currentTarget.dataset.done); if (p) editNextStep(canon, p, true); });
-  root.querySelector('[data-notnow]')?.addEventListener('click', e => { e.stopPropagation(); const p = pr.find(x => x.id === e.currentTarget.dataset.notnow); if (p) notNow(p); });
-  root.querySelectorAll('.t5-step[data-p], .t5-also [data-p]').forEach(b => b.onclick = () => openPriority(b.dataset.p));
-  $('[data-check]').onclick = startCheckin;
-  root.querySelector('[data-facts]')?.addEventListener('click', () => factFlow(facts));
-  root.querySelector('[data-due]')?.addEventListener('click', () => openDue());
+  root.onclick = e => {
+    const t = e.target;
+    const done = t.closest('[data-done]'), nn = t.closest('[data-notnow]');
+    if (done) { e.stopPropagation(); const p = pr.find(x => x.id === done.dataset.done); if (p) editNextStep(canon, p, true); return; }
+    if (nn) { e.stopPropagation(); const p = pr.find(x => x.id === nn.dataset.notnow); if (p) notNow(p); return; }
+    const step = t.closest('.t5-step[data-p], .t5-also [data-p]');
+    if (step) return openPriority(step.dataset.p);
+    if (t.closest('[data-check]')) return startCheckin();
+    if (t.closest('[data-facts]')) return factFlow(facts);
+    if (t.closest('[data-due]')) return openDue();
+  };
   root.querySelector('[data-think-open]')?.addEventListener('click', () => openPicture(ctx));
   const deck = root.querySelector('.t5-slides');
   if (deck) {
@@ -108,14 +118,22 @@ function render() {
     pager(deck, slides.map(html => ({ html })), { label: 'Your picture' });
     // The deck takes its tallest card's height; the screen sheds what does
     // not fit and spreads what is left between the sections.
-    try { fitDeck(deck, slides, () => ctx.fit($('.fit'))); } catch (e) { console.error('deck', e); }
+    try { fitDeck(deck, slides, () => { ctx.fit($('.fit')); settle(); }); } catch (e) { console.error('deck', e); }
     deck.addEventListener('click', e => {
       const t = e.target.closest('[data-pic]');
       if (t) openPicture(ctx, t.dataset.pic);
     });
     if (run) wireRun(deck, canon, run);
   }
-  requestAnimationFrame(() => ctx.fit($('.fit')));
+  requestAnimationFrame(() => { ctx.fit($('.fit')); if (!root.querySelector('.t5-slides')) settle(); });
+}
+
+// Once the deck is measured and the fonts are in: if Today still cannot fit
+// after shedding, re-draw it with the step inside the deck.
+function settle() {
+  const f = root?.querySelector('.fit');
+  if (compact || !f || (document.fonts && document.fonts.status !== 'loaded')) return;
+  if (f.scrollHeight > f.clientHeight + 1) { compact = true; render(); }
 }
 
 // "Due: liver test", or "Due: 3 things" when it shares the row.
@@ -394,10 +412,13 @@ function checkinResult(verdict, a, ok, read = { lines: [] }) {
   const [lvl, title, body] = map[verdict] || ['soon', 'Saved on this device', 'It will reach your Sheet when you are back online.'];
   const c = contacts()[lvl];
   flow(`<section class="kc level ${lvl}"><h1>${esc(title)}</h1><p>${esc(body)}</p>
-    ${read.lines.length ? `<ul class="ci-read">${read.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
+    ${read.lines.length ? '<div class="ci-read-pages"></div>' : ''}
     ${lvl === 'urgent' ? `<div class="who">${c.lines.map(l => `<span>${esc(l)}</span>`).join('')}</div>` : ''}
     <p class="meta">${ok ? 'Saved to your Sheet.' : 'Saved on this device. It will send when you are online.'}</p></section>
     <div class="row">${read.meds?.length ? `<button class="btn" data-med>Update my list</button>` : `<button class="btn" data-ask>${ICO.chat}Talk it through</button>`}<button class="btn primary grow" data-x>Done</button></div>`, layer => {
+    // Her own trend lines page when large text needs more room.
+    const rp = layer.querySelector('.ci-read-pages');
+    if (rp) pager(rp, read.lines.map(l => ({ html: `<p class="ci-line">${esc(l)}</p>` })), { label: 'How today compares' });
     layer.querySelector('[data-ask]')?.addEventListener('click', () => { closeFlow(); ctx.openAsk(`I just checked in: tooth ${a.tooth}, tummy ${a.abdomen}, tiredness ${a.fatigue}, sleep ${a.sleep}. Anything I should do today?`); });
     // Her note named a medicine on her list: put the change on the list too.
     layer.querySelector('[data-med]')?.addEventListener('click', () => ctx.openConsole(`med:${read.meds[0]}`));

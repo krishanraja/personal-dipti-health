@@ -264,6 +264,11 @@ function fit(box) {
   const drops = [...box.querySelectorAll('.drop')];
   while (box.scrollHeight > box.clientHeight + 1 && drops.length) drops.pop().hidden = true;
 }
+// The + button follows the bar's real height (it grows with larger text).
+{
+  const navEl = document.querySelector('.nav');
+  if (navEl) new ResizeObserver(() => document.documentElement.style.setProperty('--nav-real', `${navEl.getBoundingClientRect().height + (parseFloat(getComputedStyle(navEl).marginBottom) || 0)}px`)).observe(navEl);
+}
 function fitAll() { document.querySelectorAll('.view:not([hidden]) .fit').forEach(fit); }
 document.fonts?.ready.then(() => requestAnimationFrame(fitAll)); // text measures differently once fonts load
 let wasWide = isWide();

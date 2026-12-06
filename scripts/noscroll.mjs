@@ -20,6 +20,30 @@ const BASE = (!SELF && process.argv[2] && !process.argv[2].startsWith('--') && p
 const SHOTS = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : null;
 const QUICK = process.argv.includes('--quick');
 const ALLOW_CLAMP = process.argv.includes('--allow-clamp');
+// --text-scale=1.3: a phone with its system font size turned up (Android's
+// Font size, iOS Larger Text). Every font size and fixed line height in the
+// page's styles is multiplied, as the phone does. --core checks every phone
+// size at 1 and at 1.3.
+const TEXT_SCALE = +((process.argv.find(a => a.startsWith('--text-scale=')) || '').slice(13) || 0);
+function scaleText(k) {
+  const fix = st => {
+    // scaleShorthand: "600 16px/1.2 var(--sans)" keeps its other parts.
+    const f = st.getPropertyValue('font');
+    if (f && !st.__fontDone) { const nf = f.replace(/(^|\s)(\d+(?:\.\d+)?px)(\/(\d+(?:\.\d+)?px))?/, (m, sp, size, lh, lhv) => `${sp}calc(${size} * ${k})${lh ? (lhv ? `/calc(${lhv} * ${k})` : lh) : ''}`); if (nf !== f) { st.setProperty('font', nf, st.getPropertyPriority('font')); st.__fontDone = 1; return; } }
+    for (const prop of ['font-size', 'line-height']) {
+      const v = st.getPropertyValue(prop).trim();
+      if (!v || /^(inherit|initial|unset|normal)$/.test(v) || /^[\d.]+$/.test(v) || /(em|%)$/.test(v) && !/px/.test(v)) continue;
+      st.setProperty(prop, `calc((${v}) * ${k})`, st.getPropertyPriority(prop));
+    }
+  };
+  const walk = rules => { for (const r of rules) { if (r.style) fix(r.style); if (r.cssRules) walk(r.cssRules); } };
+  const run = () => {
+    for (const sh of document.styleSheets) { if (sh.__scaled) continue; try { walk(sh.cssRules); sh.__scaled = 1; } catch { /* a font sheet from another site */ } }
+    if (!document.documentElement.__scaled) { document.documentElement.style.fontSize = `${16 * k}px`; document.documentElement.__scaled = 1; }
+  };
+  document.addEventListener('DOMContentLoaded', run);
+  addEventListener('load', run);
+}
 const CORE = [[320, 640], [390, 844], [412, 915], [844, 390], [1280, 800], [1440, 900], [1920, 1080]];
 const VIEWPORTS = [
   [320, 568], [320, 640], [360, 640], [375, 667], [390, 844], [412, 915], [430, 932], [568, 320], [844, 390],
@@ -30,7 +54,7 @@ const VIEWPORTS = [
   // smaller in CSS pixels. Her phone, 9 Nov.
   [358, 644],
 ].filter((_, i) => !QUICK || [1, 7, 10, 17].includes(i));
-if (process.argv.includes('--core')) VIEWPORTS.splice(0, VIEWPORTS.length, ...CORE);
+if (process.argv.includes('--core')) VIEWPORTS.splice(0, VIEWPORTS.length, ...CORE, ...CORE.filter(v => v[0] < 1024).map(v => [...v, 1.3]));
 // --only=320x568,844x390 checks just those sizes.
 const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
 if (ONLY.length) VIEWPORTS.splice(0, VIEWPORTS.length, ...ONLY.map(v => v.split('x').map(Number)));
@@ -46,7 +70,7 @@ function audit(ALLOW_CLAMP = false) {
   const layer = [...document.querySelectorAll('.flow, .sheet-wrap, .panel-wrap')].pop();
   const visible = el => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return false; } return true; };
   for (const el of (layer || document.body).querySelectorAll('*')) {
-    if (el.closest('.thread, .suggest, .sr, svg, template, .jbox')) continue;
+    if (el.closest('.thread, .sr, svg, template, .jbox')) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) continue;
     const cs = getComputedStyle(el);
@@ -84,7 +108,7 @@ function audit(ALLOW_CLAMP = false) {
     if (!own) return false;
     const r = el.getBoundingClientRect();
     return r.width > 2 && r.height > 2;
-  }).slice(0, 400);
+  }).slice(0, 1500);
   const boxes = leaves.map(el => ({ el, r: el.getBoundingClientRect() }));
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
     const a = boxes[i], b = boxes[j];
@@ -92,11 +116,53 @@ function audit(ALLOW_CLAMP = false) {
     const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     if (w > 3 && h > 3) out.push(`overlap: ${path(a.el)} over ${path(b.el)}`);
   }
+  // Spills: text or a control that reaches outside the card it sits in (the
+  // nearest box that paints a background, a border or a shadow).
+  const painted = el => {
+    if (/^(HTML|BODY)$/.test(el.tagName) || el.matches('#app, .stage, .view, .pg, .pg-body, .pg-item')) return false;
+    const c = getComputedStyle(el);
+    const bg = c.backgroundColor, a = bg.match(/rgba?\(([^)]+)\)/);
+    const hasBg = a && (a[1].split(',')[3] === undefined || parseFloat(a[1].split(',')[3]) > 0.02) && bg !== 'rgba(0, 0, 0, 0)';
+    return hasBg || parseFloat(c.borderTopWidth) > 0 || parseFloat(c.borderBottomWidth) > 0 || (c.boxShadow && c.boxShadow !== 'none');
+  };
+  for (const { el, r } of boxes) {
+    let card = el.parentElement;
+    while (card && card !== scope && !painted(card)) card = card.parentElement;
+    if (!card || card === scope || card === document.body) continue;
+    const cr = card.getBoundingClientRect();
+    if (r.bottom > cr.bottom + 2 || r.top < cr.top - 2 || r.right > cr.right + 2 || r.left < cr.left - 2) out.push(`spills out of its card: ${path(el)} out of ${path(card)}`);
+  }
+  // Nothing may sit under a fixed bar or button (the nav, the + button):
+  // what is under it can be neither read nor tapped.
+  // With a layer open, only bars inside it count (the layer covers the rest).
+  const isFixed = el => getComputedStyle(el).position === 'fixed';
+  const inFixed = el => { for (let e = el; e && e !== document.body; e = e.parentElement) if (isFixed(e)) return e; return null; };
+  const bars = [...scope.querySelectorAll('*')].filter(el => isFixed(el) && el !== layer && !el.closest('#toast, .sr') && visible(el) && painted(el) && el.getBoundingClientRect().width > 20);
+  for (const bar of bars) {
+    const br = bar.getBoundingClientRect();
+    for (const { el, r } of boxes) {
+      const own = inFixed(el);
+      if (own && own !== layer) continue; // part of a bar itself
+      const w = Math.min(r.right, br.right) - Math.max(r.left, br.left), h = Math.min(r.bottom, br.bottom) - Math.max(r.top, br.top);
+      if (w > 3 && h > 3) out.push(`under a fixed bar: ${path(el)} under ${path(bar)}`);
+    }
+  }
+  // Cards side by side must not overlap each other.
+  const cards = [...scope.querySelectorAll('*')].filter(el => !el.closest('.sr, svg, #toast, .fab') && getComputedStyle(el).position !== 'fixed' && visible(el) && painted(el) && el.getBoundingClientRect().width > 20);
+  for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
+    const a = cards[i], b = cards[j];
+    if (a.parentElement !== b.parentElement) continue;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+    if (w > 2 && h > 2) out.push(`cards overlap: ${path(a)} and ${path(b)}`);
+  }
   // Alignment: in a row marked data-align=".selector", the matching part of
   // each child must sit at the same height (figures in a row of tiles).
   for (const row of (layer || document.body).querySelectorAll('[data-align]')) {
     if (!visible(row)) continue;
-    const tops = [...row.children].filter(c => visible(c)).map(c => c.querySelector(row.dataset.align)).filter(Boolean).map(e => e.getBoundingClientRect().bottom);
+    const kids = [...row.children].filter(c => visible(c));
+    const lines = new Map(); kids.forEach(c => { const t = Math.round(c.getBoundingClientRect().top); if (!lines.has(t)) lines.set(t, []); lines.get(t).push(c); });
+    const tops = [...lines.values()].sort((a, b) => b.length - a.length)[0]?.map(c => c.querySelector(row.dataset.align)).filter(Boolean).map(e => e.getBoundingClientRect().bottom) || [];
     if (tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 1.5) out.push(`misaligned (${Math.round(Math.max(...tops) - Math.min(...tops))}px): ` + path(row));
   }
   // Every tap target 44px or more each way.
@@ -125,6 +191,9 @@ if (SELF) {
     'tap target under 44px': '<button style="width:30px;height:30px;padding:0">x</button>',
     'text under 12px': '<p style="font-size:10px">Tiny words</p>',
     'overlap': '<p style="font-size:16px;margin:0">Words underneath</p><p style="font-size:16px;margin:-14px 0 0">Words on top</p>',
+    'spills out of its card': '<div style="background:#eee;height:40px;width:200px;margin:20px"><p style="font-size:16px;margin:0;padding-top:30px">Words that fall out of the card below</p></div>',
+    'cards overlap': '<div style="display:grid;grid-template-columns:100px 100px;gap:0"><div style="background:#ddd;width:150px;height:60px"></div><div style="background:#bbb;height:60px"></div></div>',
+    'under a fixed bar': '<nav style="position:fixed;left:0;right:0;bottom:0;height:70px;background:#222"><button style="width:60px;height:60px;color:#fff">Tab</button></nav><div style="position:absolute;left:100px;top:790px"><button style="width:140px;height:48px">Under the bar</button></div>',
     'misaligned': '<div data-align="b" style="display:flex;gap:8px"><div style="width:100px;height:80px"><b>6</b></div><div style="width:100px;height:80px;padding-top:20px"><b>2</b></div></div>',
     'text cut (a clamp that cuts)': '<p style="font-size:16px;width:200px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden">A clamp that cuts these words off after two lines, which Krish has ruled out for good</p>',
   };
@@ -152,6 +221,8 @@ const wait = (p, ms = 350) => p.waitForTimeout(ms);
 
 async function login(vp, code) {
   const ctx = await browser.newContext({ viewport: { width: vp[0], height: vp[1] }, hasTouch: vp[0] < 1024, isMobile: false });
+  const k = vp[2] || TEXT_SCALE;
+  if (k && k !== 1) await ctx.addInitScript(scaleText, k);
   const p = await ctx.newPage();
   p.setDefaultTimeout(4000);
   p.on('pageerror', e => failures.push(`${vp.join('x')} page error: ${e.message}`));
@@ -215,11 +286,11 @@ async function phoneRun(p, vp) {
   if (await visibleClick(p, '.view:not([hidden]) [data-check]')) { await flowWalk(p, vp, 'check-in'); }
   if (await visibleClick(p, '.view:not([hidden]) [data-log]')) { await flowWalk(p, vp, 'log symptom'); }
   if (await visibleClick(p, '.view:not([hidden]) [data-facts]')) { await flowWalk(p, vp, 'still right?'); }
-  await nav('record'); await check(p, vp, 'record');
+  await nav('record'); await pages(p, vp, 'record', '.view:not([hidden]) .rec-pages');
   for (const s of ['priorities', 'medicines', 'results', 'questions', 'gaps', 'appointments', 'doctors', 'history']) {
     await nav('record');
     if (await visibleClick(p, '.back[data-home]')) await wait(p, 150);
-    if (!(await visibleClick(p, `.rec-tiles [data-go="${s}"]`))) continue;
+    if (!(await findIn(p, `.rec-tiles [data-go="${s}"]`, '.view:not([hidden]) .rec-pages')) || !(await visibleClick(p, `.rec-tiles [data-go="${s}"]`))) { failures.push(`${vp.join('x')} could not reach record ${s}`); continue; }
     await pages(p, vp, `record ${s}`);
   }
   await nav('record');
@@ -228,7 +299,7 @@ async function phoneRun(p, vp) {
   else failures.push(`${vp.join('x')} could not open My progress`);
   await nav('record');
   if (await visibleClick(p, '.back[data-home]')) await wait(p, 150);
-  if (await visibleClick(p, '.rec-tiles [data-go="appointments"]') && await visibleClick(p, '[data-add-appt]')) { await check(p, vp, 'add an appointment'); await closeLayer(p); }
+  if (await findIn(p, '.rec-tiles [data-go="appointments"]', '.view:not([hidden]) .rec-pages') && await visibleClick(p, '.rec-tiles [data-go="appointments"]') && await visibleClick(p, '[data-add-appt]')) { await check(p, vp, 'add an appointment'); await closeLayer(p); }
   await nav('conditions');
   if (await visibleClick(p, '.view:not([hidden]) .back[data-home]')) await wait(p, 150);
   await pages(p, vp, 'conditions list');
@@ -324,15 +395,28 @@ async function feedbackWalk(p, vp, go) {
   if (!(await visibleClick(p, '#fb [data-send]'))) { failures.push(`${vp.join('x')} feedback send not tappable`); return; }
   await p.waitForSelector('#fb [data-again]', { timeout: 10000 }).catch(() => failures.push(`${vp.join('x')} feedback did not reach sent`));
   await check(p, vp, 'feedback: sent');
-  await visibleClick(p, '#fb [data-again]');
+  if (await visibleClick(p, '#fb [data-again]')) await check(p, vp, 'feedback: send another');
 }
 
 // The input console and every entry in it.
+// Turns the console's pages until `sel` is in view (back to the first page,
+// then forward).
+async function findIn(p, sel, scope = '.flow') {
+  for (let i = 0; i < 8 && await p.locator(`${scope} .pg-foot:not([hidden]) [data-prev]:not([disabled])`).count(); i++) { await p.locator(`${scope} .pg-foot:not([hidden]) [data-prev]`).first().click(); await wait(p, 120); }
+  for (let i = 0; i < 8; i++) {
+    if (await p.locator(sel).filter({ visible: true }).count()) return true;
+    const next = p.locator(`${scope} .pg-foot:not([hidden]) [data-next]:not([disabled])`);
+    if (!(await next.count())) return false;
+    await next.first().click(); await wait(p, 150);
+  }
+  return false;
+}
 async function consoleWalk(p, vp, open) {
   const back = () => visibleClick(p, '.flow [data-back]');
+  const tap = async sel => (await findIn(p, sel)) && visibleClick(p, sel);
   if (!(await open())) { failures.push(`${vp.join('x')} no way to open the console`); return; }
-  await check(p, vp, 'console');
-  if (await visibleClick(p, '.flow [data-c="med"]')) {
+  await pages(p, vp, 'console', '.flow');
+  if (await tap('.flow [data-c="med"]')) {
     await pages(p, vp, 'console: which medicine', '.flow');
     if (await visibleClick(p, '.flow [data-m]:not([data-m=""])')) { await check(p, vp, 'console: what changed');
       if (await visibleClick(p, '.flow [data-ch="dose"]')) { await check(p, vp, 'console: new dose'); await back(); }
@@ -341,15 +425,15 @@ async function consoleWalk(p, vp, open) {
     if (await visibleClick(p, '.flow [data-m=""]')) { await check(p, vp, 'console: a new medicine'); await back(); }
     await back();
   }
-  if (await visibleClick(p, '.flow [data-c="result"]')) {
+  if (await tap('.flow [data-c="result"]')) {
     await check(p, vp, 'console: a test result');
     if (await visibleClick(p, '.flow [data-r="type"]')) { await check(p, vp, 'console: type a result');
       await p.fill('#rTest', 'HbA1c'); await p.fill('#rVal', '5.6 %');
       if (await visibleClick(p, '.flow [data-save]')) { await wait(p, 600); await check(p, vp, 'console: saved'); await visibleClick(p, '.flow [data-again]'); }
     }
   }
-  if (await visibleClick(p, '.flow [data-c="question"]')) { await check(p, vp, 'console: a question'); await back(); }
-  if (await visibleClick(p, '.flow [data-c="journal"]')) {
+  if (await tap('.flow [data-c="question"]')) { await check(p, vp, 'console: a question'); await back(); }
+  if (await tap('.flow [data-c="journal"]')) {
     await check(p, vp, 'console: long note');
     await p.fill('#jText', 'Woke up tired and the tooth throbbed all morning. '.repeat(80));
     await check(p, vp, 'console: long note, very long');

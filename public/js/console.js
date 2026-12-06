@@ -56,9 +56,18 @@ export function openConsole(start) {
   const tab = tiles.splice(3, 1)[0];
   tiles.push(tab);
   flow(`<div class="flow-top"><span class="ctitle">Add to ${you() ? 'my' : "Dipti's"} record</span><button class="icon-btn" data-x aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="console">${tiles.map(([k, ic, t, s]) => `<button class="ct ct-${k}${/✓/.test(s) ? ' done' : ''}" data-c="${k}"><span class="ct-ic">${ic}</span><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join('')}</div>`, l => {
+    <div class="console-pages"></div>`, l => {
     l.classList.add('console-layer');
-    l.querySelectorAll('[data-c]').forEach(b => b.onclick = () => run(b.dataset.c));
+    // Rows of tiles that take the height their words need: the long note,
+    // then pairs, then tablets. Rows that do not fit go to the next page, so
+    // larger text never spills out of a tile.
+    const tile = ([k, ic, t, s]) => `<button class="ct ct-${k}${/✓/.test(s) ? ' done' : ''}" data-c="${k}"><span class="ct-ic">${ic}</span><b>${esc(t)}</b><small>${esc(s)}</small></button>`;
+    const first = tiles[0], last = tiles[tiles.length - 1], mid = tiles.slice(1, -1);
+    const rows = [`<div class="ct-row one">${tile(first)}</div>`];
+    for (let i = 0; i < mid.length; i += 2) rows.push(`<div class="ct-row">${mid.slice(i, i + 2).map(tile).join('')}</div>`);
+    rows.push(`<div class="ct-row one">${tile(last)}</div>`);
+    pager(l.querySelector('.console-pages'), rows.map(html => ({ html })), { label: 'Add to my record' });
+    l.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) run(b.dataset.c); });
   });
 }
 

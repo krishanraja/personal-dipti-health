@@ -57,6 +57,16 @@ function render() {
     ${!d.chip && done.length ? `<div class="fb-answered"><p><b>${ctx.me?.().dipti ? "You" : "Dipti"} asked for ${esc(done.map(a => a.said).join(', and '))}.</b> ${done.length > 1 ? 'Both are' : 'It is'} in My progress now.</p><button type="button" class="btn tinted" data-progress>Open My progress</button></div>` : ''}
   </div>`;
   root.querySelector('[data-progress]')?.addEventListener('click', () => ctx.openProgress());
+  // No scrolling and nothing under the bar: on a short screen (or with large
+  // text) the hint goes first, then the note about what she asked for.
+  const shed = () => {
+    const box = root.querySelector('.fb');
+    if (!box) return;
+    const over = () => box.scrollHeight > box.clientHeight + 1;
+    for (const el of [root.querySelector('.fb-hint'), root.querySelector('.fb-answered')]) { if (el && over()) el.hidden = true; }
+  };
+  requestAnimationFrame(shed);
+  document.fonts?.ready.then(() => requestAnimationFrame(shed));
   const ta = root.querySelector('#fbText');
   // No scrolling: long words shrink a little to stay in the box.
   const fitText = () => { ta.style.fontSize = ''; for (let f = 17; ta.scrollHeight > ta.clientHeight + 1 && f > 12; f--) ta.style.fontSize = f - 1 + 'px'; };
