@@ -16,7 +16,7 @@ import { pictureItems, openPicture, sparkSvg } from './picture.js';
 import { GLYPH, icon } from './glyphs.js';
 import { pager } from './pager.js';
 
-let ctx, root, flowOpen = false, compact = 0, deckPg = null;
+let ctx, root, flowOpen = false, compact = 0, deckPg = null, deckSlides = [];
 // A new size or text size starts from the full layout again.
 addEventListener('resize', () => { compact = 0; });
 const $ = (s, el = root) => el.querySelector(s);
@@ -151,6 +151,7 @@ function render() {
   if (deck) {
     // The deck takes the room left, shows as many cards as fit, and its dots
     // sit right under them.
+    deckSlides = slides;
     deckPg = pager(deck, slides.map(html => ({ html })), { label: 'Highlights', dots: true });
   }
   const after = () => { ctx.fit($('.fit')); settle(); };
@@ -166,22 +167,43 @@ function render() {
 // after shedding, re-draw it with the step inside the deck.
 function settle() {
   const f = root?.querySelector('.fit');
-  if (compact >= 2 || !f || (document.fonts && document.fonts.status !== 'loaded')) return;
-  const squeezed = () => f.querySelector('.h6-deck .pg-over, .h6-deck .pg-item[style*="zoom"]') || f.scrollHeight > f.clientHeight + 1;
+  if (!f || (document.fonts && document.fonts.status !== 'loaded')) return;
+  // Every card is measured, not only the one showing: a taller card on a
+  // later page must fit too.
+  const tallest = d => {
+    const probe = document.createElement('div');
+    probe.className = d.className.replace(/\bpg\b/, '') + ' pg-probe';
+    probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${d.clientWidth}px;height:auto;display:block`;
+    probe.innerHTML = deckSlides.map(h => `<div class="pg-item">${h}</div>`).join('');
+    d.parentElement.appendChild(probe);
+    const t = Math.max(0, ...[...probe.children].map(c => c.getBoundingClientRect().height));
+    probe.remove();
+    return t;
+  };
+  const squeezed = () => {
+    if (f.scrollHeight > f.clientHeight + 1 || f.querySelector('.h6-deck .pg-over, .h6-deck .pg-item[style*="zoom"]')) return true;
+    const d = f.querySelector('.h6-deck');
+    return !!d && tallest(d) > d.clientHeight - (deckSlides.length > 1 ? 50 : 0) + 1;
+  };
   // First the highlights show their headline only (the whole is a tap
   // away), then the quiet lines go, then the step joins the deck, then the
-  // week too: every card keeps its full size and its 44px buttons.
+  // week too: every card keeps its full size and its 44px buttons. Each
+  // redraw tries the quiet moves again before going a level further.
   const deck = f.querySelector('.h6-deck');
   const moves = [
-    () => { if (!deck || deck.classList.contains('h6-tight')) return; deck.classList.add('h6-tight'); deckPg?.refresh?.(); },
+    ...(deck && !deck.classList.contains('h6-tight') ? [() => { deck.classList.add('h6-tight'); deckPg?.refresh?.(); }] : []),
     ...[...f.querySelectorAll('.h6-date, .h6-wk-p')].filter(el => !el.hidden).map(el => () => { el.hidden = true; }),
+    // Last, with the step in the deck: its explanation is a tap away too.
+    ...(compact && deck && !deck.classList.contains('h6-tighter') ? [() => { deck.classList.add('h6-tighter'); deckPg?.refresh?.(); }] : []),
+    // The very last resort, on the smallest screens with the largest text.
+    ...(compact >= 2 ? [...f.querySelectorAll('.h6-hello')].filter(el => !el.hidden).map(el => () => { el.hidden = true; }) : []),
   ];
   const step = i => setTimeout(() => {
     if (!f.isConnected || !squeezed()) return;
     if (i < moves.length) { moves[i](); return step(i + 1); }
+    if (compact >= 2) return;
     // No step on its own (none today, or already in the deck): the week goes in next.
-    const stepAlone = f.querySelector('.fit > .h6-step, .today-home > .h6-step');
-    compact = stepAlone ? 1 : 2;
+    compact = f.querySelector('.today-home > .h6-step') ? 1 : 2;
     render();
   }, 90);
   step(0);

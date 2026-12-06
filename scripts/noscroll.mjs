@@ -279,7 +279,7 @@ async function phoneRun(p, vp) {
   const nav = name => visibleClick(p, `.nav-btn[data-go="${name}"]`);
   await nav('today'); await check(p, vp, 'today');
   // The run card (the invented record has one) is on Today and fits.
-  if (!(await p.locator('.view:not([hidden]) [data-run-ok]').count())) failures.push(`${vp.join('x')} no run of bad days on Today`);
+  if (!(await findIn(p, '.view:not([hidden]) [data-run-ok]', '.view:not([hidden]) .today-home'))) failures.push(`${vp.join('x')} no run of bad days on Today`);
   // Every card of the picture deck, then the picture sheet and the write-up.
   await pages(p, vp, 'today: highlights', '.view:not([hidden]) .h6-deck');
   await nav('today');
