@@ -638,3 +638,9 @@ small, .small, .chip, .tile-sub, .lbl, .tr small, .tr-v small, .tr-l small { fon
 .h6-deck .pg-item { min-height: var(--card-h, 0px); display: flex; flex-direction: column; }
 .h6-deck .pg-item > * { flex: 1 1 auto; }
 .h6-deck .h6-hl, .h6-deck .h6-step, .h6-deck .h6-week { justify-content: flex-start; align-content: start; }
+/* Sideways, a layer holding a pager is one column with the pager filling it,
+   so its Back and Next row stays put. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .flow-inner:has(.pg) { display: flex !important; flex-direction: column; height: 100%; min-height: 0; }
+  .flow-inner:has(.pg) > .pg, .flow-inner:has(.pg) > :has(> .pg), .flow-inner:has(.pg) > .pick { flex: 1 1 auto; min-height: 0; }
+}

@@ -531,7 +531,7 @@ await browser.close();
 console.log(`${checks} screens checked at ${VIEWPORTS.length} sizes`);
 if (failures.length) {
   console.log(`${failures.length} failed:\n  ` + failures.join('\n  '));
-  if (SHOTS) fs.writeFileSync(`${SHOTS}/failures.txt`, failures.join('\n'));
+  if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(`${SHOTS}/failures.txt`, failures.join("\n")); }
   process.exit(1);
 }
 console.log('No scrolling, nothing cut off, nothing outside the window.');

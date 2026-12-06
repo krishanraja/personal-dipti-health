@@ -48,9 +48,10 @@ export function pager(box, items, { onRender, label = 'Page', start = 0, pin = f
       tall = Math.max(tall, body.getBoundingClientRect().height);
     }
     body.style.cssText = was;
-    // Never more than the box has room for above the Back and Next row.
-    const room = box.clientHeight - (foot.hidden ? 0 : foot.offsetHeight + 8);
-    body.style.minHeight = `${Math.ceil(room > 0 ? Math.min(tall, room) : tall)}px`;
+    body.style.minHeight = `${Math.ceil(tall)}px`;
+    // Never more than the box has room for: take off whatever now overflows.
+    const spill = box.scrollHeight - box.clientHeight;
+    if (spill > 0) body.style.minHeight = `${Math.max(0, Math.floor(tall - spill))}px`;
   }
 
   function pack() {
