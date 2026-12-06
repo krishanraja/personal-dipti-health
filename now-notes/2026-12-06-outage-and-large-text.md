@@ -1,0 +1,15 @@
+# 2026-12-06: the loading outage, and large text
+
+Status: on `main` (hotfix PR #8, large text PR #9), live on www.xrds.au. Built and checked on the invented record only.
+
+- Outage (after PR #5): the app hung on "Connecting". Root cause: `picture-model.js` built regular expressions from record text without escaping, and one real entry held a character that made the expression invalid, so the whole start-up threw. Fix (PR #8): every expression built from data is escaped (`rx()`), each part of the picture runs on its own and a failing part is dropped, and `pictureItems` can never stop Today loading. Tests cover awkward names and a failing part. Verified live after the merge.
+- Krish (6 Dec, screenshots from his Android phone with enlarged system text): "The amount of stuff falling out of components, without any form of basic visual passing checks, is insane." Text spilled out of tiles, tiles overlapped, chips were cut. Root cause: layouts sized for default text, and a check that only ran at default text.
+- Fixes (PR #9): components grow with their words and page instead of spilling: the console and record home are paged rows of pairs; Today folds the step into the deck when it is short of room; the check-in result pages its lines and keeps Done in view; care pages move the plain meaning into the pages when room is tight and split notes shorter; picture figures wrap with their unit; Feedback drops its hint, then the "you asked for" note, rather than run under the bar; console tiles line up from the top; the bar shows only the current section's name on very narrow phones.
+- The check (`scripts/noscroll.mjs`): `--text-scale=` emulates a phone's larger text by scaling every font size and line height; `--core` now also runs the phones at 1.3x. New rules: spills out of its card, cards overlap, and under a fixed bar (the nav or the + button), each with a planted fault in `--self-test` (12 rules, all caught). It also checks Feedback after "Send another", where the last fault hid.
+- Results (6 Dec, invented fixture): `noscroll --core` 891 screens at 11 sizes clean; `npm test` 155/155; `node scripts/simulate.mjs` 32/32; software-qa `floor:scan --gate` 0 fail, 14 warnings (the D14 scroll exceptions and layout animation frames). Live smoke test: sign-in renders, no page errors.
+- Limits: the text-scale check is an emulation, not Krish's phone. At 1.5x it leaves some subtitles larger than titles, which is the emulation, not the app. The console-tile alignment change landed after the full run started and was checked by screenshots only.
+- No Code.gs change. Nothing sent, no Sheet writes, no paid AI calls.
+
+Next: Krish to look on his phone with large text. If anything still spills, a screenshot is enough to reproduce it at that size with `--only=WxHxK`.
+
+North Star check (2026-12-06): keeps the app usable at all, which the weekly-use number depends on (it was down while it hung). Not measured this session (no Sheet read); last reading 3 Dec, 1 active day of a target of 2 for the week of 30 Nov.

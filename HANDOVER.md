@@ -1,11 +1,19 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-06: loading outage and large text (PRs #8, #9)
+
+- [x] Outage fixed: data-built expressions in `public/js/picture-model.js` are escaped (`rx()`), each picture part fails alone, and the picture can never stop the app loading. Live since PR #8.
+- [x] Large system text: nothing spills, overlaps, is cut or sits under the bar. Main changes in `public/calm.css` (end of file), `today.js`, `console.js`, `record.js`, `conditions.js`, `feedback.js`.
+- [x] `scripts/noscroll.mjs --core` covers 11 sizes (the seven, plus phones at 1.3x text): 891 screens clean. `--self-test` 12 rules. Use `--only=412x915x1.3` to reproduce one of Krish's screenshots.
+- [ ] Not seen on Krish's own phone yet; the text scale is emulated.
+- [x] The calm reskin (D64–D71) is merged too (PR #5), so the 4 Dec "merge" box below is done.
+
 ## 2026-12-04: calm reskin and the picture (D64–D71)
 
 - [x] `public/js/picture-model.js` (the ranked picture, wording rules) and `test/picture-model.test.js`; `lib/think.js`, `api/think.js` (Think it through) and `test/think.test.js`; `public/js/picture.js` (tiles, sheet, `fitDeck`); `public/calm.css` (loaded last: palette, tiles, deck, floors); Today and the overview reworked; `pager.js` reads "3 to 5 of 12".
 - [x] `scripts/noscroll.mjs --core` clean at the seven sizes (514 screens); `--self-test` passes; software-qa `floor:scan --gate` 0 fail.
 - [x] Approved by Krish from rendered screens (4 Dec).
-- [ ] Merge to `main` when Krish says merge (pull request, see AGENTS.md).
+- [x] Merged to `main` (PR #5).
 - [ ] Not seen on her real record, and Think it through only ran against the scripted model: watch the first real write-ups.
 - [ ] Possible next: the same hug-the-content treatment for the overview's other cards ("This week", "Questions, by doctor"), offered to Krish, not asked for yet.
 
