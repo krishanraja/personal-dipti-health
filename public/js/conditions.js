@@ -163,12 +163,16 @@ function head(z) {
 function ownItems(z) {
   const c = z.cond;
   const group = Object.fromEntries(GROUPS)[z.group];
-  const items = [{ html: `<section class="zsec"><p class="kicker">Where it stands</p><dl class="zfacts">
-    <dt>Status</dt><dd>${esc(group)}${z.priority ? ` · <b>priority ${z.priority.n}</b> for ${you() ? 'you' : 'her'} now` : ''}</dd>
-    ${since(c.since) ? `<dt>Since</dt><dd>${esc(since(c.since))}</dd>` : ''}
-    <dt>Comes from</dt><dd>${c.evidence === 'Doc' ? 'A lab or scan report' : you() ? 'What you said' : 'What Dipti said'}</dd>
-    ${z.doctor ? `<dt>Looks after it</dt><dd>${esc(z.doctor.name)}</dd>` : ''}
-  </dl></section>` }];
+  // "Where it stands", one fact per item, so with large text the facts can
+  // run on to the next page instead of being shrunk.
+  const facts = [
+    ['Status', `${esc(group)}${z.priority ? ` · <b>priority ${z.priority.n}</b> for ${you() ? 'you' : 'her'} now` : ''}`],
+    ...(since(c.since) ? [['Since', esc(since(c.since))]] : []),
+    ['Comes from', c.evidence === 'Doc' ? 'A lab or scan report' : you() ? 'What you said' : 'What Dipti said'],
+    ...(z.doctor ? [['Looks after it', esc(z.doctor.name)]] : []),
+  ];
+  const items = [{ html: '<p class="kicker zfacts-h">Where it stands</p>', keep: true },
+    ...facts.map(([k, v]) => ({ html: `<dl class="zfacts zfact"><dt>${k}</dt><dd>${v}</dd></dl>` }))];
   // Medicines and results: the heading stays with its first row, and the
   // pager fits as many rows on a page as there is room for.
   const rows = [
@@ -187,7 +191,7 @@ function ownItems(z) {
   // Long notes page in pieces of a few sentences, so each page fits.
   if (c.notes) {
     const parts = [], sent = String(c.notes).match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [c.notes];
-    for (const x of sent) { if (!parts.length || (parts[parts.length - 1] + x).length > 240) parts.push(x.trim()); else parts[parts.length - 1] += ' ' + x.trim(); }
+    for (const x of sent) { if (!parts.length || (parts[parts.length - 1] + x).length > 140) parts.push(x.trim()); else parts[parts.length - 1] += ' ' + x.trim(); }
     parts.forEach((t, i) => items.push({ html: `<section class="zsec"><p class="kicker">From ${yours()} record${parts.length > 1 ? ` (${i + 1} of ${parts.length})` : ''}</p><p class="soft">${esc(t)}</p></section>` }));
   }
   return items;
@@ -222,7 +226,14 @@ function renderZoom(canon, areas = careAreas(canon)) {
   root.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; renderZoom(canon, areas); });
   root.querySelector('[data-ask]').onclick = () => ctx.openAsk(askAbout(z));
   const box = root.querySelector('.cv-body');
-  if (tab === 'own') pager(box, ownItems(z), { onRender: wireOwn, label: z.short });
+  // Large text on a small phone leaves the pages little room: the plain
+  // meaning and the record's own name then move into the pages, so they
+  // are still there, a page away, and nothing is shrunk past reading.
+  const lead = [];
+  if (box.clientHeight && box.clientHeight < 220) {
+    root.querySelectorAll('.zhead > p, .zhead > .z-full').forEach(e => { lead.push({ html: `<p class="zlead">${e.innerHTML}</p>` }); e.remove(); });
+  }
+  if (tab === 'own') pager(box, [...lead, ...ownItems(z)], { onRender: wireOwn, label: z.short });
   else mapView(box, z);
 }
 

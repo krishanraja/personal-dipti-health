@@ -186,7 +186,9 @@ body { background: var(--bg); }
 .pic-row { background: var(--fill); border-radius: 18px; padding: 12px 14px; display: grid; gap: 6px; }
 .pic-row p { font: 400 16.5px/1.4 var(--serif); margin: 0; }
 .pic-row small { font-size: 13px; }
-.pic-row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pic-row-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; }
+.pic-row-fig { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; min-width: 0; }
+.pic-row-fig small { line-height: 1.25 !important; }
 .pic-row-fig b { font: 500 22px/1 var(--serif); }
 .pic-row-fig small { font: 600 13px/1 var(--sans); color: var(--ink-3); }
 .pic-acts { display: flex; justify-content: flex-end; margin-top: 12px; }
@@ -339,3 +341,120 @@ small, .small, .chip, .tile-sub, .lbl, .tr small, .tr-v small, .tr-l small { fon
 .dash .pic-card { flex: none !important; }
 .dash .pic-deck { flex: none; }
 .pg-probe .pg-item { display: block; }
+
+
+/* ---------- larger text never spills (Krish, 6 Dec) ----------
+   With the phone's text size turned up, components grow with their words,
+   rows wrap, and what does not fit goes to the next page. */
+
+/* The + menu: rows that take their content's height, paged. */
+.console-pages { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.console-pages .pg-body { gap: 10px; }
+.ct-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+.ct-row.one { grid-template-columns: 1fr; }
+.ct-row .ct { height: auto; min-height: 0; }
+/* Side-by-side tiles read from the top, so their labels line up. */
+.ct-row:not(.one) .ct { grid-template-rows: auto auto 1fr; }
+.ct-row:not(.one) .ct b, .ct-row:not(.one) .ct small { align-self: start; }
+.ct small { white-space: normal; }
+@media (max-height: 640px) { .ct small { display: block; } }
+@media (orientation: landscape) and (max-height: 500px) { .ct-row { grid-template-columns: 1fr 1fr; } }
+
+/* Today's step: the buttons drop below the label when they do not fit. */
+.calm5 .t5-step { display: flex !important; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 6px; }
+.calm5 .t5-step > .lbl { flex: 1 1 auto; }
+.calm5 .t5-step > .focus-acts { margin-left: auto; flex: 0 0 auto; }
+.calm5 .t5-step > b, .calm5 .t5-step > .t5-for { flex: 1 0 100%; order: 2; }
+.calm5 .t5-step > .t5-for { order: 3; }
+
+/* Today's tiles wrap onto another row instead of squeezing. */
+.calm5 .t5-tiles { display: flex !important; flex-wrap: wrap; gap: 10px; }
+.calm5 .t5-tile { flex: 1 1 104px; min-width: 0; }
+.t5-fig { flex-wrap: wrap; row-gap: 2px; }
+.t5-days { flex-wrap: wrap; row-gap: 4px; }
+
+/* The bottom bar grows with its labels; a long label takes two lines. */
+#app { grid-template-rows: calc(52px + var(--safe-t)) 1fr auto !important; }
+.nav { min-height: calc(var(--nav-h) + var(--safe-b)); height: auto !important; }
+.nav-btn { min-width: 0; padding: 6px 2px; }
+.nav-btn span { white-space: normal; text-align: center; line-height: 1.1; overflow-wrap: anywhere; }
+@media (max-width: 1023px) and (orientation: portrait) {
+  .nav { min-height: var(--nav-h); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #app { grid-template-rows: calc(44px + var(--safe-t)) 1fr 0 !important; }
+  .nav { height: 44px !important; min-height: 0; }
+}
+
+/* Ask Ellie's suggestions wrap and show in full; none is cut at the edge. */
+.suggest { flex-wrap: wrap !important; overflow: visible !important; -webkit-mask-image: none !important; mask-image: none !important; }
+.spill { white-space: normal !important; line-height: 1.25 !important; padding: 8px 14px !important; text-align: left; flex: 0 1 auto; max-width: 100%; }
+
+/* The header never runs out: when all is well the status is just its dot
+   (words only when something needs her attention), and on narrow phones
+   the logo stands without its name. */
+.sync.ok span { display: none; }
+.sync.ok { min-width: 44px; justify-content: center; }
+@media (max-width: 400px) { .brand { font-size: 0 !important; gap: 0; } }
+.top { gap: 6px; }
+.top-right { min-width: 0; }
+
+/* The bottom bar's buttons keep their 44px. */
+.nav-btn { min-width: 44px !important; }
+
+/* The + button sits above the bar, whatever height the bar has grown to. */
+.fab { bottom: calc(var(--nav-real, var(--nav-h, 64px)) + 10px) !important; }
+
+/* Tile labels wrap inside their tile. */
+.t5-tile .lbl { white-space: normal !important; }
+.t5-fig small { white-space: normal; }
+
+/* Record home on phones: pairs of tiles, paged. */
+.rec-pages { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.rec-pages .pg-body { gap: 10px; }
+.rec-home .rec-row { display: grid !important; grid-template-columns: 1fr 1fr; grid-template-rows: none !important; grid-auto-rows: auto !important; gap: 10px; flex: none !important; min-height: 0 !important; max-height: none !important; }
+.rec-row .tile { height: auto; min-height: 96px; }
+.rec-row .tile-sub { display: block !important; }
+
+/* Ask Ellie's subtitle wraps instead of ending in "…". */
+.chat-title span, #lfStatus { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+
+/* Very narrow phones: the bar names only the section you are in. */
+@media (max-width: 360px) and (orientation: portrait) {
+  .nav-btn:not([aria-current="page"]) span { display: none; }
+  .nav-btn span { overflow-wrap: normal; }
+}
+.nav-btn span { overflow-wrap: normal !important; }
+
+/* "Who's using this?": the short descriptions give way on small screens. */
+@media (max-height: 760px) {
+  .login-card.who .who-t small { display: none; }
+  .login-card.who h1 { font-size: 30px; }
+}
+
+/* The check-in result: her trend lines page; the buttons stay in view. */
+.flow-inner:has(.ci-read-pages) { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.flow:has(.ci-read-pages) { overflow: hidden; }
+.flow-inner:has(.ci-read-pages) > .row { flex: 0 0 auto; }
+.flow-inner:has(.ci-read-pages) > .kc.level { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.ci-read-pages { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 6px 0; }
+.ci-line { margin: 0; padding-left: 14px; position: relative; line-height: 1.4; }
+.ci-line::before { content: ""; position: absolute; left: 2px; top: .6em; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .6; }
+.ci-read-pages .pg-btn { background: rgba(255, 255, 255, .5); }
+
+/* "Where it stands", fact by fact. */
+.zfacts.zfact { margin: 0; padding: 0 2px; }
+.zfacts-h { margin: 0; }
+
+/* A short note on a care page gives way before it can sit under a button. */
+@media (max-height: 700px) { .map-empty p.soft { display: none; } }
+
+/* Very narrow phones: the section you are in gets the room its name needs. */
+@media (max-width: 360px) and (orientation: portrait) {
+  .nav { display: flex !important; }
+  .nav-btn { flex: 1 1 0; }
+  .nav-btn[aria-current="page"] { flex: 0 0 auto; padding: 6px 12px; }
+}
+
+/* The plain meaning, moved into the pages when there is little room. */
+.zlead { margin: 0; line-height: 1.4; color: var(--ink-2); }
