@@ -627,3 +627,10 @@ small, .small, .chip, .tile-sub, .lbl, .tr small, .tr-v small, .tr-l small { fon
 .wn-list .pg-body { gap: 14px; }
 .sheet:has(.wn-list) .pic-acts .btn { width: 100%; background: var(--accent); color: var(--accent-ink); border: 0; }
 .h6-tighter .h6-step p { display: none; }
+/* Short of room: the chart or figure sits beside the headline, not under it. */
+.h6-tight .h6-hl { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 6px; align-items: center; }
+.h6-tight .h6-hl > .h6-k { grid-column: 1 / -1; }
+.h6-tight .h6-hl > .h6-h { grid-column: 1; }
+.h6-tight .h6-hl > .h6-chart { grid-column: 2; width: 96px; }
+.h6-tight .h6-hl > .h6-chart svg { max-height: 40px; }
+.h6-tight .h6-hl > .h6-fig { grid-column: 2; text-align: right; }
