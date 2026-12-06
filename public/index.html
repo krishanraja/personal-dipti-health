@@ -25,6 +25,14 @@
 </head>
 <body>
 
+<!-- OPENING: shown from the first paint until the record is fresh from the Sheet -->
+<div id="splash" class="splash" role="status" aria-live="polite">
+  <div class="splash-mark" aria-hidden="true"><span class="splash-halo"></span><img src="/icon.svg" alt="" width="72" height="72"></div>
+  <p class="splash-name">Holistic</p>
+  <p class="splash-t" id="splashText">Getting everything up to date</p>
+  <button class="splash-skip" id="splashSkip" type="button" style="visibility:hidden">Show my saved copy</button>
+</div>
+
 <!-- LOGIN -->
 <section id="login" class="login" hidden>
   <div class="login-card" id="loginCode">

@@ -60,26 +60,55 @@ function setSync(kind, text) {
   const s = $('#sync'); s.className = 'sync ' + kind; s.querySelector('span').textContent = text;
 }
 
+/* ---------------- opening ---------------- */
+// One calm screen until the record is fresh from the Sheet, so nothing on
+// Today changes under her once she starts reading. The words say what it is
+// really waiting for; after a few seconds she can choose the saved copy.
+const splash = (() => {
+  const el = $('#splash'), t = $('#splashText'), skip = $('#splashSkip');
+  let done = false;
+  const say = text => { if (done) return; t.classList.add('swap'); setTimeout(() => { t.textContent = text; t.classList.remove('swap'); }, 300); };
+  const timers = [
+    setTimeout(() => say('Reading the latest from the Sheet'), 2500),
+    setTimeout(() => { if (!done && canon) skip.style.visibility = ''; }, 6000),
+    setTimeout(() => say('The Sheet is slow to wake today. Nearly there.'), 10000),
+  ];
+  const hide = () => {
+    if (done) return;
+    done = true; timers.forEach(clearTimeout);
+    el.classList.add('out');
+    setTimeout(() => { el.hidden = true; }, 380);
+    requestAnimationFrame(fitAll);
+  };
+  skip.onclick = () => { hide(); setSync('', 'Updating'); };
+  return { hide };
+})();
+
 function refreshAll() { refreshToday(); refreshRecord(); refreshConditions(); refreshChat(); sheetLink(); }
 function sheetLink() {
   const a = $('#sheetLink'), url = canon?.sheetUrl;
   a.hidden = !url; if (url) a.href = url;
 }
 
-async function loadCanon() {
-  if (!session.sheetConfigured) { setSync('warn', 'Sheet not connected'); refreshAll(); return; }
+// pre: a read already on its way (start-up asks for it alongside the
+// session check, so the two waits overlap instead of adding up).
+async function loadCanon(pre) {
+  if (!session.sheetConfigured) { setSync('warn', 'Sheet not connected'); refreshAll(); splash.hide(); return; }
   setSync('', 'Syncing');
   try {
-    canon = await api('/api/canon', { timeout: 30000 });
+    canon = await (pre || api('/api/canon', { timeout: 30000 }));
     store.set('canon', canon);
     syncError = '';
     setSync('ok', 'Up to date');
     refreshAll();
+    splash.hide();
   } catch (e) {
+    splash.hide();
     if (e.status === 401) return;
     // Kept so a tap on the status says what went wrong, in plain words.
     syncError = e.name === 'TimeoutError' ? 'The Sheet took too long to answer.' : e.status ? `The Sheet said: ${String(e.message).replace(/^sheet API: /, '')}` : 'No internet connection.';
     setSync(canon ? 'warn' : 'bad', canon ? 'Showing saved copy' : 'Offline');
+    if (canon) toast('Showing the copy saved on this phone. The Sheet did not answer.', 4500);
   }
 }
 
@@ -148,6 +177,7 @@ $('#sync').addEventListener('click', () => {
 
 /* ---------------- login / boot ---------------- */
 function showLogin() {
+  splash.hide();
   $('#app').hidden = true; $('#login').hidden = false;
   $('#loginCode').hidden = false; $('#loginWho').hidden = true;
   setTimeout(() => $('#code').focus(), 50);
@@ -209,6 +239,10 @@ $('#whoName').addEventListener('submit', e => {
 });
 
 async function boot() {
+  // Signed in on this device before: ask for the record now, while the
+  // session is checked, rather than one after the other.
+  const early = store.get('role', null) ? api('/api/canon', { timeout: 30000 }) : null;
+  early?.catch(() => {}); // handled where it is awaited
   try {
     const r = await fetch('/api/session', { credentials: 'same-origin', signal: AbortSignal.timeout(10000) });
     if (r.status === 401) return showLogin();
@@ -227,8 +261,9 @@ async function boot() {
   const wantsCheckin = new URLSearchParams(location.search).get('checkin') === '1';
   if (wantsCheckin) history.replaceState(null, '', location.pathname);
   go(wantsCheckin ? 'today' : store.get('view', 'today'));
-  await flushQueue();
-  const loaded = loadCanon();
+  // Changes waiting to save go first, then a fresh read that includes them;
+  // with nothing waiting, the early read is already the fresh one.
+  const loaded = store.get('queue', []).length ? flushQueue().then(() => loadCanon()) : loadCanon(early);
   if (wantsCheckin) { await loaded; startCheckin(); }
   checkPending();
 }
