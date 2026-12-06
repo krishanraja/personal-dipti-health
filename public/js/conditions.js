@@ -13,26 +13,27 @@ import { DOCTOR } from './persona.js';
 import { icon as glyph } from './glyphs.js';
 import { resultCards } from './metrics.js';
 
-let ctx, root, sel = null, area = null, tab = 'own', node = null, filter = null;
+let ctx, root, sel = null, area = null, tab = 'own', node = null, filter = null, tight6 = false;
+addEventListener('resize', () => { tight6 = false; });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const BACK = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
 const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
 export function mountConditions(el, context) { root = el; ctx = context; render(); }
 export function refreshConditions() { if (root) render(); }
-export function conditionsHome() { sel = null; area = null; if (root) render(); }
+export function conditionsHome() { sel = null; area = null; tight6 = false; if (root) render(); }
 export function openCondition(id) { pick(id); }
 
 const you = () => ctx.me().dipti;
 const yours = () => (you() ? 'your' : "Dipti's");
 
 function pick(id) {
-  sel = id; tab = 'own'; node = null; filter = null;
+  sel = id; tab = 'own'; node = null; filter = null; tight6 = false;
   const c = (ctx.canon()?.conditions || []).find(x => (x.key || 'C:' + String(x.name).toLowerCase()) === id);
   if (c) area = areaOf(c).id;
   if (root) render();
 }
-function pickArea(id) { area = id; sel = null; tab = 'own'; node = null; filter = null; if (root) render(); }
+function pickArea(id) { area = id; sel = null; tab = 'own'; node = null; filter = null; tight6 = false; if (root) render(); }
 
 function since(s) {
   const t = String(s || '').trim();
@@ -407,7 +408,7 @@ function mapSvg(z, nodes, w, h) {
       paths += `<path d="M${x0.toFixed(1)} ${cy.toFixed(1)} C${mid.toFixed(1)} ${cy.toFixed(1)} ${mid.toFixed(1)} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}" class="ln${on ? ' on' : ''}" data-for="${esc(n.id)}"/>`;
       const label = labelLines(n.label.replace(/\s*\((stopped|earlier|past)\)/, ''));
       dots += `<g class="mn k-${n.kind}${on ? ' sel' : ''}" data-n="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.label)}, ${esc(KINDS[n.kind])}">
-        <rect x="${side === 0 ? pad : x - 12}" y="${(y - rowH / 2).toFixed(1)}" width="${(cx - dx - pad + 24).toFixed(1)}" height="${rowH.toFixed(1)}" class="hit"/>
+        <rect x="${side === 0 ? pad : x - 12}" y="${(y - Math.max(44, rowH) / 2).toFixed(1)}" width="${(cx - dx - pad + 24).toFixed(1)}" height="${Math.max(44, rowH).toFixed(1)}" class="hit"/>
         <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" class="md"/>
         <text x="${(x + sign * 14).toFixed(1)}" y="${(y + fs * 0.36 - (label.length - 1) * fs * 0.6).toFixed(1)}" text-anchor="${side === 0 ? 'end' : 'start'}" style="font-size:${fs}px">${label.map((t, k) => `<tspan x="${(x + sign * 14).toFixed(1)}" dy="${k ? fs * 1.2 : 0}">${esc(t)}</tspan>`).join('')}</text></g>`;
     });
@@ -432,6 +433,28 @@ function listSheet(kicker, title, rows, onRow) {
     // Listened for on the drawer: its list redraws as it pages.
     sheet.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) { close(); onRow?.(rows[+b.dataset.i]); } });
   });
+}
+
+
+// The cards of an area or a condition: a grid, or (short of room) pairs
+// that page, so nothing runs off the screen or under the bar.
+function tilesHtml(tiles) { return tight6 ? '<div class="tiles6-pages"></div>' : `<div class="tiles6">${tiles.join('')}</div>`; }
+function fitTiles(box, tiles, onTap) {
+  box.addEventListener('click', e => { const t = e.target.closest('[data-t]'); if (t && box.contains(t)) onTap(t.dataset.t); });
+  const pages = box.querySelector('.tiles6-pages');
+  if (pages) {
+    const rows = [];
+    for (let i = 0; i < tiles.length; i += 2) rows.push({ html: `<div class="tiles6">${tiles.slice(i, i + 2).join('')}</div>` });
+    pager(pages, rows, { label: 'Cards', dots: true });
+    return;
+  }
+  const check = () => {
+    if (tight6 || !box.isConnected || !box.clientHeight || (document.fonts && document.fonts.status !== 'loaded')) return;
+    if (box.scrollHeight > box.clientHeight + 1) { tight6 = true; render(); }
+  };
+  const ro = new ResizeObserver(() => { if (!box.isConnected) return ro.disconnect(); requestAnimationFrame(check); });
+  ro.observe(box);
+  document.fonts?.ready.then(() => requestAnimationFrame(check));
 }
 
 function renderAreas6(areas) {
@@ -466,31 +489,33 @@ function renderArea6(canon, a) {
   const p = a.priority;
   const warm = flagged(results);
   const latest = story[0]?.ts ? fmtDate(story[0].ts) : '';
+  const tiles = [
+    tile6('tidy', 'Conditions', a.conditions.length, a.conditions.map(c => c.short).join(', '), 'data-t="conds"'),
+    tile6('pill', 'Medicines', meds.length, meds.length ? meds.slice(0, 2).map(m => m.name).join(', ') : 'None linked', 'data-t="meds"'),
+    tile6('drop', 'Results', results.length, results.length ? (warm ? `${results.find(r => cardLabel(r).tone === 'warm').def.short} ${warm.text.toLowerCase()}` : 'Nothing out of range') : 'None linked', 'data-t="results"'),
+    tile6('ask', 'To ask', qs.length, a.doctor ? `For ${a.doctor}` : 'Questions', 'data-t="qs"'),
+    tile6('history', 'The story so far', story.length, latest ? `Latest ${latest}` : 'Nothing yet', 'data-t="story"'),
+    a.doctor ? tile6('sparkle', 'Write a note', '', `To ${a.doctor}`, 'data-t="note"') : tile6('sparkle', `Ask ${DOCTOR.first}`, '', 'About this part of you', 'data-t="ask6"'),
+  ];
   root.innerHTML = `<div class="cv care area6">
     <button class="back" data-home>${BACK}${you() ? 'My' : "Dipti's"} care</button>
     <h1 class="rl6-title">${esc(a.label)}</h1><p class="rl6-lede">${esc(a.doctor ? `${a.doctor} looks after this.` : `${you() ? 'You and your doctors keep' : 'Dipti and her doctors keep'} an eye on this.`)}</p>
     ${p ? `<button class="next6 c6" type="button" data-prio="${esc(p.id)}">${glyph('step')}<span class="next6-k">${p.paused ? esc(pauseLine(p.paused)) : "What's next"}</span><span class="next6-h">${esc(firstS(p.nextStep || p.title))}</span>${String(p.nextStep || '').trim() !== firstS(p.nextStep) ? '<span class="next6-more">Read it all</span>' : ''}</button>` : ''}
-    <div class="tiles6">
-      ${tile6('tidy', 'Conditions', a.conditions.length, a.conditions.map(c => c.short).join(', '), 'data-t="conds"')}
-      ${tile6('pill', 'Medicines', meds.length, meds.length ? meds.slice(0, 2).map(m => m.name).join(', ') : 'None linked', 'data-t="meds"')}
-      ${tile6('drop', 'Results', results.length, results.length ? (warm ? `${results.find(r => cardLabel(r).tone === 'warm').def.short} ${warm.text.toLowerCase()}` : 'Nothing out of range') : 'None linked', 'data-t="results"')}
-      ${tile6('ask', 'To ask', qs.length, a.doctor ? `For ${a.doctor}` : 'Questions', 'data-t="qs"')}
-      ${tile6('history', 'The story so far', story.length, latest ? `Latest ${latest}` : 'Nothing yet', 'data-t="story"')}
-      ${a.doctor ? tile6('sparkle', 'Write a note', '', `To ${a.doctor}`, `data-note="${esc(a.doctor)}"`) : tile6('sparkle', `Ask ${DOCTOR.first}`, '', 'About this part of you', 'data-ask6')}
-    </div></div>`;
+    ${tilesHtml(tiles)}
+    </div>`;
   const box = root.querySelector('.area6');
   box.querySelector('[data-home]').onclick = conditionsHome;
   box.querySelector('[data-prio]')?.addEventListener('click', e => openPriority(e.currentTarget.dataset.prio));
-  box.querySelector('[data-note]')?.addEventListener('click', e => { const name = e.currentTarget.dataset.note; const doc = (canon.clinicians || []).find(d => d.name.startsWith(name)); ctx.shareBrief(doc ? doc.name : ''); });
-  box.querySelector('[data-ask6]')?.addEventListener('click', () => ctx.openAsk(`Tell me about my ${a.label.toLowerCase()} in plain words, and how it connects to the rest of my health.`));
   const open = {
+    note: () => { const doc = (canon.clinicians || []).find(d => d.name.startsWith(a.doctor)); ctx.shareBrief(doc ? doc.name : ''); },
+    ask6: () => ctx.openAsk(`Tell me about my ${a.label.toLowerCase()} in plain words, and how it connects to the rest of my health.`),
     conds: () => listSheet(a.label, 'Conditions', a.conditions.map(c => ({ title: c.short, sub: c.line, st: c.tag, go: c.id })), r => pick(r.go)),
     meds: () => listSheet(a.label, 'Medicines', meds.map(m => ({ title: m.name, sub: `${m.dose || ''} ${m.timing || ''}`.trim() }))),
     results: () => listSheet(a.label, 'Results', results.map(resultRow)),
     qs: () => listSheet(a.label, a.doctor ? `To ask ${a.doctor}` : 'To ask', qs.map(q => ({ title: q.question }))),
     story: () => listSheet(a.label, 'The story so far', story.map(x => ({ title: x.title, sub: `${x.ts ? fmtDate(x.ts, { year: true }) + ' · ' : ''}${x.text}` }))),
   };
-  box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => open[b.dataset.t]());
+  fitTiles(box, tiles, t => open[t]?.());
 }
 
 function renderCond6(canon, areas) {
@@ -501,29 +526,30 @@ function renderCond6(canon, areas) {
   const warm = flagged(z.results);
   const group = Object.fromEntries(GROUPS)[z.group];
   const facts = [['Status', `${group}${z.priority ? `, priority ${z.priority.n} for ${you() ? 'you' : 'her'} now` : ''}`], ...(since(c.since) ? [['Since', since(c.since)]] : []), ['Comes from', c.evidence === 'Doc' ? 'A lab or scan report' : you() ? 'What you said' : 'What Dipti said'], ...(z.doctor ? [['Looks after it', z.doctor.name]] : [])];
+  const tiles = [
+    tile6('check', 'Where it stands', '', group, 'data-t="facts"'),
+    tile6('history', `From ${yours()} record`, '', c.notes ? firstS(c.notes) : 'Nothing written yet', 'data-t="notes"'),
+    tile6('pill', 'Medicines', z.meds.length, z.meds.length ? z.meds.slice(0, 2).map(m => m.med.name).join(', ') : 'None linked', 'data-t="meds"'),
+    tile6('drop', 'Results', z.results.length, z.results.length ? (warm ? warm.text : 'Nothing out of range') : 'None linked', 'data-t="results"'),
+    tile6('ask', 'Questions', z.questions.length, z.doctor ? `For ${z.doctor.name}` : 'To ask', 'data-t="qs"'),
+    tile6('link', "What it's linked to", z.links.length, z.links.length ? 'See how it connects' : 'Nothing linked', 'data-t="map"'),
+  ];
   root.innerHTML = `<div class="cv care area6 cond6">
     <button class="back" data-home>${BACK}${esc(a ? a.label : 'My care')}</button>
     <h1 class="rl6-title">${esc(z.short)}</h1>
     ${c.plain ? `<p class="rl6-lede">${esc(firstS(c.plain))}</p>` : ''}
-    <div class="tiles6">
-      ${tile6('check', 'Where it stands', '', group, 'data-t="facts"')}
-      ${tile6('history', `From ${yours()} record`, '', c.notes ? firstS(c.notes) : 'Nothing written yet', 'data-t="notes"')}
-      ${tile6('pill', 'Medicines', z.meds.length, z.meds.length ? z.meds.slice(0, 2).map(m => m.med.name).join(', ') : 'None linked', 'data-t="meds"')}
-      ${tile6('drop', 'Results', z.results.length, z.results.length ? (warm ? warm.text : 'Nothing out of range') : 'None linked', 'data-t="results"')}
-      ${tile6('ask', 'Questions', z.questions.length, z.doctor ? `For ${z.doctor.name}` : 'To ask', 'data-t="qs"')}
-      ${tile6('link', "What it's linked to", z.links.length, z.links.length ? 'See how it connects' : 'Nothing linked', 'data-map')}
-    </div>
+    ${tilesHtml(tiles)}
     <button class="btn primary ask6" type="button" data-ask>Ask ${esc(DOCTOR.first)} about this</button></div>`;
   const box = root.querySelector('.cond6');
   box.querySelector('[data-home]').onclick = () => { sel = null; render(); };
   box.querySelector('[data-ask]').onclick = () => ctx.openAsk(askAbout(z));
-  box.querySelector('[data-map]').onclick = () => { tab = 'map'; render(); };
   const open = {
+    map: () => { tab = 'map'; render(); },
     facts: () => listSheet(z.short, 'Where it stands', [...facts.map(([k, v]) => ({ title: v, sub: k })), ...(c.name !== z.short ? [{ title: c.name, sub: `In ${yours()} record as` }] : []), ...(c.plain ? [{ title: c.plain, sub: 'In plain words' }] : [])]),
     notes: () => listSheet(z.short, `From ${yours()} record`, String(c.notes || '').split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean).map(t => ({ title: t }))),
     meds: () => listSheet(z.short, 'Medicines', z.meds.map(({ med }) => ({ title: med.name, sub: `${med.dose || ''} ${med.timing || ''}`.trim() }))),
     results: () => listSheet(z.short, 'Results', z.results.map(resultRow)),
     qs: () => listSheet(z.short, 'Questions', z.questions.map(q => ({ title: q.question, sub: q.askWhom }))),
   };
-  box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => open[b.dataset.t]());
+  fitTiles(box, tiles, t => open[t]?.());
 }

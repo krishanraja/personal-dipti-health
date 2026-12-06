@@ -369,7 +369,7 @@ async function conditionsWalk(p, vp, wide) {
     (await p.evaluate(() => [...document.querySelectorAll('#conds [data-c]')].map(b => b.dataset.c))).forEach(x => all.add(x));
     // Phones: each card of the area opens its drawer; the conditions are in one.
     if (!wide) for (const t of ['conds', 'meds', 'results', 'qs', 'story']) {
-      if (!(await visibleClick(p, `#conds [data-t="${t}"]`))) continue;
+      if (!(await findIn(p, `#conds [data-t="${t}"]`, '#conds')) || !(await visibleClick(p, `#conds [data-t="${t}"]`))) continue;
       await wait(p, 300);
       await pages(p, vp, `care area ${a}: ${t}`, '.sheet');
       (await p.evaluate(() => [...document.querySelectorAll('.sheet [data-c]')].map(b => b.dataset.c))).forEach(x => all.add(x));
@@ -387,10 +387,10 @@ async function conditionsWalk(p, vp, wide) {
     if (!wide) {
       await pages(p, vp, `condition ${id} on its own`, '#conds');
       for (const t of ['facts', 'notes', 'meds', 'results', 'qs']) {
-        if (!(await visibleClick(p, `#conds .cond6 [data-t="${t}"]`))) continue;
+        if (!(await findIn(p, `#conds .cond6 [data-t="${t}"]`, '#conds')) || !(await visibleClick(p, `#conds .cond6 [data-t="${t}"]`))) continue;
         await wait(p, 300); await pages(p, vp, `condition ${id}: ${t}`, '.sheet'); await closeLayer(p);
       }
-      if (await visibleClick(p, '#conds [data-tab="map"], #conds [data-map]')) {
+      if ((await findIn(p, '#conds [data-tab="map"], #conds [data-t="map"]', '#conds')) && await visibleClick(p, '#conds [data-tab="map"], #conds [data-t="map"]')) {
         await check(p, vp, `condition ${id} map`);
         if (await visibleClick(p, '#conds .mn')) {
           await check(p, vp, `condition ${id} link sheet`);

@@ -716,3 +716,24 @@ button.chip { min-height: 44px !important; }
 @media (max-width: 1023px) {
   body[data-view="today"] #view-today, body[data-view="record"] #view-record, body[data-view="conditions"] #view-conditions { padding-bottom: 10px !important; padding-right: 18px !important; }
 }
+/* Short of room: the cards page in pairs. */
+.tiles6-pages { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.tiles6-pages .pg-body { flex: 0 1 auto !important; gap: 8px !important; }
+.cond6 .ask6 { flex: none; }
+/* The map's chips and dots are at least 44px to tap. */
+.mchip { min-width: 44px; min-height: 44px; }
+/* A link drawer's heading clears the close button. */
+.ls-body > .kicker:first-child { margin-right: 52px; }
+/* Narrow phones: tile labels never run past their card; result rows drop
+   the small chart so the value and arrow stay in. */
+.rt6-k > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 360px) { .rt6-k .g6 { display: none; } .rl6-spark { display: none; } }
+
+/* Sideways: the heading and next step on the left, the cards on the right. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .area6 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 18px; align-content: stretch; }
+  .area6 > :not(.tiles6):not(.tiles6-pages) { grid-column: 1; }
+  .area6 > .tiles6, .area6 > .tiles6-pages { grid-column: 2; grid-row: 1 / -1; align-self: start; min-height: 0; height: 100%; }
+  .area6 > .tiles6 { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; }
+  .area6 .ask6 { grid-row: 4; align-self: start; }
+}
