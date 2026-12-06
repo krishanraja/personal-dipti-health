@@ -16,9 +16,9 @@ import { pictureItems, openPicture, sparkSvg } from './picture.js';
 import { GLYPH, icon } from './glyphs.js';
 import { pager } from './pager.js';
 
-let ctx, root, flowOpen = false, compact = false, deckPg = null;
+let ctx, root, flowOpen = false, compact = 0, deckPg = null;
 // A new size or text size starts from the full layout again.
-addEventListener('resize', () => { compact = false; });
+addEventListener('resize', () => { compact = 0; });
 const $ = (s, el = root) => el.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
@@ -87,7 +87,7 @@ function render() {
   const C = 2 * Math.PI * 40;
   const weekHtml = `<button class="h6-week c6" data-check type="button" aria-label="${checkedToday ? 'Checked in today' : 'Check in for today'}, ${week} of the last 7 days">
     <span class="h6-ring" aria-hidden="true"><svg viewBox="0 0 96 96"><circle class="h6-track" cx="48" cy="48" r="40"/><circle class="h6-arc" cx="48" cy="48" r="40" stroke-dasharray="${(C * week / 7).toFixed(1)} ${C.toFixed(1)}"/></svg><span><b>${week}</b><small>of 7</small></span></span>
-    <span class="h6-wk"><span class="h6-wk-h">${checkedToday ? `${GLYPH.tick}Checked in today` : 'Check in for today'}</span>
+    <span class="h6-wk"><span class="h6-wk-h">${checkedToday ? `${GLYPH.tick}<span>Checked in today</span>` : '<span>Check in for today</span>'}</span>
       <span class="h6-wk-p" data-shed="2">${checkedToday ? 'Thank you. See you tomorrow.' : 'About 30 seconds.'}</span>
       <span class="h6-days" aria-hidden="true">${last7.map(d => `<span class="${ciDays.has(d) ? 'on' : ''}${d === day ? ' td' : ''}"><i></i>${initial(d)}</span>`).join('')}</span></span>
   </button>`;
@@ -124,12 +124,12 @@ function render() {
   ];
   // Large text on a small phone: the step joins the highlights as the first
   // card, so nothing has to squeeze.
-  const slides = [...(compact && stepHtml ? [stepHtml] : []), ...hls];
+  const slides = [...(compact >= 2 ? [weekHtml] : []), ...(compact && stepHtml ? [stepHtml] : []), ...hls];
   root.innerHTML = `<div class="fit today-home h6">
     <header class="h6-hello"><p class="h6-date" data-shed="1">${esc(date)}</p><h1>${esc(hello)}${name ? ', ' + esc(name) : ''}.</h1></header>
-    ${weekHtml}
+    ${compact >= 2 ? '' : weekHtml}
     ${stepHtml && !compact ? stepHtml : ''}
-    ${slides.length ? `<div class="h6-lbl h6-r"><span>${compact && stepHtml ? 'Today' : 'Highlights'}</span>${pics.length ? '<button class="h6-link" type="button" data-think-open>See all</button>' : ''}</div><div class="h6-deck h6-r"></div>` : ''}
+    ${slides.length ? `<div class="h6-lbl h6-r"><span>${compact ? 'Today' : 'Highlights'}</span>${pics.length ? '<button class="h6-link" type="button" data-think-open>See all</button>' : ''}</div><div class="h6-deck h6-r"></div>` : ''}
   </div>`;
   root.onclick = e => {
     const t = e.target;
@@ -166,19 +166,23 @@ function render() {
 // after shedding, re-draw it with the step inside the deck.
 function settle() {
   const f = root?.querySelector('.fit');
-  if (compact || !f || (document.fonts && document.fonts.status !== 'loaded')) return;
+  if (compact >= 2 || !f || (document.fonts && document.fonts.status !== 'loaded')) return;
   const squeezed = () => f.querySelector('.h6-deck .pg-over, .h6-deck .pg-item[style*="zoom"]') || f.scrollHeight > f.clientHeight + 1;
   // First the highlights show their headline only (the whole is a tap
-  // away), then the quiet lines go, then the step joins the deck.
+  // away), then the quiet lines go, then the step joins the deck, then the
+  // week too: every card keeps its full size and its 44px buttons.
   const deck = f.querySelector('.h6-deck');
   const moves = [
-    () => { if (!deck || deck.classList.contains('h6-tight')) return false; deck.classList.add('h6-tight'); deckPg?.refresh?.(); return true; },
-    ...[...f.querySelectorAll('.h6-date, .h6-wk-p')].map(el => () => { el.hidden = true; return true; }),
+    () => { if (!deck || deck.classList.contains('h6-tight')) return; deck.classList.add('h6-tight'); deckPg?.refresh?.(); },
+    ...[...f.querySelectorAll('.h6-date, .h6-wk-p')].filter(el => !el.hidden).map(el => () => { el.hidden = true; }),
   ];
   const step = i => setTimeout(() => {
     if (!f.isConnected || !squeezed()) return;
     if (i < moves.length) { moves[i](); return step(i + 1); }
-    if (f.querySelector('.h6-step')) { compact = true; render(); }
+    // No step on its own (none today, or already in the deck): the week goes in next.
+    const stepAlone = f.querySelector('.fit > .h6-step, .today-home > .h6-step');
+    compact = stepAlone ? 1 : 2;
+    render();
   }, 90);
   step(0);
 }

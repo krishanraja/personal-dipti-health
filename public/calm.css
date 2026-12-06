@@ -525,7 +525,9 @@ small, .small, .chip, .tile-sub, .lbl, .tr small, .tr-v small, .tr-l small { fon
 .h6-ring b { font: 700 28px/1 var(--sans); letter-spacing: -.03em; }
 .h6-ring small { font: 600 12px/1.2 var(--sans); color: var(--ink-3); }
 .h6-wk { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
-.h6-wk-h { display: flex; align-items: center; gap: 6px; font: 650 18px/1.25 var(--sans); flex-wrap: wrap; }
+.h6-wk-h { display: flex; align-items: flex-start; gap: 6px; font: 650 18px/1.25 var(--sans); }
+.h6-wk-h svg { flex: none; margin-top: .1em; }
+.h6-wk-h span { min-width: 0; }
 .h6-wk-h svg { width: 20px; height: 20px; fill: none; stroke: var(--t-mint); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .h6-wk-p { color: var(--ink-2); font: 500 15px/1.35 var(--sans); }
 .h6-days { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
@@ -581,8 +583,9 @@ small, .small, .chip, .tile-sub, .lbl, .tr small, .tr-v small, .tr-l small { fon
 .rt6-k { display: flex; align-items: center; gap: 8px; font: 700 14px/1.2 var(--sans); }
 .rt6-k .g6 { width: 30px; height: 30px; } .rt6-k .g6 svg { width: 17px; height: 17px; }
 .rt6-v { margin-top: auto; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.rt6-big b { font: 700 28px/1 var(--sans); letter-spacing: -.03em; }
-.rt6-big small { font: 600 14px/1.2 var(--sans); color: var(--ink-2); margin-left: 4px; }
+.rt6-big { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; }
+.rt6-big b { font: 700 28px/1.1 var(--sans); letter-spacing: -.03em; }
+.rt6-big small { font: 600 14px/1.25 var(--sans); color: var(--ink-2); }
 .rt6-sub { font: 500 14px/1.3 var(--sans); color: var(--ink-2); }
 .rt6-sub.warm { color: var(--t-amber); font-weight: 650; }
 .rt6-sub.strong { color: var(--ink); font: 650 16px/1.25 var(--sans); }
@@ -599,8 +602,8 @@ small, .small, .chip, .tile-sub, .lbl, .tr small, .tr-v small, .tr-l small { fon
 .rt6-badge { align-self: flex-start; margin-top: 4px; font: 700 12px/1 var(--sans); padding: 6px 10px; border-radius: 999px; background: var(--t-mint-s); color: var(--t-mint); }
 .rt6-badge.t-warm { background: var(--t-amber-s); color: var(--t-amber); }
 .rt6-av { display: flex; margin: 2px 0; }
-.rt6-av i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 14px/1 var(--sans); font-style: normal; color: var(--bg); border: 2.5px solid var(--card); margin-left: -8px; }
-.rt6-av i:first-child { margin-left: 0; }
+.rt6-av { gap: 5px; flex-wrap: wrap; }
+.rt6-av i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 14px/1 var(--sans); font-style: normal; color: var(--bg); }
 .rt6-av .a0 { background: var(--t-mint); } .rt6-av .a1 { background: var(--t-sky); } .rt6-av .a2 { background: var(--t-amber); }
 .rt6-av .more { background: var(--t-track); color: var(--ink); }
 .rt6-prog { display: flex; align-items: center; gap: 12px; padding: 6px 12px; margin-top: 8px; width: 100%; min-height: 52px; }
