@@ -567,8 +567,8 @@ small, .small, .chip, .tile-sub, .lbl, .tr small, .tr-v small, .tr-l small { fon
 /* The + lives in the top bar on phones too, never over the content. */
 @media (max-width: 1023px) {
   .fab { display: none !important; }
-  .add-top { display: inline-grid !important; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0 !important; border-radius: 50% !important; font-size: 0 !important; gap: 0; background: var(--accent) !important; color: var(--accent-ink) !important; border: 0 !important; }
-  .add-top svg { width: 22px !important; height: 22px !important; stroke: currentColor; stroke-width: 2.6; }
+  .add-top { display: inline-flex !important; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; padding: 0 !important; border-radius: 50% !important; font-size: 0 !important; line-height: 0 !important; gap: 0 !important; overflow: hidden; background: var(--accent) !important; color: var(--accent-ink) !important; border: 0 !important; }
+  .add-top svg { width: 22px !important; height: 22px !important; flex: none; margin: 0 !important; display: block; stroke: currentColor; stroke-width: 2.6; }
 }
 
 .h6-step { margin-top: 8px; }
@@ -634,3 +634,7 @@ small, .small, .chip, .tile-sub, .lbl, .tr small, .tr-v small, .tr-l small { fon
 .h6-tight .h6-hl > .h6-chart { grid-column: 2; width: 96px; }
 .h6-tight .h6-hl > .h6-chart svg { max-height: 40px; }
 .h6-tight .h6-hl > .h6-fig { grid-column: 2; text-align: right; }
+/* The highlights are one fixed-size card: the tallest, every page. */
+.h6-deck .pg-item { min-height: var(--card-h, 0px); display: flex; flex-direction: column; }
+.h6-deck .pg-item > * { flex: 1 1 auto; }
+.h6-deck .h6-hl, .h6-deck .h6-step, .h6-deck .h6-week { justify-content: flex-start; align-content: start; }

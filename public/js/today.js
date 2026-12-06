@@ -36,7 +36,8 @@ export const PILL = '<svg viewBox="0 0 24 24"><rect x="3" y="8.5" width="18" hei
 export const PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 
 export function mountToday(el, context) { root = el; ctx = context; render(); }
-export function refreshToday() { if (root && !flowOpen) render(); }
+// New data starts the layout afresh; only the fit checks make it more compact.
+export function refreshToday() { if (root && !flowOpen) { compact = 0; render(); } }
 
 const contacts = () => (ctx.me().dipti ? CONTACTS_SELF : CONTACTS);
 const you = () => ctx.me().dipti;
@@ -120,7 +121,7 @@ function render() {
     }),
     ...(due.length ? [card('due', 'Due', '', due.length === 1 ? `${due[0].title} is due` : `${due.length} things are due`, due.slice(0, 3).map(d => d.title).join(', ') + '.', '', 'data-due')] : []),
     ...(facts.length ? [card('tidy', 'Still right?', '', `${facts.length} ${facts.length === 1 ? 'detail' : 'details'} to check`, 'A tap each to say yes or change it.', '', 'data-facts')] : []),
-    ...rest.map(p => card('star', short(p.title), tagOf(p)[1], rowLine(p) || tagOf(p)[1], '', '', `data-p="${esc(p.id)}"`)),
+    ...rest.map(p => { const line = rowLine(p) || tagOf(p)[1]; return card('star', short(p.title), tagOf(p)[1], firstSentence(line), restOf(line), '', `data-p="${esc(p.id)}"`); }),
   ];
   // Large text on a small phone: the step joins the highlights as the first
   // card, so nothing has to squeeze.
@@ -152,7 +153,7 @@ function render() {
     // The deck takes the room left, shows as many cards as fit, and its dots
     // sit right under them.
     deckSlides = slides;
-    deckPg = pager(deck, slides.map(html => ({ html })), { label: 'Highlights', dots: true });
+    deckPg = pager(deck, slides.map(html => ({ html })), { label: 'Highlights', dots: true, one: true });
   }
   const after = () => { ctx.fit($('.fit')); settle(); };
   // Drawn while hidden (start-up opens on another tab): settle once it shows.
@@ -173,7 +174,7 @@ function settle() {
   const tallest = d => {
     const probe = document.createElement('div');
     probe.className = d.className.replace(/\bpg\b/, '') + ' pg-probe';
-    probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${d.clientWidth}px;height:auto;display:block`;
+    probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${d.clientWidth}px;height:auto;display:block;--card-h:0px`;
     probe.innerHTML = deckSlides.map(h => `<div class="pg-item">${h}</div>`).join('');
     d.parentElement.appendChild(probe);
     const t = Math.max(0, ...[...probe.children].map(c => c.getBoundingClientRect().height));
@@ -198,10 +199,13 @@ function settle() {
     // The very last resort, on the smallest screens with the largest text.
     ...(compact >= 2 ? [...f.querySelectorAll('.h6-hello')].filter(el => !el.hidden).map(el => () => { el.hidden = true; }) : []),
   ];
+  // Every card the same height (the tallest), so the dots never move.
+  const fix = () => { const d = f.querySelector('.h6-deck'); if (d) d.style.setProperty('--card-h', `${Math.ceil(tallest(d))}px`); };
   const step = i => setTimeout(() => {
-    if (!f.isConnected || !squeezed()) return;
+    if (!f.isConnected) return;
+    if (!squeezed()) return fix();
     if (i < moves.length) { moves[i](); return step(i + 1); }
-    if (compact >= 2) return;
+    if (compact >= 2) return fix();
     // No step on its own (none today, or already in the deck): the week goes in next.
     compact = f.querySelector('.today-home > .h6-step') ? 1 : 2;
     render();
