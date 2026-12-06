@@ -47,7 +47,7 @@ var TABS = {
 };
 var OPS_KEEP = 2000;
 // Shown in the app's settings, so it is easy to see this script is current.
-var VERSION = '2026-12-03';
+var VERSION = '2026-12-06';
 var JOURNAL_PREVIEW = 400;
 
 var APPT_STATUS = ['booked', 'done', 'moved', 'cancelled'];
@@ -122,9 +122,13 @@ function col(tab, key) {
 // "Sat Dec 30 1899 14:30:00 GMT+0553 ...", which can also show the wrong day
 // when the script runs on a different clock.
 var UTC_KEYS = { tsUTC: true, ts: true };
+// Looked up once per run, not once per tab: each lookup is a call to Sheets.
+var SS_ = null, TZ_ = null;
+function book() { return SS_ || (SS_ = SpreadsheetApp.getActiveSpreadsheet()); }
 function sheetTz() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  return (ss.getSpreadsheetTimeZone && ss.getSpreadsheetTimeZone()) || TZ;
+  if (TZ_) return TZ_;
+  var ss = book();
+  return (TZ_ = (ss.getSpreadsheetTimeZone && ss.getSpreadsheetTimeZone()) || TZ);
 }
 function cellText(v, key, tz) {
   if (!(v instanceof Date)) return String(v);
@@ -139,7 +143,7 @@ function cellText(v, key, tz) {
 // Every data row as {key: text}, keyed by the app's names. One read per tab
 // (headers and rows together), so reading the whole Sheet stays fast.
 function rowObjects(name) {
-  var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  var s = book().getSheetByName(name);
   if (!s || s.getLastRow() < 1 || s.getLastColumn() < 1) return [];
   var all = s.getDataRange().getValues(), m = {}, tz = sheetTz();
   all[0].forEach(function (h, i) { var k = String(h).trim(); if (k && m[k] === undefined) m[k] = i; });
@@ -246,6 +250,55 @@ function readCanon() {
     serverTimeLocal: nowLocal()
   };
 }
+
+/* ---------- read cache ---------- */
+
+// Reading every tab takes Sheets a few seconds; the app reads on every open.
+// The whole record is kept in the script cache and dropped by every write
+// the app makes (doPost) and every edit typed into the Sheet (onEdit). Ten
+// minutes is the backstop for changes that are not edits (rows or tabs
+// inserted by hand). Chunks of 30,000 characters stay under the cache's
+// 100 KB limit per entry, whatever the characters are.
+var CACHE_KEY = 'canon:v1', CACHE_SECS = 600, CHUNK = 30000;
+function dropCache() { try { CacheService.getScriptCache().remove(CACHE_KEY + ':n'); } catch (ex) { /* cache unavailable */ } }
+function fromCache() {
+  try {
+    var c = CacheService.getScriptCache(), n = Number(c.get(CACHE_KEY + ':n'));
+    if (!n) return null;
+    var keys = [];
+    for (var i = 0; i < n; i++) keys.push(CACHE_KEY + ':' + i);
+    var got = c.getAll(keys), s = '';
+    for (var j = 0; j < keys.length; j++) { if (got[keys[j]] == null) return null; s += got[keys[j]]; }
+    var o = JSON.parse(s);
+    o.cached = true; o.serverTimeUTC = nowUTC(); o.serverTimeLocal = nowLocal();
+    return o;
+  } catch (ex) { return null; }
+}
+function toCache(canon) {
+  try {
+    var s = JSON.stringify(canon), parts = {}, k = 0;
+    for (var i = 0; i < s.length; i += CHUNK) parts[CACHE_KEY + ':' + (k++)] = s.slice(i, i + CHUNK);
+    parts[CACHE_KEY + ':n'] = String(k);
+    CacheService.getScriptCache().putAll(parts, CACHE_SECS);
+  } catch (ex) { /* too big or unavailable: the next read goes to the Sheet */ }
+}
+// Read and cache under the write lock, so a write landing mid-read cannot
+// leave the older copy cached. Without the lock, read but do not cache.
+function readCanonCached() {
+  var hit = fromCache();
+  if (hit) return hit;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return readCanon();
+  try {
+    hit = fromCache();
+    if (hit) return hit;
+    var canon = readCanon();
+    toCache(canon);
+    return canon;
+  } finally { try { lock.releaseLock(); } catch (ex) { /* released */ } }
+}
+// A simple trigger: any edit typed into the Sheet drops the cached copy.
+function onEdit() { dropCache(); }
 
 /* ---------- check-in verdict ---------- */
 
@@ -531,6 +584,7 @@ var ACTIONS = {
 // header at the end of an existing tab, and makes a secret if there is none.
 // Safe to run again: existing rows and values are never touched.
 function setup() {
+  dropCache(); // columns may change: the next read goes to the Sheet
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   Object.keys(TABS).forEach(function (name) {
     var s = ss.getSheetByName(name);
@@ -772,7 +826,7 @@ function doGet(e) {
     var p = (e && e.parameter) || {};
     if (p.secret !== appSecret()) return err('bad secret');
     if (p.action === 'ping') return json({ ok: true, time: nowUTC(), version: VERSION, actions: Object.keys(ACTIONS) });
-    if (p.action === 'read') return json(readCanon());
+    if (p.action === 'read') return json(p.fresh ? readCanon() : readCanonCached());
     if (p.action === 'answer') return json(readAnswer(String(p.rid || '')));
     if (p.action === 'journal') return json(readJournal(String(p.jid || '')));
     return err('unknown action');
@@ -799,6 +853,7 @@ function doPost(e) {
       if (seen) { seen.duplicate = true; return json(seen); }
     }
     var out = fn(body.payload || {}, body.by || 'app');
+    dropCache(); // the next read sees this write
     if (opId) {
       var res = JSON.parse(out.getContent());
       if (res.ok) recordOp(opId, body.action, res);
