@@ -1,3 +1,4 @@
+import { watchForUpdates } from '/js/update.js';
 import { maybeWhatsNew } from '/js/whatsnew.js';
 import { mountToday, refreshToday, factFlow, startCheckin } from '/js/today.js';
 import { mountRecord, refreshRecord, recordHome, recordSpoke, openSheet } from '/js/record.js';
@@ -269,6 +270,7 @@ async function boot() {
   const loaded = store.get('queue', []).length ? flushQueue().then(() => loadCanon()) : loadCanon(early);
   if (wantsCheckin) { await loaded; startCheckin(); }
   checkPending();
+  watchForUpdates();
 }
 
 /* ---------------- tabs ---------------- */
