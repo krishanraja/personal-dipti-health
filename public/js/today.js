@@ -73,10 +73,11 @@ function render() {
   const run = visibleRun(canon);
   const due = dueItems(canon, today);
   const pics = pictureItems(canon).filter(x => x.kind !== 'run');
+  let picTiles = []; try { picTiles = pics.map(picTile); } catch (e) { console.error('picture tiles', e); }
   const week = daysThisWeek(canon);
   const last7 = [...Array(7)].map((_, i) => localDay(Date.now() - (6 - i) * 86400000));
   const ciDays = new Set((canon.checkins || []).map(c => localDay(c.tsUTC)));
-  const slides = [...(run ? [runCard(canon, run)] : []), ...pics.map(picTile)];
+  const slides = [...(run ? [runCard(canon, run)] : []), ...picTiles];
   root.innerHTML = `<div class="fit today-home calm5">
     <header class="t5-hello"><p class="lbl" data-shed="2">${esc(next ? `Next: ${next.with}, ${whenText(next.date, next.time)}` : date)}</p><h1>${esc(hello)}${name ? ', ' + esc(name) : ''}.</h1></header>
     ${slides.length ? `<section class="t5-deck" aria-label="Your picture"><div class="t5-deck-head" data-shed="4"><span class="lbl">Your picture</span>${pics.length ? '<button class="pill" type="button" data-think-open>Think it through</button>' : ''}</div><div class="t5-slides"></div></section>` : ''}
@@ -107,7 +108,7 @@ function render() {
     pager(deck, slides.map(html => ({ html })), { label: 'Your picture' });
     // The deck takes its tallest card's height; the screen sheds what does
     // not fit and spreads what is left between the sections.
-    fitDeck(deck, slides, () => ctx.fit($('.fit')));
+    try { fitDeck(deck, slides, () => ctx.fit($('.fit'))); } catch (e) { console.error('deck', e); }
     deck.addEventListener('click', e => {
       const t = e.target.closest('[data-pic]');
       if (t) openPicture(ctx, t.dataset.pic);

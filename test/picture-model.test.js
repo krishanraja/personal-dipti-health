@@ -162,3 +162,19 @@ test('no item in any record ever uses a banned word', () => {
     assert.deepEqual(unsafeWords(`${w.text} ${w.ask.join(' ')}`), []);
   }
 });
+
+test('names and words with pattern characters never break the picture', () => {
+  const f = fixture();
+  f.clinicians.push({ name: 'Dr C++ (ENT', role: 'ENT [head] & neck', owns: 'Ears (left), *throat*, ?', lastSeen: '2026-10-01' });
+  f.priorities[0].askWhom = 'Dr Example (dentist) / Dr B+ (oral surgeon)';
+  f.questions.push({ id: 'Q9', question: 'What about the scan (CT)?', askWhom: 'Dr C++ (ENT', status: 'open' });
+  f.appointments.push({ id: 'A9', date: '2026-12-20', time: '', with: 'Dr C++ (ENT', status: 'booked' });
+  assert.doesNotThrow(() => picture(f, TODAY));
+  assert.ok(picture(f, TODAY).length > 0);
+});
+
+test('one part failing leaves the rest of the picture', () => {
+  const f = fixture();
+  f.clinicians = [{ get name() { throw new Error('bad row'); } }];
+  assert.doesNotThrow(() => picture(f, new Date().toISOString().slice(0, 10)));
+});

@@ -27,6 +27,9 @@ import { badRun } from './patterns-model.js';
 import { noteSummary, noteData, localDay } from './dipti-model.js';
 
 const DAY = 86400000;
+// Text from her record goes into patterns escaped, so a name such as
+// "Dr C++" or "(ENT" can never break one.
+const rx = t => String(t ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const HORIZONS = { now: 'Now', week: 'This week', appointment: 'For your next visit' };
 const dayText = d => { const [, m, dd] = String(d).split('-').map(Number); return m ? `${dd} ${MON[m - 1]}` : ''; };
@@ -132,7 +135,7 @@ function resultTrajectories(canon, today) {
     const outside = c.flag === 'high' || c.flag === 'low';
     const away = (c.flag === 'high' && up) || (c.flag === 'low' && down);
     const def = MEASURES[c.key];
-    const { priority, who } = owner(canon, TEST_RE[c.key] || new RegExp(`\\b${def.short}\\b`, 'i'));
+    const { priority, who } = owner(canon, TEST_RE[c.key] || new RegExp(`\\b${rx(def.short)}\\b`, 'i'));
     const values = pts.map(p => p.value);
     out.push(item({
       id: `result:${c.key}`, kind: 'trajectory', area: c.key,
@@ -247,7 +250,7 @@ function afterChanges(canon, today) {
 // Her last contact with each doctor: a visit she said she went to (status
 // "done" in the Appointments tab), or their "last seen" date.
 export function lastContact(canon = {}, name, today) {
-  const re = new RegExp(`\\b${String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+  const re = new RegExp(`\\b${rx(name)}\\b`, 'i');
   const ap = appointments(canon, today);
   const seen = ap.earlier.filter(a => a.status === 'done' && re.test(a.with)).map(a => a.date);
   const c = (canon.clinicians || []).find(x => x.name === name);
@@ -263,7 +266,7 @@ function sinceContact(canon, today) {
   for (const c of canon.clinicians || []) {
     const since = lastContact(canon, c.name, today);
     if (!since || daysBetween(since, today) < 7) continue;
-    const re = new RegExp(`(${String(c.owns || '').split(/[,;]\s*/).filter(Boolean).map(w => w.split(/\s+/)[0]).join('|') || '^$'})`, 'i');
+    const re = new RegExp(`(${String(c.owns || '').split(/[,;]\s*/).filter(Boolean).map(w => rx(w.split(/\s+/)[0])).filter(Boolean).join('|') || '^$'})`, 'i');
     const results = (canon.testResults || []).filter(r => iso(r.date) > since);
     const changes = meds.filter(e => e.day > since).flatMap(e => e.items);
     const area = SCORES.find(s => AREA_RE[s.key].test(`${c.owns} ${c.role}`));
@@ -285,9 +288,9 @@ function sinceContact(canon, today) {
       scoreLine,
     ].filter(Boolean);
     if (!bits.length) continue;
-    const next = up.find(a => new RegExp(`\\b${c.name}\\b`, 'i').test(a.with));
+    const next = up.find(a => new RegExp(`\\b${rx(c.name)}\\b`, 'i').test(a.with));
     const list = bits.length === 1 ? bits[0] : `${bits.slice(0, -1).join(', ')} and ${bits[bits.length - 1]}`;
-    const owned = (canon.priorities || []).find(p => p.status !== 'done' && new RegExp(`\\b${c.name}\\b`, 'i').test(p.askWhom || ''));
+    const owned = (canon.priorities || []).find(p => p.status !== 'done' && new RegExp(`\\b${rx(c.name)}\\b`, 'i').test(p.askWhom || ''));
     out.push(item({
       id: `since:${c.name}`, kind: 'since',
       title: `Since you last saw ${c.name}`,
@@ -340,7 +343,7 @@ function blocked(canon, today) {
     by.get(who).push(q);
   }
   for (const [who, qs] of by) {
-    if (up.some(a => new RegExp(`\\b${who.split(' ').slice(0, 2).join(' ')}\\b`, 'i').test(a.with))) continue;
+    if (up.some(a => new RegExp(`\\b${rx(who.split(' ').slice(0, 2).join(' '))}\\b`, 'i').test(a.with))) continue;
     const cancelled = due.find(x => x.kind === 'visit');
     const p = (canon.priorities || []).find(x => x.status !== 'done' && short(x.askWhom) === who);
     const visitLine = cancelled && p && cancelled.id.includes(p.id) ? ' The last visit was cancelled.' : '';
@@ -381,10 +384,11 @@ function run(canon, today) {
 
 // Everything, best first. today: 'YYYY-MM-DD' in her time zone.
 export function picture(canon = {}, today = localDay(Date.now())) {
-  const all = [
-    ...run(canon, today), ...scoreTrajectories(canon, today), ...resultTrajectories(canon, today), ...together(canon, today),
-    ...afterChanges(canon, today), ...sinceContact(canon, today), ...blocked(canon, today),
-  ].filter(x => x.headline && x.evidence.length);
+  // Each part runs on its own: one that fails on unusual data drops out
+  // quietly, and the rest of the picture still shows.
+  const safe = fn => { try { return fn(canon, today) || []; } catch { return []; } };
+  const all = [run, scoreTrajectories, resultTrajectories, together, afterChanges, sinceContact, blocked]
+    .flatMap(safe).filter(x => x.headline && x.evidence?.length);
   // One item per thing it bears on, so the top three are three different things.
   const seen = new Set();
   return all.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).filter(x => {

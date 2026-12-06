@@ -66,7 +66,8 @@ export function renderDashboard(el, context) {
   const facts = factsToday(canon);
   const next = nextAppointment(canon);
   const pics = pictureItems(canon).filter(x => x.kind !== 'run');
-  const slides = [...(run ? [ctx.runCard(canon, run)] : []), ...pics.map(picTile)];
+  let picTiles = []; try { picTiles = pics.map(picTile); } catch (e) { console.error('picture tiles', e); }
+  const slides = [...(run ? [ctx.runCard(canon, run)] : []), ...picTiles];
 
   // Each column: fixed cards, plus one card that pages when the window is short.
   root.innerHTML = `<div class="dash">
@@ -144,7 +145,7 @@ export function renderDashboard(el, context) {
   const deck = root.querySelector('.pic-deck');
   if (deck) {
     pager(deck, slides.map(html => ({ html })), { label: 'Your picture' });
-    fitDeck(deck, slides);
+    try { fitDeck(deck, slides); } catch (e) { console.error('deck', e); }
     if (run) ctx.wireRun(deck, canon, run, () => renderDashboard(root, ctx));
   }
   // One delegated listener: list items are redrawn on every page turn.
