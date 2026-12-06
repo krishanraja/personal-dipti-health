@@ -49,7 +49,9 @@ export function picTile(x) {
   </button>`;
 }
 
-export const pictureItems = canon => top(canon || {}, dayOf(), 3);
+// The picture can never stop the app loading: if it fails, Today simply
+// shows without it.
+export const pictureItems = canon => { try { return top(canon || {}, dayOf(), 3); } catch (e) { console.error('picture', e); return []; } };
 
 // The sheet: the top items in full, then "Think it through" on demand.
 export function openPicture(ctx, focusId) {
