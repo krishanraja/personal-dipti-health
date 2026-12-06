@@ -5,8 +5,12 @@ import { resultCards, fmtDate, cardLabel } from './metrics.js';
 import { pager, autoPages } from './pager.js';
 import { appointments, whenText, nextAppointment } from './facts-model.js';
 import { ICO } from './today.js';
+import { icon, GLYPH } from './glyphs.js';
+import { sparkSvg } from './picture.js';
+import { STATUS } from './record-model.js';
 
-let ctx, root, view = 'home';
+let ctx, root, view = 'home', recCompact = false;
+addEventListener('resize', () => { recCompact = false; });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const BACK = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
 const CHEV = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
@@ -235,8 +239,7 @@ function render() {
       tile('history', 'History', "What you've added", lastEv ? `Latest ${lastEv.date.replace(/ \d{4}$/, '')}` : 'Nothing yet', ev3.map(e => e.title)),
       tile('gaps', 'To tidy up', gaps ? 'A few details' : 'All tidy', gaps ? 'Nothing urgent. Ask at a visit.' : 'Nothing to confirm', [], 'quiet-tile'),
   ];
-  // Phones: pairs of tiles, paged, each as tall as its words need, so larger
-  // text never spills. Wide screens keep the grid.
+  if (!ctx.isWide()) return phoneHome(canon, { pr, m, qs, qn, rc: latest, n, gaps, checked, short });
   const tilesHtml = ctx.isWide()
     ? `<div class="tiles rec-tiles">${tileList.join('')}</div>`
     : '<div class="rec-pages"></div>';
@@ -261,3 +264,65 @@ function render() {
   requestAnimationFrame(() => ctx.fit(root.querySelector('.rec-home')));
 }
 
+
+// Phones: six tiles that show what is inside (a count, a line, a date, a
+// small chart), then My progress, History and To tidy up. With large text
+// the tiles page in pairs instead of shrinking.
+function phoneHome(canon, { pr, m, qs, qn, rc, n, gaps, checked, short }) {
+  const t = (go, ic, k, body) => `<button class="rt6 c6" data-go="${go}" type="button"><span class="rt6-k">${icon(ic)}<span>${esc(k)}</span></span><span class="rt6-v">${body}</span></button>`;
+  const big = (num, unit) => `<span class="rt6-big"><b>${esc(num)}</b><small>${esc(unit)}</small></span>`;
+  const sub = (x, cls = '') => x ? `<span class="rt6-sub ${cls}">${esc(x)}</span>` : '';
+  const r0 = rc[0];
+  const lab = r0 ? cardLabel(r0) : null;
+  const d = n ? new Date(`${n.date}T12:00:00Z`) : null;
+  const mon = d ? d.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }).toUpperCase() : '';
+  const docs = (canon.clinicians || []).filter(c => c.name);
+  const initial = name => (String(name).replace(/^(dr|mr|mrs|ms|prof)\.?\s+/i, '').trim()[0] || '?').toUpperCase();
+  const p0 = pr[0];
+  const tiles = [
+    t('medicines', 'pill', 'Medicines', m.current.length
+      ? `${big(m.current.length, 'on the list')}<span class="rt6-pills" aria-hidden="true">${m.current.slice(0, 8).map(x => `<i class="${x.differs ? 'w' : ''}"></i>`).join('')}</span>${m.differ ? sub(`${m.differ} to confirm`, 'warm') : sub(checked.length ? `Checked ${fmtDate(checked[checked.length - 1])}` : 'Kept up to date')}`
+      : sub('None on the list yet')),
+    t('results', 'drop', 'Results', r0
+      ? `<span class="rt6-chart">${sparkSvg(r0.points.map(x => x.value), { w: 150, h: 40, })}</span>${sub(`${r0.def.short}${lab?.text ? `, ${lab.text.toLowerCase()}` : ''}`)}${sub(`Latest ${fmtDate(r0.last.date)}`)}`
+      : sub('None yet')),
+    t('appointments', 'cal', 'Appointments', n
+      ? `<span class="rt6-cal"><span class="rt6-day"><b>${esc(mon)}</b><span>${d.getUTCDate()}</span></span><span class="rt6-sub">${esc(short(n.with))}<br>${esc(d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }) + (n.time ? `, ${n.time}` : ''))}</span></span>`
+      : `${sub('Nothing booked', 'strong')}${sub('Add one with +')}`),
+    t('questions', 'ask', 'Questions', qn
+      ? `${big(qn, 'ready')}${sub(`${qs[0].questions.length} for ${short(qs[0].who)}`)}`
+      : sub('None yet')),
+    t('priorities', 'star', 'Priorities', p0
+      ? `${sub(short(p0.title), 'strong')}${pr.length > 1 ? sub(`and ${pr.length - 1} more`) : ''}<span class="rt6-badge t-${(STATUS[p0.status] || STATUS.now).tone}">${esc((STATUS[p0.status] || STATUS.now).label)}</span>`
+      : sub('Nothing open')),
+    t('doctors', 'team', 'Doctors', docs.length
+      ? `<span class="rt6-av" aria-hidden="true">${docs.slice(0, 3).map((c, i) => `<i class="a${i}">${esc(initial(c.name))}</i>`).join('')}${docs.length > 3 ? `<i class="more">+${docs.length - 3}</i>` : ''}</span>${sub(`${docs.length} in ${you() ? 'your' : 'her'} team`)}`
+      : sub('Add them as you go')),
+  ];
+  const extras = `<button class="rt6-prog c6" data-progress type="button">${icon('trend')}<span class="rt6-pt"><b>My progress over time</b><small>Check-ins, results, steps</small></span>${GLYPH.chev}</button>
+    <div class="rt6-links"><button class="rt6-link" data-go="history" type="button">${GLYPH.history}History</button><button class="rt6-link" data-go="gaps" type="button">${GLYPH.tidy}${gaps ? `To tidy up (${gaps})` : 'All tidy'}</button></div>`;
+  root.innerHTML = `<div class="rec-home rt6-home fit">
+    <h1 class="rt6-title">${you() ? 'My' : "Dipti's"} record</h1>
+    ${recCompact ? '<div class="rt6-pages"></div>' : `<div class="rt6-grid">${tiles.join('')}</div>${extras}`}
+  </div>`;
+  root.querySelector('.rt6-home').onclick = e => {
+    const b = e.target.closest('[data-go], [data-progress]');
+    if (!b) return;
+    if (b.hasAttribute('data-progress')) return ctx.openProgress();
+    recordSpoke(b.dataset.go);
+  };
+  const pages = root.querySelector('.rt6-pages');
+  if (pages) {
+    const rows = [];
+    for (let i = 0; i < tiles.length; i += 2) rows.push({ html: `<div class="rt6-grid">${tiles.slice(i, i + 2).join('')}</div>` });
+    rows.push({ html: extras });
+    pager(pages, rows, { label: 'Your record', dots: true });
+  }
+  // Too tall for the screen (large text): draw again with the tiles paged.
+  const check = () => { const f = root.querySelector('.rt6-home'); if (document.fonts && document.fonts.status !== 'loaded') return; if (!recCompact && f && f.clientHeight && f.scrollHeight > f.clientHeight + 1) { recCompact = true; render(); } };
+  // Drawn while hidden (start-up opens on another tab): check once it shows.
+  const home = root.querySelector('.rt6-home');
+  const ro = new ResizeObserver(() => { if (!home.isConnected) return ro.disconnect(); if (home.clientHeight) requestAnimationFrame(check); });
+  ro.observe(home);
+  document.fonts?.ready.then(() => requestAnimationFrame(check));
+}

@@ -12,10 +12,11 @@ import { afterCheckin, todayTrend, medsMentioned, daysThisWeek } from './insight
 import { pauseOf, pauseLine, pauseNote, resumeNote, untilFor, stepState, doneNote, REASONS, WHEN as BACK, PAUSE, RESUME } from './pause-model.js';
 import { badRun, sharedRun, shareText } from './patterns-model.js';
 import { dueItems, clearNote } from './due-model.js';
-import { pictureItems, picTile, openPicture, fitDeck } from './picture.js';
+import { pictureItems, openPicture, sparkSvg } from './picture.js';
+import { GLYPH, icon } from './glyphs.js';
 import { pager } from './pager.js';
 
-let ctx, root, flowOpen = false, compact = false;
+let ctx, root, flowOpen = false, compact = false, deckPg = null;
 // A new size or text size starts from the full layout again.
 addEventListener('resize', () => { compact = false; });
 const $ = (s, el = root) => el.querySelector(s);
@@ -75,57 +76,90 @@ function render() {
   const run = visibleRun(canon);
   const due = dueItems(canon, today);
   const pics = pictureItems(canon).filter(x => x.kind !== 'run');
-  let picTiles = []; try { picTiles = pics.map(picTile); } catch (e) { console.error('picture tiles', e); }
-  const week = daysThisWeek(canon);
-  const last7 = [...Array(7)].map((_, i) => localDay(Date.now() - (6 - i) * 86400000));
+    const last7 = [...Array(7)].map((_, i) => localDay(Date.now() - (6 - i) * 86400000));
   const ciDays = new Set((canon.checkins || []).map(c => localDay(c.tsUTC)));
-  const stepHtml = lead ? `<div class="focus t5-step" data-p="${esc(lead.id)}" role="button" tabindex="0">
-        <span class="lbl">Today's one step</span>
-        <span class="focus-acts"><button class="pill on-accent ghost" data-notnow="${esc(lead.id)}">Not now</button><button class="pill on-accent" data-done="${esc(lead.id)}">Done it</button></span>
-        <b>${esc(lead.nextStep || short(lead.title))}</b>
-        <small class="t5-for" data-shed="3">For ${you() ? 'your' : 'her'} ${esc(short(lead.title).toLowerCase())}</small>
-      </div>` : '';
-  // On a small screen with large text, today's step joins the deck as its
-  // first card, so nothing has to squeeze.
-  const slides = [...(run ? [runCard(canon, run)] : []), ...(compact && stepHtml ? [stepHtml] : []), ...picTiles];
-  root.innerHTML = `<div class="fit today-home calm5">
-    <header class="t5-hello"><p class="lbl" data-shed="2">${esc(next ? `Next: ${next.with}, ${whenText(next.date, next.time)}` : date)}</p><h1>${esc(hello)}${name ? ', ' + esc(name) : ''}.</h1></header>
-    ${slides.length ? `<section class="t5-deck" aria-label="Your picture"><div class="t5-deck-head" data-shed="4"><span class="lbl">Your picture</span>${pics.length ? '<button class="pill" type="button" data-think-open>Think it through</button>' : ''}</div><div class="t5-slides"></div></section>` : ''}
-    ${lead && !compact ? stepHtml : ''}
-    <div class="t5-tiles" data-align=".t5-fig">
-      <button class="t5-tile${checkedToday ? ' done' : ' go'}" data-check type="button" data-shed="7"><span class="lbl">${checkedToday ? 'Checked in' : 'Check in'}</span><span class="t5-fig"><b>${week}</b><small>of 7 days</small></span><span class="t5-days" aria-hidden="true">${last7.map(d => `<i class="${ciDays.has(d) ? 'on' : ''}"></i>`).join('')}</span></button>
-      ${due.length ? `<button class="t5-tile" data-due type="button" data-shed="6"><span class="lbl">Due</span><span class="t5-fig"><b>${due.length}</b><small>${due.length === 1 ? 'thing' : 'things'}</small></span><span class="t5-days" aria-hidden="true">${due.slice(0, 7).map(() => '<i class="on"></i>').join('')}</span></button>` : ''}
-      ${facts.length ? `<button class="t5-tile" data-facts type="button" data-shed="5"><span class="lbl">Still right?</span><span class="t5-fig"><b>${facts.length}</b><small>to check</small></span><span class="t5-days" aria-hidden="true">${facts.slice(0, 7).map(() => '<i class="on"></i>').join('')}</span></button>` : ''}
-    </div>
-    <p class="t5-also">${rest.map(p => `<button class="link" data-shed="1" data-p="${esc(p.id)}">${esc(short(p.title))}<small>${esc(tagOf(p)[1])}</small></button>`).join('')}</p>
+  const week = last7.filter(d => ciDays.has(d)).length;
+  const initial = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'narrow', timeZone: 'UTC' });
+  const firstSentence = t => { const m = String(t || '').match(/^.+?[.!?](\s|$)/); return m ? m[0].trim() : String(t || '').trim(); };
+  const restOf = t => String(t || '').slice(firstSentence(t).length).trim();
+
+  // The week: a ring of the last seven days, and today's check-in.
+  const C = 2 * Math.PI * 40;
+  const weekHtml = `<button class="h6-week c6" data-check type="button" aria-label="${checkedToday ? 'Checked in today' : 'Check in for today'}, ${week} of the last 7 days">
+    <span class="h6-ring" aria-hidden="true"><svg viewBox="0 0 96 96"><circle class="h6-track" cx="48" cy="48" r="40"/><circle class="h6-arc" cx="48" cy="48" r="40" stroke-dasharray="${(C * week / 7).toFixed(1)} ${C.toFixed(1)}"/></svg><span><b>${week}</b><small>of 7</small></span></span>
+    <span class="h6-wk"><span class="h6-wk-h">${checkedToday ? `${GLYPH.tick}Checked in today` : 'Check in for today'}</span>
+      <span class="h6-wk-p" data-shed="2">${checkedToday ? 'Thank you. See you tomorrow.' : 'About 30 seconds.'}</span>
+      <span class="h6-days" aria-hidden="true">${last7.map(d => `<span class="${ciDays.has(d) ? 'on' : ''}${d === day ? ' td' : ''}"><i></i>${initial(d)}</span>`).join('')}</span></span>
+  </button>`;
+
+  // One step: a run of bad days comes first (it is today's), then the first
+  // priority's next step. Long steps show their first sentence big.
+  let stepHtml = '';
+  if (run) {
+    const shared = sharedRun(canon, run);
+    stepHtml = `<section class="h6-step c6" aria-label="Your one step">${icon('alert')}<h3>${esc(firstSentence(run.todo))}</h3>
+      <p>${esc([run.title + '.', restOf(run.todo)].filter(Boolean).join(' '))}</p>
+      <span class="h6-acts"><button class="p6 pri" data-run-ok>Done</button>${you() && !shared ? '<button class="p6 q" data-run-share>Let Krish know</button>' : shared ? '<small class="ok-text">Krish knows ✓</small>' : ''}</span></section>`;
+  } else if (lead) {
+    const stepText = lead.nextStep || short(lead.title);
+    stepHtml = `<section class="h6-step c6" data-p="${esc(lead.id)}" aria-label="Your one step">${icon('step')}<h3>${esc(firstSentence(stepText))}</h3>
+      <p>${esc([restOf(stepText), `For ${you() ? 'your' : 'her'} ${short(lead.title).toLowerCase()}.`].filter(Boolean).join(' '))}</p>
+      <span class="h6-acts"><button class="p6 pri" data-done="${esc(lead.id)}">Done</button><button class="p6 q" data-notnow="${esc(lead.id)}">Not now</button></span></section>`;
+  }
+
+  // Highlights: what her record shows, one card at a time, each with what it
+  // rests on in words and a small chart where there is a series.
+  const card = (ic, k, when, h, body, vis = '', attr = '') => `<button class="h6-hl c6" type="button" ${attr}><span class="h6-k">${icon(ic)}<span>${esc(k)}</span>${when ? `<time>${esc(when)}</time>` : ''}</span><span class="h6-h">${esc(h)}</span>${body ? `<span class="h6-b">${esc(body)}</span>` : ''}${vis}</button>`;
+  const cap = t => String(t || '').charAt(0).toUpperCase() + String(t || '').slice(1);
+  const hls = [
+    ...pics.map(x => {
+      const spark = x.visual?.type === 'spark' ? `<span class="h6-chart">${sparkSvg(x.visual.values, { w: 300, h: 56, min: x.visual.min, max: x.visual.max, band: x.visual.band })}</span>` : '';
+      const fig = x.figure ? `<span class="h6-fig"><b>${esc(x.figure)}</b> <small>${esc(x.unit || '')}</small></span>` : '';
+      const ic = x.kind === 'since' ? 'check' : x.kind === 'together' ? 'link' : x.kind === 'blocked' ? 'ask' : 'trend';
+      return card(ic, cap(x.bears?.label || 'Your record'), x.horizonText, x.title, x.title === x.headline ? '' : x.headline, spark || fig, `data-pic="${esc(x.id)}"`);
+    }),
+    ...(due.length ? [card('due', 'Due', '', due.length === 1 ? `${due[0].title} is due` : `${due.length} things are due`, due.slice(0, 3).map(d => d.title).join(', ') + '.', '', 'data-due')] : []),
+    ...(facts.length ? [card('tidy', 'Still right?', '', `${facts.length} ${facts.length === 1 ? 'detail' : 'details'} to check`, 'A tap each to say yes or change it.', '', 'data-facts')] : []),
+    ...rest.map(p => card('star', short(p.title), tagOf(p)[1], rowLine(p) || tagOf(p)[1], '', '', `data-p="${esc(p.id)}"`)),
+  ];
+  // Large text on a small phone: the step joins the highlights as the first
+  // card, so nothing has to squeeze.
+  const slides = [...(compact && stepHtml ? [stepHtml] : []), ...hls];
+  root.innerHTML = `<div class="fit today-home h6">
+    <header class="h6-hello"><p class="h6-date" data-shed="1">${esc(date)}</p><h1>${esc(hello)}${name ? ', ' + esc(name) : ''}.</h1></header>
+    ${weekHtml}
+    ${stepHtml && !compact ? stepHtml : ''}
+    ${slides.length ? `<div class="h6-lbl h6-r"><span>${compact && stepHtml ? 'Today' : 'Highlights'}</span>${pics.length ? '<button class="h6-link" type="button" data-think-open>See all</button>' : ''}</div><div class="h6-deck h6-r"></div>` : ''}
   </div>`;
   root.onclick = e => {
     const t = e.target;
     const done = t.closest('[data-done]'), nn = t.closest('[data-notnow]');
     if (done) { e.stopPropagation(); const p = pr.find(x => x.id === done.dataset.done); if (p) editNextStep(canon, p, true); return; }
     if (nn) { e.stopPropagation(); const p = pr.find(x => x.id === nn.dataset.notnow); if (p) notNow(p); return; }
-    const step = t.closest('.t5-step[data-p], .t5-also [data-p]');
+    if (t.closest('[data-run-ok], [data-run-share]')) return;
+    if (t.closest('[data-pic]')) return openPicture(ctx, t.closest('[data-pic]').dataset.pic);
+    const step = t.closest('[data-p]');
     if (step) return openPriority(step.dataset.p);
     if (t.closest('[data-check]')) return startCheckin();
     if (t.closest('[data-facts]')) return factFlow(facts);
     if (t.closest('[data-due]')) return openDue();
   };
-  root.querySelector('[data-think-open]')?.addEventListener('click', () => openPicture(ctx));
-  const deck = root.querySelector('.t5-slides');
+  root.querySelector('[data-think-open]')?.addEventListener('click', e => { e.stopPropagation(); openPicture(ctx); });
+  const deck = root.querySelector('.h6-deck');
+  // On the card itself (or the deck that redraws it), never the lasting root.
+  if (run) { const host = compact ? deck : root.querySelector('.h6-step'); if (host) wireRun(host, canon, run); }
   if (deck) {
-    // As many slides as fit, then Back and Next. Taps are delegated: slides
-    // are redrawn on every turn.
-    pager(deck, slides.map(html => ({ html })), { label: 'Your picture' });
-    // The deck takes its tallest card's height; the screen sheds what does
-    // not fit and spreads what is left between the sections.
-    try { fitDeck(deck, slides, () => { ctx.fit($('.fit')); settle(); }); } catch (e) { console.error('deck', e); }
-    deck.addEventListener('click', e => {
-      const t = e.target.closest('[data-pic]');
-      if (t) openPicture(ctx, t.dataset.pic);
-    });
-    if (run) wireRun(deck, canon, run);
+    // The deck takes the room left, shows as many cards as fit, and its dots
+    // sit right under them.
+    deckPg = pager(deck, slides.map(html => ({ html })), { label: 'Highlights', dots: true });
   }
-  requestAnimationFrame(() => { ctx.fit($('.fit')); if (!root.querySelector('.t5-slides')) settle(); });
+  const after = () => { ctx.fit($('.fit')); settle(); };
+  // Drawn while hidden (start-up opens on another tab): settle once it shows.
+  const fitEl = $('.fit');
+  let seen = 0;
+  const ro = new ResizeObserver(() => { if (!fitEl.isConnected) return ro.disconnect(); if (fitEl.clientHeight && fitEl.clientHeight !== seen) { seen = fitEl.clientHeight; requestAnimationFrame(after); } });
+  ro.observe(fitEl);
+  document.fonts?.ready.then(() => root.isConnected && requestAnimationFrame(after));
 }
 
 // Once the deck is measured and the fonts are in: if Today still cannot fit
@@ -133,7 +167,20 @@ function render() {
 function settle() {
   const f = root?.querySelector('.fit');
   if (compact || !f || (document.fonts && document.fonts.status !== 'loaded')) return;
-  if (f.scrollHeight > f.clientHeight + 1) { compact = true; render(); }
+  const squeezed = () => f.querySelector('.h6-deck .pg-over, .h6-deck .pg-item[style*="zoom"]') || f.scrollHeight > f.clientHeight + 1;
+  // First the highlights show their headline only (the whole is a tap
+  // away), then the quiet lines go, then the step joins the deck.
+  const deck = f.querySelector('.h6-deck');
+  const moves = [
+    () => { if (!deck || deck.classList.contains('h6-tight')) return false; deck.classList.add('h6-tight'); deckPg?.refresh?.(); return true; },
+    ...[...f.querySelectorAll('.h6-date, .h6-wk-p')].map(el => () => { el.hidden = true; return true; }),
+  ];
+  const step = i => setTimeout(() => {
+    if (!f.isConnected || !squeezed()) return;
+    if (i < moves.length) { moves[i](); return step(i + 1); }
+    if (f.querySelector('.h6-step')) { compact = true; render(); }
+  }, 90);
+  step(0);
 }
 
 // "Due: liver test", or "Due: 3 things" when it shares the row.
