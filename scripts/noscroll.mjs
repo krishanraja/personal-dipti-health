@@ -230,6 +230,10 @@ async function login(vp, code) {
   await p.fill('#code', code); await p.click('#loginForm .btn');
   await p.waitForSelector('#app:not([hidden]), #loginWho:not([hidden])', { timeout: 10000 });
   await p.waitForFunction(() => document.querySelector('#sync')?.classList.contains('ok') || document.querySelector('#sync')?.classList.contains('warn'), null, { timeout: 8000 }).catch(() => {});
+  // The opening screen clears, then What's new (once per device) is checked
+  // and closed.
+  await p.waitForSelector('#splash[hidden]', { state: 'attached', timeout: 20000 }).catch(() => failures.push(`${vp.join('x')} the opening screen never cleared`));
+  if (await p.waitForSelector('.sheet .wn-list', { timeout: 1500 }).catch(() => null)) { await pages(p, vp, "what's new", '.sheet'); await closeLayer(p); }
   await wait(p, 500);
   return p;
 }
@@ -275,37 +279,37 @@ async function phoneRun(p, vp) {
   const nav = name => visibleClick(p, `.nav-btn[data-go="${name}"]`);
   await nav('today'); await check(p, vp, 'today');
   // The run card (the invented record has one) is on Today and fits.
-  if (!(await p.locator('.view:not([hidden]) .run-card').count())) failures.push(`${vp.join('x')} no run card on Today`);
+  if (!(await findIn(p, '.view:not([hidden]) [data-run-ok]', '.view:not([hidden]) .today-home'))) failures.push(`${vp.join('x')} no run of bad days on Today`);
   // Every card of the picture deck, then the picture sheet and the write-up.
-  await pages(p, vp, 'today: your picture', '.view:not([hidden]) .t5-slides');
+  await pages(p, vp, 'today: highlights', '.view:not([hidden]) .h6-deck');
   await nav('today');
-  await pictureWalk(p, vp, '.view:not([hidden]) .t5-slides [data-pic], .view:not([hidden]) [data-think-open]');
+  await pictureWalk(p, vp, '.view:not([hidden]) [data-think-open], .view:not([hidden]) .h6-deck [data-pic]');
   if (await visibleClick(p, '.view:not([hidden]) [data-due]')) { await wait(p, 300); await pages(p, vp, 'what is due', '.sheet'); await closeLayer(p); }
-  if (await visibleClick(p, '.view:not([hidden]) .focus b')) { await wait(p, 300); await check(p, vp, 'priority sheet'); await closeLayer(p); }
+  if (await visibleClick(p, '.view:not([hidden]) .h6-step[data-p] h3')) { await wait(p, 300); await check(p, vp, 'priority sheet'); await closeLayer(p); }
   if (await visibleClick(p, '.view:not([hidden]) [data-notnow]')) { await wait(p, 300); await check(p, vp, 'not now sheet'); await closeLayer(p); }
   if (await visibleClick(p, '.view:not([hidden]) [data-check]')) { await flowWalk(p, vp, 'check-in'); }
   if (await visibleClick(p, '.view:not([hidden]) [data-log]')) { await flowWalk(p, vp, 'log symptom'); }
   if (await visibleClick(p, '.view:not([hidden]) [data-facts]')) { await flowWalk(p, vp, 'still right?'); }
-  await nav('record'); await pages(p, vp, 'record', '.view:not([hidden]) .rec-pages');
+  await nav('record'); await pages(p, vp, 'record', '.view:not([hidden]) .rt6-home');
   for (const s of ['priorities', 'medicines', 'results', 'questions', 'gaps', 'appointments', 'doctors', 'history']) {
     await nav('record');
     if (await visibleClick(p, '.back[data-home]')) await wait(p, 150);
-    if (!(await findIn(p, `.rec-tiles [data-go="${s}"]`, '.view:not([hidden]) .rec-pages')) || !(await visibleClick(p, `.rec-tiles [data-go="${s}"]`))) { failures.push(`${vp.join('x')} could not reach record ${s}`); continue; }
+    if (!(await findIn(p, `.rt6-home [data-go="${s}"]`, '.view:not([hidden]) .rt6-home')) || !(await visibleClick(p, `.rt6-home [data-go="${s}"]`))) { failures.push(`${vp.join('x')} could not reach record ${s}`); continue; }
     await pages(p, vp, `record ${s}`);
   }
   await nav('record');
   if (await visibleClick(p, '.back[data-home]')) await wait(p, 150);
-  if (await visibleClick(p, '.view:not([hidden]) [data-progress]')) { await wait(p, 300); await pages(p, vp, 'my progress', '.sheet'); await closeLayer(p); }
+  if (await findIn(p, '.view:not([hidden]) [data-progress]', '.view:not([hidden]) .rt6-home') && await visibleClick(p, '.view:not([hidden]) [data-progress]')) { await wait(p, 300); await pages(p, vp, 'my progress', '.sheet'); await closeLayer(p); }
   else failures.push(`${vp.join('x')} could not open My progress`);
   await nav('record');
   if (await visibleClick(p, '.back[data-home]')) await wait(p, 150);
-  if (await findIn(p, '.rec-tiles [data-go="appointments"]', '.view:not([hidden]) .rec-pages') && await visibleClick(p, '.rec-tiles [data-go="appointments"]') && await visibleClick(p, '[data-add-appt]')) { await check(p, vp, 'add an appointment'); await closeLayer(p); }
+  if (await findIn(p, '.rt6-home [data-go="appointments"]', '.view:not([hidden]) .rt6-home') && await visibleClick(p, '.rt6-home [data-go="appointments"]') && await visibleClick(p, '[data-add-appt]')) { await check(p, vp, 'add an appointment'); await closeLayer(p); }
   await nav('conditions');
   if (await visibleClick(p, '.view:not([hidden]) .back[data-home]')) await wait(p, 150);
   await pages(p, vp, 'conditions list');
   await conditionsWalk(p, vp, false);
   await nav('today');
-  await consoleWalk(p, vp, () => visibleClick(p, '#addBtn'));
+  await consoleWalk(p, vp, () => visibleClick(p, '#addTop'));
   await nav('ask'); await check(p, vp, 'ask');
   await feedbackWalk(p, vp, nav);
   await nav('today');

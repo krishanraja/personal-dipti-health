@@ -1,3 +1,4 @@
+import { maybeWhatsNew } from '/js/whatsnew.js';
 import { mountToday, refreshToday, factFlow, startCheckin } from '/js/today.js';
 import { mountRecord, refreshRecord, recordHome, recordSpoke, openSheet } from '/js/record.js';
 import { resultsText } from '/js/speech.js';
@@ -79,6 +80,8 @@ const splash = (() => {
     el.classList.add('out');
     setTimeout(() => { el.hidden = true; }, 380);
     requestAnimationFrame(fitAll);
+    // What's new, once, when the app is open (not the sign-in screen).
+    setTimeout(() => { if (!$('#app').hidden) maybeWhatsNew(ctx(), { force: new URLSearchParams(location.search).get('whatsnew') === '1' }); }, 500);
   };
   skip.onclick = () => { hide(); setSync('', 'Updating'); };
   return { hide };

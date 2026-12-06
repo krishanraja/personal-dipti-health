@@ -69,13 +69,15 @@ class Sheet {
 }
 
 export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null } = {}) {
-  const tabs = {}, props = { APP_SECRET: secret }, logs = [], locks = { released: 0 }, mail = [], triggers = [];
+  const tabs = {}, props = { APP_SECRET: secret }, logs = [], locks = { released: 0 }, mail = [], triggers = [], cache = new Map();
   const ctx = {
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => tabs[n] || null, insertSheet: n => (tabs[n] = new Sheet(n, null)), getUrl: () => 'https://docs.google.com/spreadsheets/d/mock-sheet/edit', getSpreadsheetTimeZone: () => SHEET_TZ }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
     Logger: { log: m => logs.push(String(m)) },
     // Writes are serial in the emulator; the lock only has to exist.
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() { locks.released++; } }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() { locks.released++; } }) },
+    // The script cache, in memory (expiry is not modelled).
+    CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, getAll: ks => Object.fromEntries(ks.filter(k => cache.has(k)).map(k => [k, cache.get(k)])), put: (k, v) => { cache.set(k, v); }, putAll: o => { for (const [k, v] of Object.entries(o)) cache.set(k, v); }, remove: k => { cache.delete(k); } }) },
     MailApp: { sendEmail: o => { mail.push(o); } },
     ScriptApp: {
       getProjectTriggers: () => triggers.slice(),

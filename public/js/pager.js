@@ -17,8 +17,10 @@ const ARROW_R = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7
 // "3 to 5 of 12" for a page holding items 3, 4 and 5; "4 of 12" for one.
 export const rangeText = (page = [], total = 0) => (!page.length ? '' : page.length === 1 ? `${page[0] + 1} of ${total}` : `${page[0] + 1} to ${page[page.length - 1] + 1} of ${total}`);
 
-export function pager(box, items, { onRender, label = 'Page', start = 0, pin = false } = {}) {
+export function pager(box, items, { onRender, label = 'Page', start = 0, pin = false, dots = false } = {}) {
   box.classList.add('pg');
+  // dots: page dots between the arrows instead of "3 to 5 of 12" (up to 8 pages).
+  if (dots) box.classList.add('pg-dotted');
   box.innerHTML = `<div class="pg-body"></div><div class="pg-foot" hidden>
     <button class="pg-btn" type="button" data-prev aria-label="Back">${ARROW_L}<span>Back</span></button>
     <span class="pg-n" aria-live="polite"></span>
@@ -84,7 +86,8 @@ export function pager(box, items, { onRender, label = 'Page', start = 0, pin = f
     foot.hidden = !many;
     // Which items are showing, of how many: "3 to 5 of 12", or "4 of 12".
     n.className = 'pg-n';
-    n.textContent = !many ? '' : rangeText(pages[page], items.length);
+    if (dots && many && pages.length <= 8) n.innerHTML = pages.map((_, i) => `<i class="${i === page ? 'on' : ''}"></i>`).join('');
+    else n.textContent = !many ? '' : rangeText(pages[page], items.length);
     foot.querySelector('[data-prev]').disabled = page === 0;
     foot.querySelector('[data-next]').disabled = page >= pages.length - 1;
     box.setAttribute('aria-label', many ? `${label}, ${rangeText(pages[page], items.length)}` : label);

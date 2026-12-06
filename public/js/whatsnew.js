@@ -1,0 +1,44 @@
+// What's new: once, on Dipti's phone, the next time she opens the app after
+// a change she would notice. A drawer from the bottom, closed with "Got it",
+// a swipe down or a tap outside. Seen once per device; after two weeks an
+// unseen note is dropped rather than shown late.
+import { icon } from './glyphs.js';
+
+const KEY = 'dipti.seenNew';
+const KEEP_DAYS = 14;
+
+// Newest first. Plain words, about what she will see.
+export const NEWS = [{
+  id: '2026-12-06',
+  title: 'Holistic is calmer',
+  items: [
+    ['sparkle', 'It opens calmly', 'Holistic now waits until everything is up to date before showing you anything, so nothing jumps around.'],
+    ['check', 'Today is simpler', 'Your week of check-ins in one ring, your one step for today, then the highlights one at a time.'],
+    ['drop', 'Your record at a glance', 'Each part shows what is inside: your medicines, your latest result, your next appointment.'],
+    ['tidy', 'Larger text fits', 'With your phone’s text set large, everything still fits. Nothing spills or gets cut off.'],
+    ['star', 'Add from the top', 'The + button now sits at the top of the screen, so it never covers anything.'],
+  ],
+}];
+
+const seen = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
+const mark = id => { try { localStorage.setItem(KEY, id); } catch { /* private mode */ } };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// The note to show, if any: the newest, unseen, and not too old.
+export function dueNews({ seenId = '', now = Date.now(), news = NEWS } = {}) {
+  const n = news[0];
+  if (!n || seenId >= n.id) return null;
+  if (now - Date.parse(`${n.id}T00:00:00Z`) > KEEP_DAYS * 86400000) return null;
+  return n;
+}
+
+// force: show it anyway (?whatsnew=1), for Krish to preview.
+export function maybeWhatsNew(ctx, { force = false } = {}) {
+  if (!force && !ctx.me().dipti) return;
+  const n = force ? NEWS[0] : dueNews({ seenId: seen() });
+  if (!n || document.querySelector('.sheet-wrap, .flow')) return;
+  mark(n.id); // shown once, however it is closed
+  ctx.openSheet(`<p class="kicker">What's new</p><h3 class="sheet-title">${esc(n.title)}</h3>
+    <div class="wn-list" data-pages="What's new">${n.items.map(([ic, h, b]) => `<div class="wn-item">${icon(ic)}<span><b>${esc(h)}</b><small>${esc(b)}</small></span></div>`).join('')}</div>
+    <div class="pic-acts"><button class="btn primary" type="button" data-close>Got it</button></div>`);
+}

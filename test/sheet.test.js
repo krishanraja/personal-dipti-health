@@ -282,3 +282,33 @@ test('daily reminder: carries at most two due lines, and still nothing about how
   assert.doesNotMatch(api.mail[0].body, /tooth|tummy|pain|medicine|mood|tired/i);
   assert.equal((api.mail[0].body.match(/^- /gm) || []).length, r.due);
 });
+
+test('reads are cached, and every write, typed edit and setup() drops the cached copy', () => {
+  const api = createSheetApi({ secret: 's' });
+  const read = (extra = {}) => api.get({ secret: 's', action: 'read', ...extra });
+  assert.equal(read().cached, undefined, 'the first read goes to the Sheet');
+  assert.equal(read().cached, true, 'the second comes from the cache');
+  // A write through the app: the next read sees it.
+  api.post({ secret: 's', action: 'note', by: 'Dipti', payload: { text: 'invented note', tag: 'fact' } });
+  const after = read();
+  assert.equal(after.cached, undefined);
+  assert.ok(after.notes.some(n => n.text === 'invented note'));
+  // An edit typed into the Sheet (the onEdit trigger).
+  api.tabs.Notes.appendRow(['2026-12-06T10:00:00Z', 'Krish', 'typed by hand', '']);
+  assert.equal(read().cached, true, 'until the trigger runs, the cached copy stands');
+  api.run('onEdit');
+  assert.ok(read().notes.some(n => n.text === 'typed by hand'));
+  api.setup();
+  assert.equal(read().cached, undefined, 'setup() drops it too');
+  assert.equal(read({ fresh: '1' }).cached, undefined, 'fresh=1 always reads the Sheet');
+});
+
+test('a record bigger than one cache entry is cached in chunks and read back whole', () => {
+  const api = createSheetApi({ secret: 's' });
+  for (let i = 0; i < 400; i++) api.post({ secret: 's', action: 'note', by: 'Dipti', payload: { text: `Invented note ${i} µ `.repeat(20), tag: 'fact' } });
+  const first = api.get({ secret: 's', action: 'read' });
+  const second = api.get({ secret: 's', action: 'read' });
+  assert.equal(second.cached, true);
+  assert.ok(JSON.stringify(first).length > 100000, 'big enough to need chunks');
+  assert.deepEqual(second.notes, first.notes);
+});

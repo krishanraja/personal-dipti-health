@@ -3,7 +3,7 @@
 import { requireAuth } from '../lib/auth.js';
 import { pingSheet } from '../lib/sheet.js';
 
-export const SHEET_VERSION = '2026-12-03';
+export const SHEET_VERSION = '2026-12-06';
 export const NEEDED = ['feedback', 'journal', 'chat', 'check', 'appointment', 'share'];
 
 export default async function handler(req, res) {
