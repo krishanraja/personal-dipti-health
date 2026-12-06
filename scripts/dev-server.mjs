@@ -37,7 +37,8 @@ if (process.env.MOCK_SHEET) {
       const u = new URL(req.url, 'http://x');
       res.setHeader('content-type', 'application/json');
       if (u.pathname === '/__tabs') return res.end(JSON.stringify(Object.fromEntries(Object.entries(sheet.tabs).map(([k, t]) => [k, t.rows]))));
-      if (req.method === 'GET') return res.end(JSON.stringify(sheet.get(Object.fromEntries(u.searchParams))));
+      // MOCK_SHEET_DELAY=8000: answer reads as slowly as a cold Apps Script.
+      if (req.method === 'GET') return setTimeout(() => res.end(JSON.stringify(sheet.get(Object.fromEntries(u.searchParams)))), +process.env.MOCK_SHEET_DELAY || 0);
       return res.end(JSON.stringify(sheet.post(JSON.parse(body || '{}'))));
     });
   }).listen(MOCK_PORT);
