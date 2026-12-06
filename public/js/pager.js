@@ -17,7 +17,7 @@ const ARROW_R = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7
 // "3 to 5 of 12" for a page holding items 3, 4 and 5; "4 of 12" for one.
 export const rangeText = (page = [], total = 0) => (!page.length ? '' : page.length === 1 ? `${page[0] + 1} of ${total}` : `${page[0] + 1} to ${page[page.length - 1] + 1} of ${total}`);
 
-export function pager(box, items, { onRender, label = 'Page', start = 0, pin = false, dots = false } = {}) {
+export function pager(box, items, { onRender, label = 'Page', start = 0, pin = false, dots = false, one = false } = {}) {
   box.classList.add('pg');
   // dots: page dots between the arrows instead of "3 to 5 of 12" (up to 8 pages).
   if (dots) box.classList.add('pg-dotted');
@@ -35,9 +35,31 @@ export function pager(box, items, { onRender, label = 'Page', start = 0, pin = f
   };
   const over = () => body.scrollHeight > body.clientHeight + 1;
 
+  // With more than one page, the body holds the tallest page's height, so
+  // turning a page never moves the Back and Next row (or anything below it).
+  function steady() {
+    body.style.minHeight = '';
+    if (pages.length < 2) return;
+    const was = body.style.cssText;
+    body.style.flex = 'none'; body.style.height = 'auto';
+    let tall = 0;
+    for (const pg of pages) {
+      body.replaceChildren(...pg.map(node));
+      tall = Math.max(tall, body.getBoundingClientRect().height);
+    }
+    body.style.cssText = was;
+    body.style.minHeight = `${Math.ceil(tall)}px`;
+    // Never more than the box has room for: take off whatever now overflows.
+    const spill = box.scrollHeight - box.clientHeight;
+    if (spill > 0) body.style.minHeight = `${Math.max(0, Math.floor(tall - spill))}px`;
+  }
+
   function pack() {
+    body.style.minHeight = '';
     if (pin) box.classList.remove('pg-full');
     if (!body.clientHeight || !items.length) return draw();
+    // one: a carousel, one item to a page, so nothing shifts between pages.
+    if (one && items.length > 1) { foot.hidden = false; pages = items.map((_, i) => [i]); steady(); return draw(); }
     foot.hidden = true;
     body.replaceChildren(...items.map((_, i) => node(i)));
     if (!over()) { pages = [[...items.keys()]]; return draw(); }
@@ -66,6 +88,7 @@ export function pager(box, items, { onRender, label = 'Page', start = 0, pin = f
       }
     });
     if (cur.length) pages.push(cur);
+    steady();
     draw();
   }
 

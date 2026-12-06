@@ -262,12 +262,18 @@ const visibleClick = async (p, s) => {
 };
 
 // Every page of the pager inside `scope`, checked one by one.
+// The Back and Next row must not move as the pages turn (Krish, 7 Dec).
 async function pages(p, vp, label, scope = '.view:not([hidden])') {
+  const footSel = scope.split(',').map(x => `${x.trim()} .pg-foot:not([hidden])`).join(', ');
+  const tops = new Set();
   for (let i = 0; i < 12; i++) {
     await check(p, vp, `${label} page ${i + 1}`);
+    const f = p.locator(footSel).filter({ visible: true }).first();
+    if (await f.count()) { const bb = await f.boundingBox(); if (bb) tops.add(Math.round(bb.y)); }
     const sel = scope.split(',').map(x => `${x.trim()} .pg-foot:not([hidden]) [data-next]:not([disabled])`).join(', ');
     if (!(await visibleClick(p, sel))) break;
   }
+  if (tops.size > 1) failures.push(`${vp.join('x')} ${label}: Back and Next move as the pages turn (${[...tops].join(', ')})`);
 }
 const closeLayer = async p => {
   await p.keyboard.press('Escape'); await wait(p, 120);
@@ -525,7 +531,7 @@ await browser.close();
 console.log(`${checks} screens checked at ${VIEWPORTS.length} sizes`);
 if (failures.length) {
   console.log(`${failures.length} failed:\n  ` + failures.join('\n  '));
-  if (SHOTS) fs.writeFileSync(`${SHOTS}/failures.txt`, failures.join('\n'));
+  if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(`${SHOTS}/failures.txt`, failures.join("\n")); }
   process.exit(1);
 }
 console.log('No scrolling, nothing cut off, nothing outside the window.');
