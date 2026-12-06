@@ -1,5 +1,14 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-07: opening, redesign, What's New, Code.gs cache (PRs #11, #12)
+
+- [x] Calm opening until the record is fresh; the read starts with the session check (`app.js`, `index.html`).
+- [x] Today and My record on phones redesigned from an approved mock (`today.js`, `record.js`, `glyphs.js`, end of `calm.css`); + in the top bar.
+- [x] What's New drawer, once on Dipti's phone (`whatsnew.js`). Next note: add an entry at the top of `NEWS` with a new date id.
+- [x] Code.gs 2026-12-06: cached whole-record read, dropped by writes, typed edits and `setup()`. Pasted and deployed by Krish (7 Dec).
+- [x] `noscroll --core` 1010 screens clean; `npm test` 163/163.
+- [ ] Opening time after the cache not measured; ask Krish how it feels.
+
 ## 2026-12-06: loading outage and large text (PRs #8, #9)
 
 - [x] Outage fixed: data-built expressions in `public/js/picture-model.js` are escaped (`rx()`), each picture part fails alone, and the picture can never stop the app loading. Live since PR #8.
