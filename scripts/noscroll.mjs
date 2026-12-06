@@ -353,7 +353,7 @@ async function conditionsWalk(p, vp, wide) {
   // My care: every area, then every condition inside it.
   const areaIds = await p.evaluate(() => [...document.querySelectorAll('#conds [data-area]')].map(b => b.dataset.area));
   for (let i = 0; i < 6; i++) {
-    if (!(await visibleClick(p, '#conds .cv-list .pg-foot:not([hidden]) [data-next]:not([disabled])'))) break;
+    if (!(await visibleClick(p, '#conds :is(.cv-list, .care6-pages) .pg-foot:not([hidden]) [data-next]:not([disabled])'))) break;
     await wait(p, 120);
     (await p.evaluate(() => [...document.querySelectorAll('#conds [data-area]')].map(b => b.dataset.area))).forEach(x => areaIds.includes(x) || areaIds.push(x));
   }
@@ -361,12 +361,20 @@ async function conditionsWalk(p, vp, wide) {
   for (const a of areaIds) {
     await p.evaluate(() => window.__careHome?.());
     for (let i = 0; i < 6 && !(await p.locator(`#conds [data-area="${a}"]`).isVisible()); i++) {
-      if (!(await visibleClick(p, '#conds .cv-list .pg-foot:not([hidden]) [data-next]:not([disabled])'))) break;
+      if (!(await visibleClick(p, '#conds :is(.cv-list, .care6-pages) .pg-foot:not([hidden]) [data-next]:not([disabled])'))) break;
     }
     if (!(await visibleClick(p, `#conds [data-area="${a}"]`))) continue;
     await wait(p, 150);
     await pages(p, vp, `care area ${a}`, wide ? '#conds .area-col' : '#conds');
     (await p.evaluate(() => [...document.querySelectorAll('#conds [data-c]')].map(b => b.dataset.c))).forEach(x => all.add(x));
+    // Phones: each card of the area opens its drawer; the conditions are in one.
+    if (!wide) for (const t of ['conds', 'meds', 'results', 'qs', 'story']) {
+      if (!(await visibleClick(p, `#conds [data-t="${t}"]`))) continue;
+      await wait(p, 300);
+      await pages(p, vp, `care area ${a}: ${t}`, '.sheet');
+      (await p.evaluate(() => [...document.querySelectorAll('.sheet [data-c]')].map(b => b.dataset.c))).forEach(x => all.add(x));
+      await closeLayer(p);
+    }
     for (let i = 0; i < 6; i++) {
       if (!(await visibleClick(p, '#conds .area-list .pg-foot:not([hidden]) [data-next]:not([disabled])'))) break;
       (await p.evaluate(() => [...document.querySelectorAll('#conds [data-c]')].map(b => b.dataset.c))).forEach(x => all.add(x));
@@ -378,7 +386,11 @@ async function conditionsWalk(p, vp, wide) {
     await wait(p, 200);
     if (!wide) {
       await pages(p, vp, `condition ${id} on its own`, '#conds');
-      if (await visibleClick(p, '#conds [data-tab="map"]')) {
+      for (const t of ['facts', 'notes', 'meds', 'results', 'qs']) {
+        if (!(await visibleClick(p, `#conds .cond6 [data-t="${t}"]`))) continue;
+        await wait(p, 300); await pages(p, vp, `condition ${id}: ${t}`, '.sheet'); await closeLayer(p);
+      }
+      if (await visibleClick(p, '#conds [data-tab="map"], #conds [data-map]')) {
         await check(p, vp, `condition ${id} map`);
         if (await visibleClick(p, '#conds .mn')) {
           await check(p, vp, `condition ${id} link sheet`);

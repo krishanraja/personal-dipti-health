@@ -89,83 +89,116 @@ function briefFor(name) {
   ctx.shareBrief(doc ? doc.name : '');
 }
 
+// One compact row per thing: what it is, one line, a status dot, and a tap
+// that opens the whole of it in a drawer. Everything on one screen; only a
+// very long list pages, and then by whole rows.
+// row: { title, sub, tone, status, right, detail, wire(sheet, close), group }
+function rowList(title, tab, rows, { lede = '', top = '', wire } = {}) {
+  root.innerHTML = `<div class="spoke rl6-spoke">
+    <div class="spoke-head"><button class="back" data-home>${BACK}${you() ? 'My' : "Dipti's"} record</button>
+    ${sheetUrl() && tab ? `<a class="sheet-tab" href="${esc(sheetUrl())}" target="_blank" rel="noopener" aria-label="Open the ${esc(tab)} tab in your Sheet">In your Sheet ${CHEV}</a>` : ''}</div>
+    <h1 class="rl6-title">${esc(title)}</h1>${lede ? `<p class="rl6-lede">${esc(lede)}</p>` : ''}${top}
+    <div class="rl6-pages"></div></div>`;
+  root.querySelector('[data-home]').onclick = recordHome;
+  wire?.(root);
+  const row = (r, i) => `<button class="rl6-row" type="button" data-row="${i}"><span class="rl6-t"><b>${esc(r.title)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.status ? `<span class="st6 t-${r.tone || 'quiet'}"><i></i>${esc(r.status)}</span>` : ''}</span>${r.right || ''}${CHEV}</button>`;
+  const items = [];
+  let g = null;
+  rows.forEach((r, i) => {
+    if (r.group && r.group !== g) { g = r.group; items.push({ html: `<p class="rl6-sec">${esc(g)}</p>`, keep: true }); }
+    items.push({ html: `<div class="rl6-card">${row(r, i)}</div>` });
+  });
+  pager(root.querySelector('.rl6-pages'), items.length ? items : [{ html: '<p class="soft">Nothing here yet.</p>' }], {
+    label: title, dots: true,
+    onRender: body => body.querySelectorAll('[data-row]').forEach(b => b.onclick = () => {
+      const r = rows[+b.dataset.row];
+      openSheet(`<p class="kicker">${esc(title)}</p><h3 class="sheet-title">${esc(r.title)}</h3><div class="rl6-detail" data-pages="${esc(r.title)}">${r.detail || ''}</div>`, (sheet, close) => {
+        // Listened for on the drawer: its content redraws as it pages.
+        const on = (sel, fn) => sheet.addEventListener('click', e => { const x = e.target.closest(sel); if (x) fn(x); });
+        on('[data-brief]', x => { close(); briefFor(x.dataset.brief); });
+        r.wire?.(on, close);
+      });
+    }),
+  });
+}
+const firstOf = t => { const x = String(t || '').trim(); const m = x.match(/^.*?[.?!](?=\s|$)/); return m ? m[0] : x; };
+const mini = (vals, tone) => { const v = vals.filter(Number.isFinite); return v.length > 1 ? `<span class="rl6-spark t-${tone}">${sparkSvg(v, { w: 60, h: 26 })}</span>` : ''; };
+
 const SPOKES = {
   priorities: canon => {
     const pr = priorities(canon);
-    // Each priority: its card (what, where it stands, next step), then the
-    // plan a step at a time, so a long plan pages rather than overflows.
-    spoke(you() ? 'My priorities' : "Dipti's priorities", 'Priorities', pr.flatMap((p, i) => [
-      { html: `<section class="lcard">
-      <div class="lc-top"><span class="prio-n">${i + 1}</span><b>${esc(p.title)}</b><i class="chip ${p.statusInfo.tone}">${esc(p.statusInfo.label)}</i></div>
-      ${p.nextStep ? `<p><b>Next step:</b> ${esc(p.nextStep)}</p>` : ''}
-      ${p.askWhom ? `<p class="meta">Who to ask: ${esc(p.askWhom)}</p>` : ''}
-    </section>`, keep: !!(p.why || p.steps.length) },
-      ...(p.why ? [{ html: `<p class="soft why">${esc(p.why)}</p>`, keep: !!p.steps.length }] : []),
-      ...p.steps.map((s, j) => `<p class="qline step"><span class="prio-n">${j + 1}</span>${esc(s)}</p>`),
-    ]));
+    rowList(you() ? 'My priorities' : "Dipti's priorities", 'Priorities', pr.map((p, i) => ({
+      title: p.title, sub: p.nextStep ? `Next: ${firstOf(p.nextStep)}` : '', tone: p.statusInfo.tone, status: p.statusInfo.label,
+      detail: `${p.nextStep ? `<p><b>Next step:</b> ${esc(p.nextStep)}</p>` : ''}${p.askWhom ? `<p class="meta">Who to ask: ${esc(p.askWhom)}</p>` : ''}${p.why ? `<p class="soft why">${esc(p.why)}</p>` : ''}${p.steps.map((x, j) => `<p class="qline step"><span class="prio-n">${j + 1}</span>${esc(x)}</p>`).join('')}`,
+    })), { lede: `${pr.length} ${pr.length === 1 ? 'thing' : 'things'}, most important first.` });
   },
   medicines: canon => {
     const m = medicines(canon);
-    spoke('Medicines', 'Medications', [
-      ...(m.differ ? [`<p class="answer-box">${m.differ} medicine${m.differ === 1 ? '' : 's'} on ${you() ? 'your' : 'her'} list differ${m.differ === 1 ? 's' : ''} from the last written prescription. Ask the prescriber to confirm. No dose changes until they do.</p>`] : []),
-      ...m.current.map(x => `<section class="lcard med ${x.differs ? 'differs' : ''}"><div class="lc-top"><b>${esc(x.name)}</b>${x.generic ? `<small>${esc(x.generic)}</small>` : ''}</div>
-        <p>${esc(`${x.dose} ${x.timing}`.trim())}${x.purpose ? ` · <span class="soft">${esc(x.purpose)}</span>` : ''}</p>
-        ${x.differs ? `<p class="meta ask">Last prescription: ${esc(x.rx || 'not on it')}</p>` : ''}</section>`),
-      ...(m.stopped.length ? [{ html: '<p class="kicker">Stopped</p>', keep: true }, ...m.stopped.map(x => `<p class="stopped">${esc(x.name)} <small>${esc(`${x.dose} ${x.timing}`.trim())}</small></p>`)] : []),
-    ]);
+    rowList('Medicines', 'Medications', [
+      ...m.current.map(x => ({
+        title: x.name, sub: `${x.dose} ${x.timing}`.trim(), tone: x.differs ? 'warm' : 'ok', status: x.differs ? 'To confirm' : 'On the list',
+        detail: `${x.generic ? `<p class="soft">${esc(x.generic)}</p>` : ''}<p>${esc(`${x.dose} ${x.timing}`.trim())}</p>${x.purpose ? `<p class="soft">${esc(x.purpose)}</p>` : ''}${x.differs ? `<p class="answer-box">Last written prescription: ${esc(x.rx || 'not on it')}. Ask the prescriber to confirm. No dose changes until they do.</p>` : ''}`,
+      })),
+      ...(m.stopped.length ? [{ title: 'Stopped medicines', sub: `${m.stopped.length} no longer taken`, detail: m.stopped.map(x => `<p class="stopped">${esc(x.name)} <small>${esc(`${x.dose} ${x.timing}`.trim())}</small></p>`).join('') }] : []),
+    ], { lede: m.differ ? `${m.current.length} on the list. ${m.differ} to confirm with the prescriber.` : `${m.current.length} on the list.` });
   },
   results: canon => {
     const cards = resultCards(canon.testResults || []);
-    const other = (canon.testResults || []).length;
-    spoke('Results', 'TestResults', [...cards.map(c => `<section class="lcard">
-      <div class="lc-top"><b>${esc(c.def.label)}</b><i class="chip ${cardLabel(c).tone}">${esc(cardLabel(c).text)}</i></div>
-      <p class="series">${c.points.length > 4 ? '<span class="more-pts">…</span>' : ''}${c.points.slice(-4).map(p => `<span><b>${p.below ? '<' : ''}${p.value}</b><small>${esc(fmtDate(p.date))}</small></span>`).join('<i>→</i>')} <small>${esc(c.def.unit)}</small></p>
-      <p class="soft">${esc(c.def.plain)}</p></section>`), ...(other ? [`<p class="meta">${other} result rows in total. Every one is in the Sheet.</p>`] : [])]);
+    rowList('Results', 'TestResults', cards.map(c => {
+      const l = cardLabel(c);
+      return {
+        title: c.def.label, tone: l.tone || 'quiet', status: l.text,
+        right: `${mini(c.points.map(x => x.value), l.tone || 'quiet')}<span class="rl6-val"><b>${c.last.below ? '<' : ''}${esc(c.last.value)}</b><small>${esc(c.def.unit)}</small></span>`,
+        detail: `<p class="series">${c.points.slice(-6).map(x => `<span><b>${x.below ? '<' : ''}${x.value}</b><small>${esc(fmtDate(x.date))}</small></span>`).join('<i>→</i>')} <small>${esc(c.def.unit)}</small></p><p class="soft">${esc(c.def.plain)}</p>`,
+      };
+    }), { lede: `${cards.length} ${cards.length === 1 ? 'test' : 'tests'}. The latest of each, and which way it is going.` });
   },
   questions: canon => {
     const g = questionsByDoctor(canon);
-    spoke('Questions for doctors', 'Questions', g.flatMap(x => [
-      { html: `<div class="qhead"><b>${esc(x.who)}</b><button class="pill" data-brief="${esc(x.who)}">Write a note</button></div>`, keep: true },
-      ...x.questions.map(q => `<div class="qrow"><span>${esc(q.question)}${q.status === 'asked' ? ' <i class="chip warm">asked</i>' : ''}</span><button class="tick" data-q="${esc(q.id)}">Answered</button></div>`),
-    ]), body => body.querySelectorAll('[data-q]').forEach(b => b.onclick = () => answerSheet(canon, b.dataset.q)));
+    rowList('Questions for doctors', 'Questions', g.flatMap(x => x.questions.map(q => ({
+      group: x.who, title: firstOf(q.question), sub: q.question === firstOf(q.question) ? '' : 'Tap to read it all', tone: q.status === 'asked' ? 'warm' : 'quiet', status: q.status === 'asked' ? 'Asked, waiting' : '',
+      detail: `<p>${esc(q.question)}</p><div class="row"><button class="btn" data-brief="${esc(x.who)}">Write a note</button><button class="btn primary grow" data-answer>It was answered</button></div>`,
+      wire: (on, close) => on('[data-answer]', () => { close(); answerSheet(canon, q.id); }),
+    }))), { lede: `${g.reduce((n, x) => n + x.questions.length, 0)} ready, by doctor.` });
   },
   gaps: canon => {
     const g = openGaps(canon);
-    spoke('To clear up', 'KnowledgeGaps', [`<p class="soft">Places where ${you() ? 'your' : 'her'} records disagree or something is not known yet. Each one has a simple way to settle it.</p>`,
-      ...g.map(x => `<section class="lcard"><p><b>${esc(x.gap)}</b></p>${x.whatAnswersIt ? `<p class="meta">Settled by: ${esc(x.whatAnswersIt)}</p>` : ''}${x.stepToClose ? `<p>${esc(x.stepToClose)}</p>` : ''}<button class="tick" data-g="${esc(x.id)}">Cleared up</button></section>`)],
-    body => body.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => {
-      const row = (canon.gaps || []).find(x => x.id === b.dataset.g); if (row) row.status = 'closed';
-      const r = await ctx.save('gap', { id: b.dataset.g, status: 'closed' });
-      ctx.toast(r.ok ? 'Marked as cleared up' : 'Saved on this device, will sync'); render();
-    }));
+    rowList('To tidy up', 'KnowledgeGaps', g.map(x => ({
+      title: firstOf(x.gap), sub: x.whatAnswersIt ? `Settled by: ${x.whatAnswersIt}` : '',
+      detail: `<p>${esc(x.gap)}</p>${x.stepToClose ? `<p class="soft">${esc(x.stepToClose)}</p>` : ''}<button class="btn primary" data-clear>Cleared up</button>`,
+      wire: (on, close) => on('[data-clear]', async () => {
+        close(); x.status = 'closed';
+        const r = await ctx.save('gap', { id: x.id, status: 'closed' });
+        ctx.toast(r.ok ? 'Marked as cleared up' : 'Saved on this device, will sync'); render();
+      }),
+    })), { lede: `Places where ${you() ? 'your' : 'her'} records disagree or something is not known yet.` });
   },
   appointments: canon => {
     const a = appointments(canon);
-    const card = (x, past) => `<section class="lcard appt ${past ? 'past' : ''}"><div class="lc-top"><b>${esc(x.with)}</b><i class="chip ${x.status === 'cancelled' ? '' : past ? 'ok' : 'accent'}">${esc(past ? { done: 'Done', cancelled: 'Cancelled', moved: 'Moved' }[x.status] || x.status : whenText(x.date, x.time))}</i></div>
-      <p>${esc([past ? whenText(x.date, x.time) : '', x.where, x.for].filter(Boolean).join(' · ') || ' ')}</p>${x.notes && x.notes !== 'From the record' ? `<p class="soft">${esc(x.notes)}</p>` : ''}
-      ${past ? '' : `<button class="pill" data-appt="${esc(x.id)}">Moved or done?</button>`}</section>`;
-    spoke('Appointments', 'Appointments', [
-      `<button class="btn primary" data-add-appt>Add an appointment</button>`,
-      ...(a.overdue.length || a.upcoming.length ? [{ html: '<p class="kicker">Coming up</p>', keep: true }, ...a.overdue.map(x => card(x, false)), ...a.upcoming.map(x => card(x, false))] : ['<p class="soft">Nothing booked. Add one and it shows on Today, and gets checked the day after.</p>']),
-      ...(a.earlier.length ? [{ html: '<p class="kicker">Earlier</p>', keep: true }, ...a.earlier.map(x => card(x, true))] : []),
-    ], body => {
-      body.querySelector('[data-add-appt]')?.addEventListener('click', () => addAppointment(canon));
-      body.querySelectorAll('[data-appt]').forEach(b => b.onclick = () => {
-        const f = [...a.upcoming, ...a.overdue].find(x => x.id === b.dataset.appt);
-        if (f) ctx.factFlow([{ id: 'Appointments:' + f.id, tab: 'Appointments', key: f.id, kind: 'apptSoon', row: f, question: `${f.with}, ${whenText(f.date, f.time)}: still on?`, says: f.for || '', answers: [['still', 'Yes, still on'], ['moved', 'It moved'], ['done', 'Done, I went'], ['cancelled', 'It was cancelled']] }]);
-      });
-    });
+    const up = [...a.overdue, ...a.upcoming];
+    const ask = f => ctx.factFlow([{ id: 'Appointments:' + f.id, tab: 'Appointments', key: f.id, kind: 'apptSoon', row: f, question: `${f.with}, ${whenText(f.date, f.time)}: still on?`, says: f.for || '', answers: [['still', 'Yes, still on'], ['moved', 'It moved'], ['done', 'Done, I went'], ['cancelled', 'It was cancelled']] }]);
+    rowList('Appointments', 'Appointments', [
+      ...up.map(x => ({ group: 'Coming up', title: x.with, sub: [whenText(x.date, x.time), x.where].filter(Boolean).join(' · '), tone: 'accent', status: x.for || '',
+        detail: `<p>${esc([whenText(x.date, x.time), x.where, x.for].filter(Boolean).join(' · '))}</p>${x.notes && x.notes !== 'From the record' ? `<p class="soft">${esc(x.notes)}</p>` : ''}<button class="btn primary" data-moved>Moved or done?</button>`,
+        wire: (on, close) => on('[data-moved]', () => { close(); ask(x); }) })),
+      ...a.earlier.slice(0, 12).map(x => ({ group: 'Earlier', title: x.with, sub: whenText(x.date, x.time), tone: x.status === 'cancelled' ? 'quiet' : 'ok', status: { done: 'Done', cancelled: 'Cancelled', moved: 'Moved' }[x.status] || x.status,
+        detail: `<p>${esc([whenText(x.date, x.time), x.where, x.for].filter(Boolean).join(' · '))}</p>${x.notes && x.notes !== 'From the record' ? `<p class="soft">${esc(x.notes)}</p>` : ''}` })),
+    ], { top: '<button class="btn primary rl6-add" data-add-appt>Add an appointment</button>', wire: r => r.querySelector('[data-add-appt]').onclick = () => addAppointment(canon) });
   },
-  doctors: canon => spoke('Doctors', 'Clinicians', (canon.clinicians || []).map(c => `<section class="lcard"><div class="lc-top"><b>${esc(c.name)}</b><small>${esc(c.role)}</small></div>${c.owns ? `<p class="soft">${esc(c.owns)}</p>` : ''}${c.contact ? `<p>${esc(c.contact)}</p>` : ''}<button class="pill" data-brief="${esc(c.name)}">Write a note</button></section>`)),
+  doctors: canon => rowList('Doctors', 'Clinicians', (canon.clinicians || []).map(c => ({
+    title: c.name, sub: c.role,
+    detail: `${c.owns ? `<p class="soft">${esc(c.owns)}</p>` : ''}${c.contact ? `<p>${esc(c.contact)}</p>` : ''}<button class="btn primary" data-brief="${esc(c.name)}">Write a note</button>`,
+  })), { lede: `Who looks after what.` }),
   history: canon => {
-    const ev = historyEvents(canon).slice(0, 200);
-    let last = '';
-    const items = [];
-    ev.forEach(e => {
-      if (e.date !== last) { items.push({ html: `<p class="t-date">${esc(e.date)}</p>`, keep: true }); last = e.date; }
-      items.push(`<div class="ev"><i class="ev-kind">${esc({ result: 'Result', asked: 'Asked', symptom: 'Symptom', checkin: 'Check-in', answer: 'Answer', note: 'Note' }[e.kind] || 'Note')}</i><div class="ev-body"><b>${esc(e.title)}</b><span>${esc(e.detail)}${e.count > 1 ? ` (asked ${e.count} times)` : ''}</span></div></div>`);
-    });
-    spoke('History', 'Notes', items);
+    // A month to a row; the month's entries open in the drawer.
+    const ev = historyEvents(canon).slice(0, 300);
+    const months = [];
+    ev.forEach(e => { const k = String(e.date).replace(/^\d+\s/, ''); let m = months.find(x => x.k === k); if (!m) months.push(m = { k, list: [] }); m.list.push(e); });
+    const kind = k => ({ result: 'Result', asked: 'Asked', symptom: 'Symptom', checkin: 'Check-in', answer: 'Answer', note: 'Note' }[k] || 'Note');
+    rowList('History', 'Notes', months.map(m => ({
+      title: m.k || 'Earlier', sub: [...new Set(m.list.map(e => kind(e.kind)))].slice(0, 3).join(', '), status: `${m.list.length} ${m.list.length === 1 ? 'entry' : 'entries'}`, tone: 'quiet',
+      detail: m.list.map(e => `<div class="ev"><i class="ev-kind">${esc(kind(e.kind))}</i><div class="ev-body"><b>${esc(e.title)}</b><span>${esc(e.date)}${e.detail ? ` · ${esc(e.detail)}` : ''}</span></div></div>`).join(''),
+    })), { lede: `What ${you() ? "you've" : "she's"} added, month by month.` });
   },
 };
 

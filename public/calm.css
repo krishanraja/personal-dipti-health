@@ -644,3 +644,75 @@ small, .small, .chip, .tile-sub, .lbl, .tr small, .tr-v small, .tr-l small { fon
   .flow-inner:has(.pg) { display: flex !important; flex-direction: column; height: 100%; min-height: 0; }
   .flow-inner:has(.pg) > .pg, .flow-inner:has(.pg) > :has(> .pg), .flow-inner:has(.pg) > .pick { flex: 1 1 auto; min-height: 0; }
 }
+
+/* ===== One card per thing (7 Dec, approved mock) ===== */
+/* Status anywhere in the app: a coloured dot and a word, never a pill. */
+.chip, .ctag { background: none !important; padding: 0 !important; border-radius: 0 !important; display: inline-flex !important; align-items: center; gap: 6px; font: 650 13px/1.2 var(--sans) !important; white-space: nowrap; color: var(--ink-3); box-shadow: none !important; border: 0 !important; min-height: 0 !important; min-width: 0 !important; }
+.chip::before, .ctag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.chip.ok, .ctag.ok, .chip.accent, .ctag.accent, .ctag.hand { color: var(--t-mint) !important; }
+.chip.warm, .ctag.warm, .ctag.wait { color: var(--t-amber) !important; }
+button.chip { min-height: 44px !important; }
+.st6 { display: inline-flex; align-items: center; gap: 6px; font: 650 13px/1.2 var(--sans); color: var(--ink-3); margin-top: 3px; }
+.st6 i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.st6.t-ok, .st6.t-accent { color: var(--t-mint); } .st6.t-warm { color: var(--t-amber); }
+
+.rl6-spoke { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.rl6-spoke > * { flex-shrink: 0; }
+.rl6-spoke .spoke-head { display: flex; justify-content: space-between; align-items: center; }
+.rl6-title { margin: 0 0 2px; font: 500 28px/1.15 var(--serif); letter-spacing: -.015em; }
+.rl6-lede { margin: 0 0 10px; color: var(--ink-2); font: 500 15px/1.4 var(--sans); }
+.rl6-add { margin: 0 0 10px; }
+.rl6-pages { flex: 1 1 auto !important; min-height: 0; display: flex; flex-direction: column; }
+.rl6-pages .pg-body { gap: 0 !important; flex: 0 1 auto !important; background: var(--card); border-radius: 22px; overflow: hidden; }
+.rl6-card + .rl6-card .rl6-row { border-top: 1px solid var(--well); }
+.rl6-sec { margin: 0; padding: 12px 16px 4px; font: 700 12.5px/1.2 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); background: var(--card); }
+.rl6-row { width: 100%; min-height: 58px; display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 16px; border: 0; background: var(--card); color: var(--ink); text-align: left; }
+.rl6-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rl6-t b { font: 650 15.5px/1.25 var(--sans); }
+.rl6-t small { font: 500 13.5px/1.3 var(--sans); color: var(--ink-3); }
+.rl6-row > svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--ink-3); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.rl6-val { flex: none; text-align: right; display: flex; align-items: baseline; gap: 3px; }
+.rl6-val b { font: 700 17px/1 var(--sans); }
+.rl6-val small { font: 600 12px/1 var(--sans); color: var(--ink-3); }
+.rl6-spark { flex: none; width: 56px; }
+.rl6-spark svg { display: block; width: 100%; height: auto; overflow: visible; }
+.rl6-spark .v-line { fill: none; stroke: var(--ink-3); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.rl6-spark .v-dot { fill: var(--ink-3); }
+.rl6-spark.t-ok .v-line, .rl6-spark.t-accent .v-line { stroke: var(--t-mint); } .rl6-spark.t-ok .v-dot, .rl6-spark.t-accent .v-dot { fill: var(--t-mint); }
+.rl6-spark.t-warm .v-line { stroke: var(--t-amber); } .rl6-spark.t-warm .v-dot { fill: var(--t-amber); }
+.rl6-detail { display: flex; flex-direction: column; gap: 10px; }
+.rl6-detail p { margin: 0; }
+
+/* My care on phones */
+.care6, .area6 { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.care6 > *, .area6 > * { flex-shrink: 0; }
+.care6-pages { flex: 1 1 auto !important; min-height: 0; display: flex; flex-direction: column; }
+.care6-pages .pg-body { flex: 0 1 auto !important; gap: 8px !important; }
+.rl6-sec6 { margin: 8px 4px 0; font: 700 12.5px/1.2 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); }
+.ca6-card .rl6-row { border-radius: 18px; min-height: 64px; }
+.ca6-row, .rl6-row.ca6 { gap: 12px; }
+.rl6-row .area-ic { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--t-mint-s); color: var(--t-mint); }
+.rl6-row .area-ic svg, .ca6-chip .area-ic svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ca6-chips { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.ca6-chip { min-height: 54px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 16px; font: 650 15px/1.2 var(--sans); width: 100%; }
+.ca6-chip .area-ic { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--t-sky-s); color: var(--t-sky); }
+.ca6-chip > span:last-child { min-width: 0; }
+.area6 .back { align-self: flex-start; }
+.next6 { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 2px 12px; padding: 12px 16px; width: 100%; margin-bottom: 8px; }
+.next6 .g6 { grid-row: 1 / span 3; }
+.next6-k { font: 700 12.5px/1.3 var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--t-amber); }
+.next6-h { font: 500 19px/1.25 var(--serif); }
+.next6-more { font: 650 14px/1.3 var(--sans); color: var(--t-mint); margin-top: 2px; }
+.tiles6 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.ct6 { min-height: 96px; }
+.ct6 .rt6-sub { overflow-wrap: anywhere; }
+.ask6 { margin-top: 10px; width: 100%; }
+.rl6-sheetlist { display: flex; flex-direction: column; background: var(--card); border-radius: 18px; overflow: hidden; }
+.rl6-sheetlist .rl6-row + .rl6-row { border-top: 1px solid var(--well); }
+.rl6-sheetlist .pg-body { gap: 0 !important; }
+.rl6-sheetlist .pg-item + .pg-item .rl6-row { border-top: 1px solid var(--well); }
+@media (orientation: landscape) and (max-height: 560px) { .tiles6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ct6 { min-height: 84px; } .ca6-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* The + lives in the top bar on phones: no room is held for a floating one. */
+@media (max-width: 1023px) {
+  body[data-view="today"] #view-today, body[data-view="record"] #view-record, body[data-view="conditions"] #view-conditions { padding-bottom: 10px !important; padding-right: 18px !important; }
+}
