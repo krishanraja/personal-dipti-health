@@ -1,6 +1,14 @@
 # HANDOVER: for the next AI taking over
 
-## 2026-12-08: Ellie researches, goes deeper, gets ahead (branch `claude/app-advice-proactivity-3r732m`, D72 to D75)
+## 2026-12-08 (later): one answer, written once, and quick (branch `claude/app-advice-proactivity-3r732m`, D76)
+
+- [x] Research only when it adds something; at most 3 searches and 1 page read, all before any writing; plain web tools; effort medium (`lib/ai.js`, `api/ask.js`).
+- [x] A draft written before another search is withdrawn (`reset` event); the status no longer flips back to "Typing" between searches. `test/ask-stream.test.js` drives the real endpoint with a scripted model.
+- [x] The answer streams into its final bubble and only the sections fade in (`public/js/chat.js`, `public/app.css`); the reply is one or two short paragraphs, at most 70 words, with no lists in it.
+- [x] Opening screen checked on a signed-in reload with a 4 s Sheet: it shows once. A second one after a deploy is the quiet update reload (`public/js/update.js`), once per new version.
+- [ ] Not seen with the real model. After merge: time to first words and to the full answer for three real questions, and the `{ai, tools, searches, usage}` log line (the Vercel MCP log tool answered 403 this session; the REST runtime-logs stream works for live logs).
+
+## 2026-12-08: Ellie researches, goes deeper, gets ahead (live, PR #18, D72 to D75; D73's budget replaced by D76)
 
 - [x] Open web minus a blocklist; research on every health question (6 searches, 4 page reads, effort high); newest web tools with fallbacks (`lib/ai.js`, `api/ask.js`).
 - [x] New answer fields `detail`, `helps`, `worthKnowing`; "More detail" panel (fuller picture, what helps, watch for); "Also worth knowing" in the bubble; "Anything new I should know?" opener; sites shown under Sources (`public/js/chat.js`, `public/app.css`).

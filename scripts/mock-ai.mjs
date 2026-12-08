@@ -98,7 +98,6 @@ export async function mockComplete({ system, user, onProgress = () => {}, onText
     out = chat(msg, image, prompt);
   }
   const text = JSON.stringify(out);
-  onText(null); onProgress({ kind: 'writing' });
   for (let i = 0; i < text.length; i += 24) { onText(text.slice(i, i + 24)); await sleep(12); }
   const sources = [...text.matchAll(/https:\/\/guidance\.example\.org\/[a-z-]+/g)].map(m => ({ url: m[0], title: 'Example guidance' }));
   return { text, model: 'mock', tools: sources.length ? 'search+fetch' : 'none', sources };

@@ -31,9 +31,12 @@ test('pack ids cite their source; invented links are dropped', () => {
   assert.deepEqual(a.evidence[1], { point: 'q', ref: 'general' });
 });
 
-test('Ellie researches health questions on the web and is told how to weigh sources', () => {
+test('Ellie researches when it adds something, quickly, and is told how to weigh sources', () => {
   const p = systemPrompt({ evidence: [], sources: [] });
-  assert.match(p, /For any health question[\s\S]*search the web before you answer/);
+  assert.match(p, /Search the web when it would add something her record and the corpus do not/);
+  assert.match(p, /Do not search for small talk, thanks, or questions her record already answers/);
+  assert.match(p, /One or two focused searches; read one page in full only when the exact detail matters/);
+  assert.match(p, /Do all your searching first, then write the JSON once/);
   assert.match(p, /Never rely on forums, social media, sellers or a single blog/);
   assert.match(p, /Check everything you find against her record/);
   assert.doesNotMatch(p, /only when they would make the reply better/);
@@ -44,7 +47,12 @@ test('Ellie goes a step ahead without alarm, and keeps depth behind a tap', () =
   assert.match(p, /"detail" is the fuller picture/);
   assert.match(p, /"helps"[\s\S]*No medicines, doses or supplements here/);
   assert.match(p, /When she asks what is new/);
-  assert.match(p, /reply at most 90 words/);
+  assert.match(p, /reply at most 70 words/);
+});
+test('the reply is short paragraphs; lists of questions and steps go in their own fields', () => {
+  const p = systemPrompt({ evidence: [], sources: [] });
+  assert.match(p, /One or two short paragraphs separated by a blank line/);
+  assert.match(p, /Never a list, several questions or several steps in here: questions go in askTheDoctor, steps in doNow/);
 });
 test('a repeated question does not trigger fresh research', () => {
   assert.match(repeatNote(1), /search the web again/);

@@ -12,7 +12,7 @@ export const NEWS = [{
   id: '2026-12-08',
   title: 'Ellie looks further for you',
   items: [
-    ['sparkle', 'Ellie looks things up', 'For a health question, Ellie now checks current guidance across the web, then checks it against your record and your medicines.'],
+    ['sparkle', 'Ellie looks things up', 'When it helps, Ellie now checks current guidance across the web, then checks it against your record and your medicines.'],
     ['tidy', 'More detail when you want it', 'Under an answer, tap More detail for the fuller picture, everyday things that help, and what to watch for.'],
     ['star', 'A step ahead', 'Ellie may add one thing worth knowing that you did not ask about.'],
     ['ask', 'Anything new?', 'Ask Ellie "Anything new I should know?" for the latest on your medicines and your priorities.'],

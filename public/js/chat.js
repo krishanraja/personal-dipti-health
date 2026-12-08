@@ -155,25 +155,40 @@ function paras(text) {
   }).join('');
 }
 
+// The reply in short paragraphs (a blank line between them in the text).
+// live: the last paragraph carries the typing caret.
+function replyParas(text, live = false) {
+  const ps = String(text || '').split(/\n\s*\n/).map(t => t.trim()).filter(Boolean);
+  return ps.map((t, i) => `<p class="btext${live && i === ps.length - 1 ? ' stream' : ''}">${linkify(t)}</p>`).join('');
+}
+
+// One answer, written once: while it is being written it already sits in its
+// final bubble (same tag, colour and paragraphs), and the sections under it
+// fade in when it is done. Nothing is replaced by a different-looking copy.
 function leffyBody(m) {
   if (m.pending) {
-    return `<div class="bubble typing"><span class="btext stream">${esc(m.text || '')}</span>${m.text ? '' : '<span class="dots"><i></i><i></i><i></i></span>'}</div>`;
+    if (!m.text) return '<div class="bubble typing"><span class="dots"><i></i><i></i><i></i></span></div>';
+    const lv = m.level, hot = lv === 'emergency' || lv === 'urgent';
+    return `<div class="bubble writing ${hot ? 'hot ' + lv : ''}">
+      ${LEVEL[lv] ? `<span class="utag ${lv}">${LEVEL[lv]}</span>` : ''}
+      <div class="breply">${replyParas(m.text, true)}</div>
+    </div>`;
   }
   if (m.failed) return `<div class="bubble failed"><span class="btext">That didn't come through. Your words are kept.</span><button class="pill" data-retry="${esc(m.id)}">Try again</button></div>`;
   const a = m.answer || { reply: m.text };
   const lvl = a.urgency;
   const c = contacts()[lvl];
   const hot = lvl === 'emergency' || lvl === 'urgent';
-  return `<div class="bubble ${hot ? 'hot ' + lvl : ''}">
+  return `<div class="bubble ${hot ? 'hot ' + lvl : ''}${m.fresh ? ' fresh' : ''}">
       ${LEVEL[lvl] ? `<span class="utag ${lvl}">${LEVEL[lvl]}</span>` : ''}
-      <p class="btext">${linkify(a.reply || '')}</p>
+      <div class="breply">${replyParas(a.reply)}</div>
       ${a.doNow?.length ? `<div class="bsec"><p class="bk">Do this</p>${list(a.doNow)}</div>` : ''}
       ${hot && c ? `<div class="bsec who"><p class="bk">${esc(c.title)}</p>${c.lines.map(l => `<p>${linkify(l)}</p>`).join('')}</div>` : ''}
       ${a.worthKnowing && !hot ? `<div class="bsec worth"><p class="bk">Also worth knowing</p><p>${linkify(a.worthKnowing)}</p></div>` : ''}
     </div>
     ${a.results?.length ? resultsCard(m) : ''}
     ${a.updates?.length ? updatesCard(m) : ''}
-    ${m.answer && (a.detail || a.helps?.length || a.watchFor?.length || a.askTheDoctor?.length || a.evidence?.length || a.limits) ? `<div class="bmeta">
+    ${m.answer && (a.detail || a.helps?.length || a.watchFor?.length || a.askTheDoctor?.length || a.evidence?.length || a.limits) ? `<div class="bmeta${m.fresh ? ' fresh' : ''}">
       ${a.detail || a.helps?.length || a.watchFor?.length ? '<button data-more="detail">More detail</button>' : ''}
       ${a.askTheDoctor?.length ? '<button data-more="doctor">Ask the doctor</button>' : ''}
       ${a.evidence?.length || a.limits ? '<button data-more="src">Sources</button>' : ''}
@@ -442,7 +457,7 @@ async function send(text, image = null) {
   const user = { id: newId(), role: 'user', text, ts: Date.now(), ...(image ? { thumb: image.thumb, photo: true, auto: !image.typed } : {}) };
   chat.msgs.push(user); appendMsg(user);
   const level = flag(text, false);
-  const m = { id: newId(), role: 'doctor', text: '', ts: Date.now(), pending: true, rid: newId(), ask: text };
+  const m = { id: newId(), role: 'doctor', text: '', ts: Date.now(), pending: true, rid: newId(), ask: text, level };
   if (image) images.set(m, image);
   chat.msgs.push(m); appendMsg(m); persist();
   await ask(m, image, level);
@@ -457,7 +472,9 @@ async function ask(m, image, level) {
     .map(x => ({ role: x.role, text: x.role === 'user' ? (x.photo ? '[photo] ' : '') + x.text : x.answer.reply }));
   let res = null;
   const body = { message: m.ask, thread, rid: m.rid, threadId: chat.id, by: ctx.who(), ...(image ? { image: { data: image.data, type: image.type } } : {}) };
-  const onDelta = d => { m.text += d; const s = $(`.cm[data-id="${m.id}"] .stream`, el); if (s) { s.textContent = m.text; s.parentElement.querySelector('.dots')?.remove(); } else updateMsg(m); head.speak(); status('Typing'); follow(m); };
+  const onDelta = d => { m.text += d; const r = $(`.cm[data-id="${m.id}"] .breply`, el); if (r) r.innerHTML = replyParas(m.text, true); else updateMsg(m); head.speak(); status('Typing'); follow(m); };
+  // A draft the server withdrew (a later search replaced it): back to thinking.
+  const onReset = () => { m.text = ''; updateMsg(m); head.set('thinking'); };
   const onLearned = ev => {
     if (!ev.facts?.length) return;
     const note = { id: newId(), role: 'note', ts: Date.now(), text: `${DOCTOR.first} will remember: ${ev.facts.map(f => f.fact).join(' · ')}` };
@@ -465,10 +482,10 @@ async function ask(m, image, level) {
     ctx.reload?.();
   };
   try {
-    res = await streamAsk(body, t => status(t), onDelta, onLearned);
+    res = await streamAsk(body, t => status(t), onDelta, onLearned, onReset);
   } catch (e) {
     if (e.status === 401) { asking = false; keepAwake(false); return; }
-    if (/^HTTP 5/.test(e.message) && !m.text) { status('Trying again'); try { res = await streamAsk(body, t => status(t), onDelta, onLearned); } catch { /* recover below */ } }
+    if (/^HTTP 5/.test(e.message) && !m.text) { status('Trying again'); try { res = await streamAsk(body, t => status(t), onDelta, onLearned, onReset); } catch { /* recover below */ } }
     if (!res) { status('Getting your answer'); res = await recoverAnswer(m.rid); }
   }
   keepAwake(false);
@@ -485,7 +502,8 @@ async function ask(m, image, level) {
 
 function finish(m, res) {
   m.pending = false; m.failed = false; m.answer = res.answer; m.text = res.answer.reply; m.saved = res.saved;
-  updateMsg(m); persist();
+  // The reply stays exactly where it was; only the sections under it fade in.
+  m.fresh = true; updateMsg(m); delete m.fresh; persist();
   if (head.state !== 'speaking') head.done(); else setTimeout(() => head.done(), 500);
   status(res.source?.kind === 'rules' ? 'Offline answer' : res.saved ? 'Saved to the record' : null);
   setTimeout(() => { if (!asking && !recording) status(); }, 3000);
@@ -502,7 +520,7 @@ function retry(m) {
   updateMsg(m); scrollDown(true); ask(m, images.get(m) || null, triage(m.ask).level);
 }
 
-async function streamAsk(body, onStage, onDelta, onLearned) {
+async function streamAsk(body, onStage, onDelta, onLearned, onReset = () => {}) {
   const r = await fetch('/api/ask', {
     method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body), signal: AbortSignal.timeout(310000),
@@ -522,6 +540,7 @@ async function streamAsk(body, onStage, onDelta, onLearned) {
       let ev; try { ev = JSON.parse(line); } catch { continue; }
       if (ev.type === 'stage') onStage(ev.text);
       else if (ev.type === 'delta') onDelta(ev.text);
+      else if (ev.type === 'reset') onReset();
       else if (ev.type === 'answer') answer = ev;
       else if (ev.type === 'learned') onLearned(ev);
       else if (ev.type === 'error') throw new Error(ev.error);

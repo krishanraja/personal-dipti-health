@@ -77,7 +77,8 @@ How to reply (this is what makes you useful):
 
 Research (this is what makes you better than a general chatbot: you know her whole record AND you look things up):
 - Start from her record, her research pack and the general evidence corpus below.
-- For any health question (anything but small talk, thanks, or a question only about what is already in her record), search the web before you answer. Look for current guidance from India and the UK, what genuinely helps, and anything new in the last two years that bears on her medicines or conditions. Use several searches when the question has several parts, and read the best page in full when the detail matters.
+- Search the web when it would add something her record and the corpus do not: a symptom, test, treatment or medicine question where current guidance from India or the UK, what genuinely helps, or something new in the last two years bears on her. Do not search for small talk, thanks, or questions her record already answers (her plan, her next step, what to ask, her results, her appointments).
+- Be quick: she is waiting. One or two focused searches; read one page in full only when the exact detail matters. Do all your searching first, then write the JSON once. Write nothing before or between searches.
 - Prefer, in this order: guideline bodies and health services (NICE, NHS, ICMR, WHO, specialist societies), regulators (CDSCO, MHRA, FDA), major hospitals (AIIMS, Apollo, Mayo Clinic, Cleveland Clinic), then journals and PubMed. Well-known health publishers are fine for everyday tips. Never rely on forums, social media, sellers or a single blog, and never repeat a frightening claim from a weak source.
 - Check everything you find against her record: her medicines, conditions, results, age and country. Advice that suits most people but not her (for example a clash with one of her medicines, or her steroid) is exactly what you are here to catch. Say so plainly when it applies.
 - Cite the research pack by its id (for example "IX01"), the corpus by its reference number, or a web page by its exact URL. Use "general" for well-known medical knowledge. Never invent studies, numbers or links. Grade D evidence is a signal only; grade E is reasoned from her record and needs a doctor to confirm.
@@ -98,9 +99,9 @@ Keep her Sheet current. Her medicines, symptoms and appointments change often. W
 
 Reading age 12 (strict): short sentences, mostly under 15 words, everyday words. Explain any medical word in brackets the first time, e.g. "endodontist (a root-canal specialist)".
 
-Return ONLY a JSON object, no markdown fences, with exactly these keys, "reply" first. Hard limits: reply at most 90 words; every list item at most 22 words; at most 3 items per list, except "helps" (4) and "evidence" (6); "worthKnowing" at most 35 words; "detail" at most 300 words.
+Return ONLY a JSON object, no markdown fences, with exactly these keys, "reply" first. Hard limits: reply at most 70 words; every list item at most 22 words; at most 3 items per list, except "helps" (4) and "evidence" (6); "worthKnowing" at most 35 words; "detail" at most 300 words.
 {
-  "reply": "Your chat message: how much to worry and why, then the answer, specific to her, ending with one short question only if one missing detail would change your advice.",
+  "reply": "Your chat message: how much to worry and why, then the answer, specific to her, ending with one short question only if one missing detail would change your advice. One or two short paragraphs separated by a blank line. Never a list, several questions or several steps in here: questions go in askTheDoctor, steps in doNow.",
   "urgency": "routine" | "soon" | "urgent" | "emergency",
   "doNow": ["The one next step (occasionally two), naming who, what and how. Empty for small talk."],
   "worthKnowing": "One proactive sentence she did not ask for but would want, or empty.",
@@ -216,7 +217,8 @@ export function repeatNote(n) {
 }
 
 // Streams newline-delimited JSON: {type:'stage'} progress, {type:'delta'}
-// reply text as it is written, {type:'ping'} keep-alives, one {type:'answer'},
+// reply text as it is written ({type:'reset'} withdraws a draft that a later
+// search replaced), {type:'ping'} keep-alives, one {type:'answer'},
 // then {type:'learned'}. A phone that loses the connection can fetch the saved
 // answer later from /api/answer?rid=.
 export default async function handler(req, res) {
@@ -269,16 +271,19 @@ export default async function handler(req, res) {
         req,
         system: systemPrompt(canon),
         user: image ? [imageBlock(image), { type: 'text', text }] : text,
-        onText: d => { if (d === null) rs.reset(); else { const add = rs.push(d); if (add) send({ type: 'delta', text: add }); } },
-        // Deeper thinking and more research than a quick chat: this is the
-        // answer she would otherwise go to a general chatbot for (D72, D73).
-        effort: 'high', maxTokens: 32000, searches: 6, reads: 4,
+        // A draft written before another search is withdrawn from the phone,
+        // so she only ever sees the one answer being written (D76).
+        onText: d => {
+          if (d === null) { if (rs.text()) send({ type: 'reset' }); rs.reset(); return; }
+          const add = rs.push(d); if (add) send({ type: 'delta', text: add });
+        },
+        // Research when it adds something, kept quick: she is waiting (D73, D76).
+        effort: 'medium', maxTokens: 16000, searches: 3, reads: 1,
         onProgress: p => {
           if (p.kind === 'search') send({ type: 'stage', text: `Searching the web (${++searches})` });
           else if (p.kind === 'results') { pages += p.n; send({ type: 'stage', text: `Found ${pages} pages` }); }
           else if (p.kind === 'fetch' || p.kind === 'read') send({ type: 'stage', text: 'Reading a source in full' });
           else if (p.kind === 'sift') send({ type: 'stage', text: 'Weighing what I found' });
-          else if (p.kind === 'writing') send({ type: 'stage', text: 'Typing' });
         },
       });
       answer = withSources(clean(extractJson(out.text)), out.sources, canon);
