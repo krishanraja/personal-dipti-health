@@ -295,7 +295,7 @@ function moreHtml(a, kind) {
   if (kind === 'detail') return `${a.detail ? `<p class="bk">The fuller picture</p>${paras(a.detail)}` : ''}${a.helps?.length ? `<p class="bk">What helps</p>${list(a.helps)}` : ''}${a.watchFor?.length ? `<p class="bk">Watch for</p>${list(a.watchFor)}` : ''}`;
   if (kind === 'doctor') return `<p class="bk">Ask the doctor</p>${list(a.askTheDoctor)}<button class="pill" data-addq>Add to ${isDipti() ? 'my' : "Dipti's"} questions</button>`;
   return `<p class="bk">Where this comes from</p>
-    ${a.evidence?.length ? `<ul class="srcs">${a.evidence.map(e => `<li>${esc(e.point)}${e.url ? ` <a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(String(e.title || 'source').split(/[-|:]/)[0].trim().slice(0, 48))}</a>${e.host ? ` <small>${esc(e.host)}</small>` : ''}` : e.ref && e.ref !== 'general' ? ` <small>${esc(e.title || e.ref)}</small>` : ' <small>general medical knowledge</small>'}${e.grade ? ` <small>· grade ${esc(e.grade)}</small>` : ''}</li>`).join('')}</ul>` : ''}
+    ${a.evidence?.length ? `<ul class="srcs">${a.evidence.map(e => `<li>${esc(e.point)}${e.url ? ` <a href="${esc(e.url)}" target="_blank" rel="noopener"><span>${esc(String(e.title || 'source').split(/[-|:]/)[0].trim().slice(0, 48))}</span>${e.host ? ` <small>${esc(e.host)}</small>` : ''}</a>` : e.ref && e.ref !== 'general' ? ` <small>${esc(e.title || e.ref)}</small>` : ' <small>general medical knowledge</small>'}${e.grade ? ` <small>${e.url ? 'Grade' : '· grade'} ${esc(e.grade)}</small>` : ''}</li>`).join('')}</ul>` : ''}
     ${a.usedFromRecord?.length ? `<p class="meta">From your record: ${esc(a.usedFromRecord.join(' · '))}</p>` : ''}
     ${a.limits ? `<p class="meta">${esc(a.limits)}</p>` : ''}`;
 }
