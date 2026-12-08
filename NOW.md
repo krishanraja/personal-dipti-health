@@ -46,7 +46,8 @@ Results (8 Nov, invented fixture): `npm test` 111/111 (also under TZ=Asia/Kolkat
 
 ## What changed recently
 
-- 8 Dec 2026 (branch, not merged): Ellie researches every health question across the open web (minus forums, social media, sellers and misinformation sites), checks it against her record, and gives more depth behind a tap (More detail: the fuller picture, what helps, watch for), one proactive "Also worth knowing" line, and an "Anything new I should know?" opener (D72 to D75).
+- 8 Dec 2026 (branch `claude/app-advice-proactivity-3r732m`, not merged): one answer, written once, and quick (D76). Research only when it adds something, 3 searches and 1 page at most, effort medium; a draft replaced by a later search is withdrawn from the phone; the answer streams into its final bubble and only the sections fade in; the reply is short paragraphs. After Krish found PR #18 slow and saw a draft answer swapped for a second one.
+- 8 Dec 2026 (live, PR #18): Ellie researches every health question across the open web (minus forums, social media, sellers and misinformation sites), checks it against her record, and gives more depth behind a tap (More detail: the fuller picture, what helps, watch for), one proactive "Also worth knowing" line, and an "Anything new I should know?" opener (D72 to D75).
 - 8 Nov 2026: daily check-in reminder by email, off until armed (D54).
 - 8 Nov 2026: input audit against her real Sheet. Dates and times come back as typed; "Still right?" no longer loses answers to a second tap; she can record stopping a medicine that is not on her list; a check-in note that names a medicine offers to update it; Ellie no longer re-adds questions she already has; after each check-in she sees how today compares with her own recent days, and Today and My care carry her trends (D46–D53).
 

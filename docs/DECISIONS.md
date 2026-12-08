@@ -2,6 +2,14 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-08 (later): one answer, written once, and quick (D76)
+
+Live after PR #18, Krish (8 Dec): "the chat with Ellie now takes far too long"; "This has terrible formatting" (a screenshot of one long block with three questions run together); "once the answer does come through, there is a second answer that then loads which is better formatted, but its a terrible user experience seeing two different sets of information arrive differently". Cause, read from the code: with research on every question at effort `high`, the model wrote an answer, searched again and wrote another; the phone showed the first as it streamed, then swapped in the last in a different layout, and the status flipped back from "Typing" to "Searching" between them.
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D76 | One answer, written once, and quick. Replaces D73's budget. (1) Research only when it adds something her record and the corpus do not; never for small talk, thanks, or what her record already answers (her plan, next step, what to ask, results, appointments). One or two focused searches, one page read at most, all searching before any writing; plain web tools (no code-execution sifting), at most 3 searches and 1 page of 12,000 tokens; effort `medium`, 16,000 output tokens. (2) Text written before another search is withdrawn from the phone (`reset` event), so she never sees a draft replaced. (3) The answer streams straight into its final bubble (same tag, colour and paragraphs); when it is done only the sections under it fade in. (4) The reply is one or two short paragraphs, at most 70 words; questions go in Ask the doctor and steps in Do this, never in the reply | Krish (the complaint), Claude (the fix) | Speed and one calm answer matter more than the most research on every question. Depth still lives behind More detail. Not yet measured with the real model: time to first words and to the full answer are the numbers to read in Vercel after merge |
+
 ## 2026-12-08: Ellie researches, goes deeper and gets ahead (D72–D75)
 
 Krish's ask (8 Dec): "Make sure this app gives good advice and proactivity from the open internet. The user is complaining that ChatGPT feels more comprehensive, which should never be the case." What held Ellie back, read from the code: search limited to 41 allowlisted sites, used only "when nothing below covers it", at most 4 searches and 3 page reads, medium effort, and a 90-word reply with nothing behind it. Built and checked on the invented record with the scripted model only; real answers not yet seen.

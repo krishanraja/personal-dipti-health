@@ -11,12 +11,13 @@ test('search is open, minus forums, social media, sellers and misinformation sit
   for (const d of ['reddit.com', 'quora.com', 'facebook.com', 'amazon.in', 'mercola.com']) assert.ok(BLOCKED_DOMAINS.includes(d), d);
   assert.ok(BLOCKED_DOMAINS.length <= 64, 'the API takes at most 64 domains');
 });
-test('newest tools first, falling back to plainer ones, then none', () => {
-  const sets = toolsets({ searches: 6, reads: 4 });
-  assert.deepEqual(sets[0].tools.map(t => t.type), ['web_search_20260318', 'web_fetch_20260318']);
+test('plain web tools first (no code-execution sifting), falling back to plainer ones, then none', () => {
+  const sets = toolsets();
+  assert.deepEqual(sets[0].tools.map(t => t.type), ['web_search_20250305', 'web_fetch_20250910']);
+  assert.ok(!sets.flatMap(s => s.tools).some(t => /2026/.test(t.type)), 'no dynamic-filtering versions');
   assert.deepEqual(sets.at(-1).tools, []);
-  assert.equal(sets[0].tools[0].max_uses, 6);
-  assert.equal(sets[0].tools[1].max_uses, 4);
+  assert.equal(sets[0].tools[0].max_uses, 3);
+  assert.equal(sets[0].tools[1].max_uses, 1);
   assert.equal(sets[0].tools[0].user_location.country, 'IN');
 });
 test('trusted means a health body, government, university, major hospital or journal', () => {
