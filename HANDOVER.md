@@ -6,7 +6,8 @@
 - [x] New answer fields `detail`, `helps`, `worthKnowing`; "More detail" panel (fuller picture, what helps, watch for); "Also worth knowing" in the bubble; "Anything new I should know?" opener; sites shown under Sources (`public/js/chat.js`, `public/app.css`).
 - [x] `api/ask.js` maxDuration 300 s; the phone waits 310 s.
 - [x] What's New note `2026-12-08`.
-- [x] Tests: `test/web.test.js`, more in `test/speaker.test.js`. The scripted model returns the new fields; `noscroll` opens More detail and Sources after a health question.
+- [x] Tests: `test/web.test.js`, more in `test/speaker.test.js`. The scripted model returns the new fields; `noscroll` asks "What about my tooth?" (never a repeat) and opens More detail and Sources at every size. `noscroll --core` 1125 screens at 11 sizes clean; `npm test` 175/175; `simulate` 32/32.
+- [x] Source links are 44px rows with the page's site beside the title (they were 38px on a 320px phone; the audit had never opened Sources before).
 - [ ] Not seen with the real model. First thing after merge: ask Ellie three real questions (tooth, tummy, "Anything new I should know?") and read the answers, timings and the `{ai, tools, searches, sources}` log line in Vercel.
 - [ ] Cost per chat after this change not measured.
 
