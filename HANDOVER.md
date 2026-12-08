@@ -7,6 +7,7 @@
 - [x] The answer streams into its final bubble and only the sections fade in (`public/js/chat.js`, `public/app.css`); the reply is one or two short paragraphs, at most 70 words, with no lists in it.
 - [x] Opening screen checked on a signed-in reload with a 4 s Sheet: it shows once. A second one after a deploy is the quiet update reload (`public/js/update.js`), once per new version.
 - [ ] Not seen with the real model. After merge: time to first words and to the full answer for three real questions, and the `{ai, tools, searches, usage}` log line (the Vercel MCP log tool answered 403 this session; the REST runtime-logs stream works for live logs).
+- [x] `noscroll --core` 1125 screens at 11 sizes clean; `npm test` 179/179; `simulate` 32/32.
 
 ## 2026-12-08: Ellie researches, goes deeper, gets ahead (live, PR #18, D72 to D75; D73's budget replaced by D76)
 
