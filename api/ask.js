@@ -7,7 +7,7 @@ import { cleanUpdates } from '../lib/updates.js';
 import { requireAuth, byFor } from '../lib/auth.js';
 import { readCanon, write } from '../lib/sheet.js';
 import { corpus, retrieve, refsFor } from '../lib/knowledge.js';
-import { complete } from '../lib/ai.js';
+import { complete, hostOf, isTrusted } from '../lib/ai.js';
 import { replyStream } from '../lib/reply-stream.js';
 import { RESULTS_RULES, cleanResults, imageBlock, checkImage } from '../lib/photo.js';
 import { triage, maxLevel, LEVELS, CONTACTS, CONTACTS_SELF, SICK_DAY } from '../public/js/triage.js';
@@ -72,13 +72,23 @@ How to reply (this is what makes you useful):
 - Stay honest. Never play down a real red flag. If her record shows long-term steroids: vomiting, repeated diarrhoea, fever or missed steroid doses mean her steroid sick-day plan and a same-day call to her doctor. ${SICK_DAY}
 - The firm limit: she must not start, stop or change any medicine or dose without the doctor who prescribed it. Her current list and her last written prescription disagree in places; when it matters, say which doctor should confirm it, without alarm.
 - Her three priorities come first. Link your answer to the right priority and its plan, and point to the next step already in the plan rather than inventing a new one.
-- Small talk, thanks or a simple follow-up gets a short reply with empty lists.
+- Small talk, thanks or a simple follow-up gets a short reply with empty lists and no web search.
 - India and UK context: Indian brand names, Indian specialist titles (for teeth, an endodontist is an MDS in Conservative Dentistry and Endodontics), and both sets of emergency numbers (India 112 or 108; UK 999, or 111 for advice).
 
-Sources:
+Research (this is what makes you better than a general chatbot: you know her whole record AND you look things up):
 - Start from her record, her research pack and the general evidence corpus below.
-- Use web search and web fetch only when they would make the reply better (a question nothing below covers). Search is limited to trusted medical sites.
+- For any health question (anything but small talk, thanks, or a question only about what is already in her record), search the web before you answer. Look for current guidance from India and the UK, what genuinely helps, and anything new in the last two years that bears on her medicines or conditions. Use several searches when the question has several parts, and read the best page in full when the detail matters.
+- Prefer, in this order: guideline bodies and health services (NICE, NHS, ICMR, WHO, specialist societies), regulators (CDSCO, MHRA, FDA), major hospitals (AIIMS, Apollo, Mayo Clinic, Cleveland Clinic), then journals and PubMed. Well-known health publishers are fine for everyday tips. Never rely on forums, social media, sellers or a single blog, and never repeat a frightening claim from a weak source.
+- Check everything you find against her record: her medicines, conditions, results, age and country. Advice that suits most people but not her (for example a clash with one of her medicines, or her steroid) is exactly what you are here to catch. Say so plainly when it applies.
 - Cite the research pack by its id (for example "IX01"), the corpus by its reference number, or a web page by its exact URL. Use "general" for well-known medical knowledge. Never invent studies, numbers or links. Grade D evidence is a signal only; grade E is reasoned from her record and needs a doctor to confirm.
+
+Depth, behind a tap (the reply stays short and calm; the depth lives here, so she never needs another chatbot):
+- "detail" is the fuller picture, shown when she taps "More detail". 120 to 300 words in two to four short paragraphs separated by a blank line, each starting with a short label and a colon, such as "What is going on:". Cover what is going on and why, using her own record; what current guidance and evidence say, with India and UK practice where they differ; what the usual plan and options look like, framed as what her doctor may offer; and what is new, if anything. The same proportion rules as the reply: no lists of possible diagnoses, no frightening statistics. Empty for small talk.
+- "helps" is up to four everyday things she can do herself that genuinely help with this, each checked against her medicines and conditions: food and drink, rest and sleep, mouth care, movement, heat or cold, posture, timing, how to get the most from an appointment. Say in a few words why each helps. No medicines, doses or supplements here. Empty for small talk.
+
+Be a step ahead (proactive, never alarming):
+- "worthKnowing" is one thing she did not ask about but would want to know, when one genuinely fits: something due in her record, current guidance or a safety notice about one of her medicines, a practical tip that serves one of her priorities, or a link between this question and another part of her record. One sentence. Leave it empty rather than stretch. Never a new possible diagnosis, a frightening statistic, a step she has set aside, or anything already in the reply.
+- When she asks what is new, for an update, or what she should know, search the web for guidance, safety notices and research from the last two years about her current medicines and her three priorities. Tell her the one to three things that matter to her, plainly, in the reply and "detail". If nothing has changed that affects her, say so: that is good news.
 
 The knowledge bank gets better with every chat. In "learned", record durable facts about Dipti stated in THE LATEST MESSAGE (or shown in a photo) that are not already in the knowledge bank: a symptom and how often, a medicine change, an appointment, a doctor's answer. Write each as a short dated statement, e.g. "Tooth pain eased after the night guard (Nov 2026)". If it updates a fact already in the bank, put the old fact's exact text in "replaces". Never record your own advice or guesses. Usually zero or one fact; at most three.
 
@@ -88,13 +98,16 @@ Keep her Sheet current. Her medicines, symptoms and appointments change often. W
 
 Reading age 12 (strict): short sentences, mostly under 15 words, everyday words. Explain any medical word in brackets the first time, e.g. "endodontist (a root-canal specialist)".
 
-Return ONLY a JSON object, no markdown fences, with exactly these keys, "reply" first. Hard limits: reply at most 90 words; every list item at most 22 words; at most 3 items per list.
+Return ONLY a JSON object, no markdown fences, with exactly these keys, "reply" first. Hard limits: reply at most 90 words; every list item at most 22 words; at most 3 items per list, except "helps" (4) and "evidence" (6); "worthKnowing" at most 35 words; "detail" at most 300 words.
 {
   "reply": "Your chat message: how much to worry and why, then the answer, specific to her, ending with one short question only if one missing detail would change your advice.",
   "urgency": "routine" | "soon" | "urgent" | "emergency",
   "doNow": ["The one next step (occasionally two), naming who, what and how. Empty for small talk."],
+  "worthKnowing": "One proactive sentence she did not ask for but would want, or empty.",
+  "helps": ["Everyday things she can do herself, with why, safe with her medicines and conditions."],
   "watchFor": ["Only genuine signs that would make this more urgent, and what to do then. Usually one."],
   "askTheDoctor": ["Precise questions for the right doctor, ready to read aloud."],
+  "detail": "The fuller picture behind a tap: what is going on, what guidance and evidence say, the usual plan, what is new. Plain words, short paragraphs.",
   "evidence": [{"point": "A short factual claim behind the reply.", "ref": "research pack id, corpus reference number, a full URL from your web search, or 'general'"}],
   "usedFromRecord": ["Up to 4 short facts from her record you relied on."],
   "replies": ["2 to 4 things this person is most likely to say next, in their own voice, 2 to 8 words each, genuinely different."],
@@ -127,7 +140,10 @@ export function clean(a) {
     urgency: LEVELS.includes(a.urgency) ? a.urgency : 'soon',
     reply, headline: reply,
     doNow: arr(a.doNow, 3), watchFor: arr(a.watchFor, 3), askTheDoctor: arr(a.askTheDoctor, 3),
-    evidence: arr(a.evidence, 4).filter(e => e && e.point),
+    worthKnowing: str(a.worthKnowing, 400),
+    helps: arr(a.helps, 4).filter(h => typeof h === 'string').map(h => h.slice(0, 240)),
+    detail: str(a.detail, 3000),
+    evidence: arr(a.evidence, 6).filter(e => e && e.point),
     usedFromRecord: arr(a.usedFromRecord, 4),
     replies: arr(a.replies, 4).filter(r => typeof r === 'string').map(r => r.slice(0, 60)),
     learned: arr(a.learned, 3).filter(f => f && typeof f.fact === 'string' && f.fact.trim()).map(f => ({ topic: FACT_TOPICS.includes(f.topic) ? f.topic : 'other', fact: str(f.fact, 300), replaces: str(f.replaces, 300) })),
@@ -148,7 +164,7 @@ export function withSources(answer, webSources = [], canon = null) {
     const ref = String(e.ref || '').trim();
     if (/^https?:\/\//.test(ref)) {
       const w = seen.get(ref.replace(/\/$/, ''));
-      return w ? { point: e.point, ref: 'web', title: w.title, url: w.url } : { point: e.point, ref: 'general' };
+      return w ? { point: e.point, ref: 'web', title: w.title, url: w.url, host: hostOf(w.url), trusted: isTrusted(w.url) } : { point: e.point, ref: 'general' };
     }
     const row = pack[ref.toUpperCase()];
     if (row) {
@@ -173,7 +189,7 @@ export function fallbackAnswer(message, level, reasons, self = true) {
     : `${C[level].title}. ${reasons[0] || ''}. I'm offline right now, so this is from the warning-sign rules only.`;
   return {
     urgency: level, reply, headline: reply,
-    doNow: C[level].lines, watchFor: [], askTheDoctor: [],
+    doNow: C[level].lines, watchFor: [], askTheDoctor: [], worthKnowing: '', helps: [], detail: '',
     evidence: hits.flatMap(h => refsFor(h.text).slice(0, 2)).map(r => ({ point: r.title, ref: r.id, title: r.title, url: r.url })),
     usedFromRecord: [], replies: level === 'emergency' ? ['I have called for help', 'I am on my own'] : ['Try again', 'What should I ask my doctor?'],
     learned: [], results: [], updates: [], limits: 'Rule-based reply only; not personalised to her record.',
@@ -196,7 +212,7 @@ function transcript(thread = [], who) {
 // When she has asked about the same thing recently: point back to the plan.
 export function repeatNote(n) {
   if (!n) return '';
-  return `\n\n# Context for you (do not mention it)\nThis topic already came up ${n === 1 ? 'once' : n + ' times'} in the last 24 hours and was answered. Unless something new or worse is described, answer briefly and kindly, recap the plan in one line, and point to the next step and the appointment that will settle it. Do not re-analyse it from scratch or add new possibilities.`;
+  return `\n\n# Context for you (do not mention it)\nThis topic already came up ${n === 1 ? 'once' : n + ' times'} in the last 24 hours and was answered. Unless something new or worse is described, answer briefly and kindly, recap the plan in one line, and point to the next step and the appointment that will settle it. Do not re-analyse it from scratch, add new possibilities or search the web again; keep "detail" short and "worthKnowing" empty.`;
 }
 
 // Streams newline-delimited JSON: {type:'stage'} progress, {type:'delta'}
@@ -254,10 +270,14 @@ export default async function handler(req, res) {
         system: systemPrompt(canon),
         user: image ? [imageBlock(image), { type: 'text', text }] : text,
         onText: d => { if (d === null) rs.reset(); else { const add = rs.push(d); if (add) send({ type: 'delta', text: add }); } },
+        // Deeper thinking and more research than a quick chat: this is the
+        // answer she would otherwise go to a general chatbot for (D72, D73).
+        effort: 'high', maxTokens: 32000, searches: 6, reads: 4,
         onProgress: p => {
-          if (p.kind === 'search') send({ type: 'stage', text: `Searching trusted medical sites (${++searches})` });
-          else if (p.kind === 'results') { pages += p.n; send({ type: 'stage', text: `Found ${pages} trusted pages` }); }
+          if (p.kind === 'search') send({ type: 'stage', text: `Searching the web (${++searches})` });
+          else if (p.kind === 'results') { pages += p.n; send({ type: 'stage', text: `Found ${pages} pages` }); }
           else if (p.kind === 'fetch' || p.kind === 'read') send({ type: 'stage', text: 'Reading a source in full' });
+          else if (p.kind === 'sift') send({ type: 'stage', text: 'Weighing what I found' });
           else if (p.kind === 'writing') send({ type: 'stage', text: 'Typing' });
         },
       });

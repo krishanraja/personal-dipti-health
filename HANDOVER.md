@@ -1,5 +1,15 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-08: Ellie researches, goes deeper, gets ahead (branch `claude/app-advice-proactivity-3r732m`, D72 to D75)
+
+- [x] Open web minus a blocklist; research on every health question (6 searches, 4 page reads, effort high); newest web tools with fallbacks (`lib/ai.js`, `api/ask.js`).
+- [x] New answer fields `detail`, `helps`, `worthKnowing`; "More detail" panel (fuller picture, what helps, watch for); "Also worth knowing" in the bubble; "Anything new I should know?" opener; sites shown under Sources (`public/js/chat.js`, `public/app.css`).
+- [x] `api/ask.js` maxDuration 300 s; the phone waits 310 s.
+- [x] What's New note `2026-12-08`.
+- [x] Tests: `test/web.test.js`, more in `test/speaker.test.js`. The scripted model returns the new fields; `noscroll` opens More detail and Sources after a health question.
+- [ ] Not seen with the real model. First thing after merge: ask Ellie three real questions (tooth, tummy, "Anything new I should know?") and read the answers, timings and the `{ai, tools, searches, sources}` log line in Vercel.
+- [ ] Cost per chat after this change not measured.
+
 ## 2026-12-07: opening, redesign, What's New, Code.gs cache (PRs #11, #12)
 
 - [x] Calm opening until the record is fresh; the read starts with the session check (`app.js`, `index.html`).

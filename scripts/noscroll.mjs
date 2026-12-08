@@ -332,6 +332,15 @@ async function chatUpdate(p, vp) {
   await visibleClick(p, '#sendBtn');
   await p.waitForSelector('[data-upd-yes]', { timeout: 15000 }).catch(() => failures.push(`${vp.join('x')} no confirm card after a change was reported`));
   await check(p, vp, 'ask: confirm an update');
+  // A health question: the answer's fuller picture, what helps and its sources open below it.
+  await p.fill('#msg', 'My tooth hurts when I bite. What is going on?');
+  await visibleClick(p, '#sendBtn');
+  const more = await p.waitForSelector('.cm.bot:last-child [data-more="detail"]', { timeout: 15000 }).catch(() => null);
+  if (!more) { failures.push(`${vp.join('x')} no More detail after a health question`); return; }
+  for (const kind of ['detail', 'src']) {
+    await p.click(`.cm.bot:last-child [data-more="${kind}"]`); await wait(p, 500);
+    await check(p, vp, `ask: ${kind === 'detail' ? 'more detail' : 'sources'}`);
+  }
 }
 
 async function flowWalk(p, vp, label) {

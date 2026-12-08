@@ -539,6 +539,11 @@ h1, h2, h3, .sit-line, .brand, .card h3, .mval, .tile-big, .stat b, .sheet-title
 .bmeta svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .bmore { background: var(--card); border-radius: 18px; padding: 12px 14px; display: grid; gap: 8px; box-shadow: var(--shadow); animation: msgIn .25s ease both; }
 .bmore .pill { justify-self: start; }
+.bmore .dpara { font-size: 15.5px; line-height: 1.45; }
+.bmore .dpara b { font-weight: 700; }
+.bmore .bk + .blist, .bmore .bk + .dpara { margin-top: -2px; }
+.bmore .dpara + .bk, .bmore .blist + .bk { margin-top: 6px; }
+.bsec.worth p:last-child { font-size: 15px; line-height: 1.4; }
 .srcs { list-style: none; display: grid; gap: 6px; font-size: 14.5px; line-height: 1.35; }
 .srcs a { color: var(--accent); font-weight: 600; }
 .srcs small, .bmore .meta { color: var(--ink-3); font-size: 13px; }

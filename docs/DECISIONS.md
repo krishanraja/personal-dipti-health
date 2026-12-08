@@ -2,6 +2,17 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-08: Ellie researches, goes deeper and gets ahead (D72–D75)
+
+Krish's ask (8 Dec): "Make sure this app gives good advice and proactivity from the open internet. The user is complaining that ChatGPT feels more comprehensive, which should never be the case." What held Ellie back, read from the code: search limited to 41 allowlisted sites, used only "when nothing below covers it", at most 4 searches and 3 page reads, medium effort, and a 90-word reply with nothing behind it. Built and checked on the invented record with the scripted model only; real answers not yet seen.
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D72 | Ellie searches the open web, minus a blocklist: forums and social media, sellers, and known health misinformation sites (`BLOCKED_DOMAINS` in `lib/ai.js`). The old allowlist is now `TRUSTED_DOMAINS`, used to label what she cites; Sources shows each page's site | Krish (the ask), Claude (the blocklist) | The allowlist shut out WHO, CDC, Indian hospitals and most practical guidance. Forums stay out because they are where rabbit holes start (D3). The API takes at most 64 domains |
+| D73 | Every health question gets research by default: up to 6 searches and 4 full-page reads (each page capped at 20,000 tokens), the newest web tools first with plainer fallbacks, effort `high`, 32,000 output tokens. Small talk, thanks and repeat questions do not search. `api/ask.js` may run 300 s; the phone waits 310 s, then recovers the saved answer as before | Claude | The old prompt told her to search only as a last resort. Cost per chat rises; not measured yet (Vercel logs were not reachable from the session) |
+| D74 | Depth behind a tap, in the D15 order: the reply stays at 90 words with one step. "More detail" opens the fuller picture (120 to 300 words: what is going on, what guidance says in India and the UK, the usual plan, what is new), "What helps" (up to four everyday things checked against her medicines; never a medicine, dose or supplement) and "Watch for" (folded in; its own button is gone so three buttons fit at 320 px). D3 rules unchanged | Claude, from Krish's ask | A general chatbot feels fuller because it says more; she gets more without the calm top changing. Older saved answers still open Watch for through More detail |
+| D75 | Proactive, never alarming: "Also worth knowing", one sentence in the reply she did not ask for (something due, guidance or a safety notice on one of her medicines, a tip for a priority, a link to another part of her record); never a new possible diagnosis, a frightening number or a step she has set aside; hidden on urgent and emergency replies. An opener, "Anything new I should know?", has Ellie search two years of guidance, safety notices and research on her medicines and priorities, and say plainly when nothing changes for her | Claude, from Krish's ask | Each answer pays her back with something she did not know to ask, and the opener gives her a reason to open Ask Ellie; chats she starts count towards the North Star |
+
 ## 2026-12-04: calm reskin and the picture (D64–D71)
 
 Krish's brief (4 Dec): way less urgent, no red alerts everywhere, intelligence up tenfold ("better information: more predictive, more stitched together, more insightful"), minimal on the front end, no scroll on any device. Approved by Krish from rendered screens ("Yes looks good", 4 Dec). Built and checked on the invented record only.

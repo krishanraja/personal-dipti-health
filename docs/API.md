@@ -12,7 +12,7 @@
 - `POST /api/write {action, payload, by, opId}` proxies one Sheet write. A Dipti session is always written as "Dipti". `opId` is made once per write and kept across retries. Returns 422 `{rejected: true}` when the Sheet refuses the content (do not retry), 409 `{outdated: true}` when the Sheet's script is older than the app (keep it queued until the script is updated), and 502 when the Sheet cannot be reached (retry later).
 - `POST /api/ask {message, thread[{role, text}], threadId, rid, by, image?{data, type}}` streams NDJSON:
   - `stage`, then `delta` events with the reply text, then one `answer`, then `learned`.
-  - `answer` is `{urgency, reply, doNow[], watchFor[], askTheDoctor[], evidence[{point, ref, title, url, grade}], usedFromRecord[], replies[], learned[], results[], limits}`.
+  - `answer` is `{urgency, reply, doNow[], worthKnowing, helps[], watchFor[], askTheDoctor[], detail, evidence[{point, ref, title, url, grade, host, trusted}], usedFromRecord[], replies[], learned[], results[], limits}`. `detail` is the fuller picture (paragraphs, each led by a short label and a colon), `helps` up to four everyday things, `worthKnowing` one proactive sentence; web citations carry `host` and `trusted` (D72 to D75).
 - `GET /api/answer?rid=` recovers a reply the device missed.
 - `POST /api/note {draft, parts}` returns `{text}`: a warmer wording of her note to a doctor, or the draft unchanged if the rewrite added anything (`lib/note.js`).
 - `GET /api/status` returns `{ok, version, current, missing[]}`: whether the Sheet's script is the one this app expects.

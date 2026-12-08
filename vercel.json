@@ -3,7 +3,7 @@
   "cleanUrls": true,
   "functions": {
     "api/ask.js": {
-      "maxDuration": 180,
+      "maxDuration": 300,
       "includeFiles": "knowledge/**"
     },
     "api/photo.js": {

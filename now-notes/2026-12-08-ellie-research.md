@@ -1,0 +1,15 @@
+# 2026-12-08: Ellie researches, goes deeper, gets ahead (D72 to D75)
+
+Status: built and pushed on branch `claude/app-advice-proactivity-3r732m`; not merged, not live. Checked on the invented record with the scripted model only.
+
+- Krish (8 Dec): "Make sure this app gives good advice and proactivity from the open internet. The user is complaining that ChatGPT feels more comprehensive, which should never be the case."
+- Root cause, read from the code: web search limited to 41 allowlisted sites, used only "when nothing below covers it", at most 4 searches and 3 page reads, medium effort, a 90-word reply with nothing behind it, and no instruction to volunteer anything.
+- Web (`lib/ai.js`): open web minus `BLOCKED_DOMAINS` (forums, social media, sellers, misinformation sites); `TRUSTED_DOMAINS` now labels citations. Newest web tools (`_20260318`) first, then `_20260209`, then the basic ones, then none. Up to 6 searches and 4 page reads; effort `high`; 32,000 output tokens; `api/ask.js` may run 300 s and the phone waits 310 s.
+- Prompt (`api/ask.js`): research every health question, prefer guideline bodies, regulators, major hospitals and journals, and check everything against her record. New fields: `detail` (the fuller picture), `helps` (everyday things, never medicines or supplements), `worthKnowing` (one proactive line). "Anything new I should know?" searches two years of guidance and safety notices on her medicines and priorities. Repeat questions do not search again. D3 rules unchanged.
+- Chat (`public/js/chat.js`): "Also worth knowing" in the bubble (not on urgent or emergency replies); "More detail" opens the fuller picture, What helps and Watch for (its own button folded in, so three buttons fit at 320 px); Sources show each page's site; the panel scrolls into view; the new opener is second in the starters. What's New note `2026-12-08` tells Dipti.
+- Checks: `npm test` 175/175; `simulate` 32/32; screenshots at 390x844 of the starters, an answer, More detail, Sources and "Anything new"; `noscroll --core` (now opens More detail and Sources after a health question): see HANDOVER for the count.
+- Not verified: real model answers, how long a real answer takes with research on, cost per chat, and whether the AI Gateway accepts the `_20260318` tools (it falls back to older ones if it refuses with a 400). Vercel runtime logs were not reachable from this session.
+
+Next: Krish to look at the branch (screens in the PR), then merge. Straight after merge, ask Ellie three real questions (tooth, tummy, "Anything new I should know?"), read the answers, and read the `{ai, tools, searches, sources, usage}` log line for each in Vercel.
+
+North Star check (2026-12-08): aims at the weekly-use number directly. Chats Dipti starts are rows credited to her, so every question she brings to Ellie instead of a general chatbot counts, and the new opener gives her a reason to start one. Not measured this session (no Sheet read); last reading 3 Dec, 1 active day of a target of 2 for the week of 30 Nov.
