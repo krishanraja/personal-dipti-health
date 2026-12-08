@@ -46,8 +46,11 @@ function chat(msg, image, prompt) {
   } : {
     reply: `Not an emergency. Pain on biting, with no swelling or fever, fits a cracked tooth, which is common and treatable. The faster route is a second opinion from an endodontist (root-canal specialist) in Pune, rather than waiting three months.`,
     urgency: 'routine', doNow: ['Book an endodontist this week. Ask for a bite test and a fresh X-ray of the tooth.'], watchFor: ['Face swelling or fever: see a dentist the same day.'], askTheDoctor: ['Would a crown protect the tooth?'],
-    evidence: [{ point: 'Cracked teeth often do not show on X-rays', ref: '1' }], usedFromRecord: ['Scan suggested a possible hairline crack'],
+    evidence: [{ point: 'Cracked teeth often do not show on X-rays', ref: '1' }, { point: 'A crown is the usual fix for a cracked tooth', ref: 'https://guidance.example.org/cracked-tooth' }], usedFromRecord: ['Scan suggested a possible hairline crack'],
     replies: ['How do I find one?', 'Can I take a painkiller?', 'What about my steroids?'],
+    worthKnowing: `${you ? 'Your' : "Dipti's"} steroid card is worth taking to the dentist, so they can plan around it.`,
+    helps: ['Chew on the other side for now, so the crack is not pushed open.', 'Avoid very hot or ice-cold drinks; sudden temperature change sets off the pain.', 'Keep cleaning gently around it; a clean tooth settles faster.'],
+    detail: `What is going on: pain on biting that eases at rest is the classic pattern of a cracked tooth. The crack flexes on biting, which is why it hurts then and not otherwise.\n\nWhat the guidance says: UK and Indian dental guidance both send cracked teeth to a root-canal specialist when the pain lasts. A bite test and a fresh X-ray tell them how deep it goes.\n\nThe usual plan: a crown to hold the tooth together is the common fix. If the crack reaches the nerve, a root canal comes first.`,
     learned: /night guard|since|every/.test(m) ? [{ topic: 'symptom', fact: 'Tooth pain worst on biting, eases at rest (Nov 2026)' }] : [], results: [], limits: 'Only an examination can confirm a crack.',
   };
   if (/tummy|stomach|liver|abdom|right side/.test(m)) return {
@@ -55,6 +58,14 @@ function chat(msg, image, prompt) {
     urgency: 'soon', doNow: ['Ask the gastroenterologist for the stool test results and a plan for the pain.'], watchFor: ['Yellow eyes, black stools or fever: call the doctor today.'], askTheDoctor: ['What else could cause this pain, and what is the plan?'],
     evidence: [{ point: 'A normal ultrasound rules out gallstones', ref: 'general' }], usedFromRecord: ['Ultrasound normal gallbladder'],
     replies: ['It has been weeks', 'Is it my medicines?', 'Thanks'], learned: [], results: [], limits: 'Only an examination can say more.',
+  };
+  if (/anything new|what'?s new|update me/.test(m)) return {
+    reply: `I checked the latest guidance on ${her} medicines and ${you ? 'your' : 'her'} three priorities. One thing is new and useful, nothing is worrying, and nothing changes ${her} plan.`,
+    urgency: 'routine', doNow: [], watchFor: [], askTheDoctor: ['Is the newer guidance on steroid sick days different from my card?'],
+    worthKnowing: '', helps: [],
+    detail: `What is new: steroid sick-day guidance was refreshed this year. It is clearer about when to double the dose and when to call.\n\nWhat it means for ${you ? 'you' : 'Dipti'}: nothing changes today. It is worth checking ${her} card matches it at the next visit.`,
+    evidence: [{ point: 'Steroid sick-day guidance was refreshed', ref: 'https://guidance.example.org/steroid-sick-days' }], usedFromRecord: ['On long-term steroids'],
+    replies: ['Show me the sick-day rules', 'Thanks'], learned: [], results: [], limits: '',
   };
   if (/thank/.test(m)) return { reply: `Any time, ${you ? 'Dipti' : 'and thanks for helping'}. I'm here whenever ${she} needs me.`, urgency: 'routine', doNow: [], watchFor: [], askTheDoctor: [], evidence: [], usedFromRecord: [], replies: ['What is my next step?', 'How are my results?'], learned: [], results: [], limits: '' };
   return {
@@ -81,12 +92,14 @@ export async function mockComplete({ system, user, onProgress = () => {}, onText
   if (/THINK_IT_THROUGH/.test(system)) out = think(prompt);
   else if (/"unreadable": "/.test(system)) out = { kind: 'lab report', summary: 'A liver and sugar blood test from 2 November. Both are better than before.', results: PHOTO_ROWS, unreadable: '' };
   else {
-    if (web && /cost|price|where/i.test(msg)) { onProgress({ kind: 'search' }); await sleep(300); onProgress({ kind: 'results', n: 5 }); }
+    // Health questions get a web search first, as the real prompt asks.
+    if (web && !/^(thanks|thank you|ok|okay)\b/i.test(msg)) { onProgress({ kind: 'search' }); await sleep(300); onProgress({ kind: 'results', n: 5 }); }
     await sleep(400);
     out = chat(msg, image, prompt);
   }
   const text = JSON.stringify(out);
   onText(null); onProgress({ kind: 'writing' });
   for (let i = 0; i < text.length; i += 24) { onText(text.slice(i, i + 24)); await sleep(12); }
-  return { text, model: 'mock', tools: 'none', sources: [] };
+  const sources = [...text.matchAll(/https:\/\/guidance\.example\.org\/[a-z-]+/g)].map(m => ({ url: m[0], title: 'Example guidance' }));
+  return { text, model: 'mock', tools: sources.length ? 'search+fetch' : 'none', sources };
 }

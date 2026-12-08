@@ -30,3 +30,41 @@ test('pack ids cite their source; invented links are dropped', () => {
   assert.deepEqual(a.evidence[0], { point: 'p', ref: 'IX01', title: 'Crisis risk', grade: 'A', url: 'https://example.org/s1' });
   assert.deepEqual(a.evidence[1], { point: 'q', ref: 'general' });
 });
+
+test('Ellie researches health questions on the web and is told how to weigh sources', () => {
+  const p = systemPrompt({ evidence: [], sources: [] });
+  assert.match(p, /For any health question[\s\S]*search the web before you answer/);
+  assert.match(p, /Never rely on forums, social media, sellers or a single blog/);
+  assert.match(p, /Check everything you find against her record/);
+  assert.doesNotMatch(p, /only when they would make the reply better/);
+});
+test('Ellie goes a step ahead without alarm, and keeps depth behind a tap', () => {
+  const p = systemPrompt({ evidence: [], sources: [] });
+  assert.match(p, /"worthKnowing"[\s\S]*Never a new possible diagnosis/);
+  assert.match(p, /"detail" is the fuller picture/);
+  assert.match(p, /"helps"[\s\S]*No medicines, doses or supplements here/);
+  assert.match(p, /When she asks what is new/);
+  assert.match(p, /reply at most 90 words/);
+});
+test('a repeated question does not trigger fresh research', () => {
+  assert.match(repeatNote(1), /search the web again/);
+});
+test('depth fields are kept and capped', () => {
+  const a = clean({ reply: 'x', detail: 'd'.repeat(5000), helps: ['a', 'b', 'c', 'd', 'e', 7], worthKnowing: 'w'.repeat(900), evidence: Array.from({ length: 9 }, (_, i) => ({ point: 'p' + i, ref: 'general' })) });
+  assert.equal(a.detail.length, 3000);
+  assert.deepEqual(a.helps, ['a', 'b', 'c', 'd']);
+  assert.equal(a.worthKnowing.length, 400);
+  assert.equal(a.evidence.length, 6);
+  const empty = clean({ reply: 'x' });
+  assert.equal(empty.detail, '');
+  assert.deepEqual(empty.helps, []);
+  assert.equal(empty.worthKnowing, '');
+});
+test('web citations carry their site and whether it is a trusted body', () => {
+  const web = [{ url: 'https://www.nhs.uk/conditions/x/', title: 'NHS page' }, { url: 'https://www.healthline.com/y', title: 'Blog' }];
+  const a = withSources(clean({ reply: 'x', evidence: [{ point: 'p', ref: 'https://www.nhs.uk/conditions/x' }, { point: 'q', ref: 'https://www.healthline.com/y' }] }), web, null);
+  assert.equal(a.evidence[0].host, 'nhs.uk');
+  assert.equal(a.evidence[0].trusted, true);
+  assert.equal(a.evidence[1].host, 'healthline.com');
+  assert.equal(a.evidence[1].trusted, false);
+});

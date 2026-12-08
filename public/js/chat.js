@@ -147,6 +147,14 @@ function dayLine(ts, prev) {
 
 function list(items) { return `<ol class="blist">${items.map(t => `<li><span>${linkify(t)}</span></li>`).join('')}</ol>`; }
 
+// The fuller picture: paragraphs, each led by a short label ("What is going on:").
+function paras(text) {
+  return String(text || '').split(/\n\s*\n|\n/).map(p => p.trim()).filter(Boolean).map(p => {
+    const m = /^([^:.!?]{2,40}):\s+(.+)$/s.exec(p);
+    return m && m[1].split(/\s+/).length <= 6 ? `<p class="dpara"><b>${esc(m[1])}.</b> ${linkify(m[2][0].toUpperCase() + m[2].slice(1))}</p>` : `<p class="dpara">${linkify(p)}</p>`;
+  }).join('');
+}
+
 function leffyBody(m) {
   if (m.pending) {
     return `<div class="bubble typing"><span class="btext stream">${esc(m.text || '')}</span>${m.text ? '' : '<span class="dots"><i></i><i></i><i></i></span>'}</div>`;
@@ -161,11 +169,12 @@ function leffyBody(m) {
       <p class="btext">${linkify(a.reply || '')}</p>
       ${a.doNow?.length ? `<div class="bsec"><p class="bk">Do this</p>${list(a.doNow)}</div>` : ''}
       ${hot && c ? `<div class="bsec who"><p class="bk">${esc(c.title)}</p>${c.lines.map(l => `<p>${linkify(l)}</p>`).join('')}</div>` : ''}
+      ${a.worthKnowing && !hot ? `<div class="bsec worth"><p class="bk">Also worth knowing</p><p>${linkify(a.worthKnowing)}</p></div>` : ''}
     </div>
     ${a.results?.length ? resultsCard(m) : ''}
     ${a.updates?.length ? updatesCard(m) : ''}
-    ${m.answer && (a.watchFor?.length || a.askTheDoctor?.length || a.evidence?.length || a.limits) ? `<div class="bmeta">
-      ${a.watchFor?.length ? '<button data-more="watch">Watch for</button>' : ''}
+    ${m.answer && (a.detail || a.helps?.length || a.watchFor?.length || a.askTheDoctor?.length || a.evidence?.length || a.limits) ? `<div class="bmeta">
+      ${a.detail || a.helps?.length || a.watchFor?.length ? '<button data-more="detail">More detail</button>' : ''}
       ${a.askTheDoctor?.length ? '<button data-more="doctor">Ask the doctor</button>' : ''}
       ${a.evidence?.length || a.limits ? '<button data-more="src">Sources</button>' : ''}
     </div><div class="bmore" hidden></div>` : ''}`;
@@ -269,17 +278,24 @@ function wireMsg(n) {
     b.setAttribute('aria-expanded', 'true');
     box.innerHTML = moreHtml(m.answer, kind); box.hidden = false;
     box.querySelector('[data-addq]')?.addEventListener('click', ev => addQuestions(m.answer.askTheDoctor, ev.target));
-    scrollDown();
+    // Bring what opened into view: a long panel starts at its buttons.
+    const t = $('#thread', el);
+    requestAnimationFrame(() => {
+      const top = b.closest('.bmeta').getBoundingClientRect().top - t.getBoundingClientRect().top + t.scrollTop - 8;
+      const fit = t.scrollHeight - t.clientHeight;
+      t.scrollTo({ top: Math.min(fit, box.offsetHeight + 60 > t.clientHeight ? top : Math.max(t.scrollTop, top + box.offsetHeight + 60 - t.clientHeight)), behavior: 'smooth' });
+    });
   });
   const save = n.querySelector('[data-saveres]');
   if (save) save.onclick = () => saveResults(m, n);
 }
 
 function moreHtml(a, kind) {
-  if (kind === 'watch') return `<p class="bk">Watch for</p>${list(a.watchFor)}`;
+  // The fuller picture, what she can do herself, then the signs to act on.
+  if (kind === 'detail') return `${a.detail ? `<p class="bk">The fuller picture</p>${paras(a.detail)}` : ''}${a.helps?.length ? `<p class="bk">What helps</p>${list(a.helps)}` : ''}${a.watchFor?.length ? `<p class="bk">Watch for</p>${list(a.watchFor)}` : ''}`;
   if (kind === 'doctor') return `<p class="bk">Ask the doctor</p>${list(a.askTheDoctor)}<button class="pill" data-addq>Add to ${isDipti() ? 'my' : "Dipti's"} questions</button>`;
   return `<p class="bk">Where this comes from</p>
-    ${a.evidence?.length ? `<ul class="srcs">${a.evidence.map(e => `<li>${esc(e.point)}${e.url ? ` <a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(String(e.title || 'source').split(/[-|:]/)[0].trim().slice(0, 48))}</a>` : e.ref && e.ref !== 'general' ? ` <small>${esc(e.title || e.ref)}</small>` : ' <small>general medical knowledge</small>'}${e.grade ? ` <small>· grade ${esc(e.grade)}</small>` : ''}</li>`).join('')}</ul>` : ''}
+    ${a.evidence?.length ? `<ul class="srcs">${a.evidence.map(e => `<li>${esc(e.point)}${e.url ? ` <a href="${esc(e.url)}" target="_blank" rel="noopener"><span>${esc(String(e.title || 'source').split(/[-|:]/)[0].trim().slice(0, 48))}</span>${e.host ? ` <small>${esc(e.host)}</small>` : ''}</a>` : e.ref && e.ref !== 'general' ? ` <small>${esc(e.title || e.ref)}</small>` : ' <small>general medical knowledge</small>'}${e.grade ? ` <small>${e.url ? 'Grade' : '· grade'} ${esc(e.grade)}</small>` : ''}</li>`).join('')}</ul>` : ''}
     ${a.usedFromRecord?.length ? `<p class="meta">From your record: ${esc(a.usedFromRecord.join(' · '))}</p>` : ''}
     ${a.limits ? `<p class="meta">${esc(a.limits)}</p>` : ''}`;
 }
@@ -291,11 +307,13 @@ function starters() {
   const mine = isDipti(), out = [];
   const pr = priorities(canon).filter(p => p.status !== 'done');
   if (pr[0]) out.push(`What's my next step for ${mine ? 'my' : "Dipti's"} ${pr[0].title.toLowerCase()}?`.replace(/my (my|her) /i, 'my '));
+  // Ellie looks across the web for what has changed for her medicines and priorities.
+  out.push(mine ? 'Anything new I should know?' : 'Anything new Dipti should know?');
   const ci = lastCheckin(canon);
   if (ci && Date.now() - new Date(ci.ts).getTime() < 2 * 86400000 && ci.fatigue >= 6) out.push(mine ? 'Why am I so tired?' : 'Why is Dipti so tired?');
   out.push(mine ? 'What should I ask at my next appointment?' : 'What should Dipti ask her doctors?');
   if (pr[1]) out.push(`Tell me about ${mine ? 'my' : "Dipti's"} ${pr[1].title.toLowerCase()}`);
-  return out.slice(0, 3);
+  return out.slice(0, 4);
 }
 
 function renderSuggest() {
@@ -487,7 +505,7 @@ function retry(m) {
 async function streamAsk(body, onStage, onDelta, onLearned) {
   const r = await fetch('/api/ask', {
     method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body), signal: AbortSignal.timeout(190000),
+    body: JSON.stringify(body), signal: AbortSignal.timeout(310000),
   });
   if (r.status === 401) { ctx.showLogin(); throw Object.assign(new Error('login required'), { status: 401 }); }
   if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
