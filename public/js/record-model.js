@@ -72,6 +72,10 @@ export function historyEvents(canon) {
       ev.push({ key: k, ts: n.tsUTC, kind: 'note', title: n.tag === 'step-paused' ? (n.by === 'Dipti' ? 'You set a step aside' : `${n.by} set a step aside`) : 'Step back on', detail: clip(noteSummary(n).replace(/^(SET ASIDE|BACK ON):\s*/, ''), 110) });
     } else if (n.tag === TAGS.journal) {
       ev.push({ key: k, ts: n.tsUTC, kind: 'note', title: n.by === 'Dipti' ? 'You wrote' : `${n.by} wrote`, detail: clip(text.replace(/\nJID: \S+$/, ''), 110) });
+    } else if (n.tag === 'voice') {
+      ev.push({ key: k, ts: n.tsUTC, kind: 'note', title: n.by === 'Dipti' ? 'You said' : `${n.by} said`, detail: clip(noteSummary(n).replace(/^VOICE:\s*/, ''), 110) });
+    } else if (n.tag === 'signal') {
+      continue;
     } else if (n.tag === TAGS.says) {
       ev.push({ key: k, ts: n.tsUTC, kind: 'note', title: n.by === 'Dipti' ? 'You noted' : `${n.by} noted`, detail: clip(text.replace(/^DIPTI SAYS:\s*/, ''), 90) });
     } else {

@@ -24,8 +24,8 @@ Dipti, day to day. Krish signs in to help, and his entries are credited to him.
 
 ## Where it is right now
 
-<!-- north-star-state {"week_of":"2026-11-02","week_target":1,"current":1,"urgency":"U3","urgency_reason":"Read from her Sheet on 8 Nov: one day with entries by Dipti this week (3 Nov, 16 rows), on the week's target of 1, but nothing since 3 Nov and only two check-ins ever; urgency is Claude's reading, not yet checked against the harness contract"} -->
-North Star: **proposed, not set** (see `docs/NORTH_STAR.md`). Measured from her Sheet on 8 Nov, counting days with an entry by Dipti: week of 26 Oct, 2 days (24 rows); week of 2 Nov, 1 day so far (3 Nov, 16 rows), which meets this week's target of 1. Nothing since 3 Nov, and only two check-ins in total. Urgency U3 (Claude's reading).
+<!-- north-star-state {"week_of":"2026-12-14","week_target":2,"current":0,"urgency":"U3","urgency_reason":"Read from her Sheet on 17 Dec: week of 7 Dec had 3 days with entries by Dipti (8, 10, 11 Dec), above that week's target of 2; week of 14 Dec has none so far with four days left; urgency is Claude's reading, not yet checked against the harness contract"} -->
+North Star: **proposed, not set** (see `docs/NORTH_STAR.md`). Measured from her Sheet on 17 Dec, counting days with an entry by Dipti: week of 7 Dec, 3 days (8, 10 and 11 Dec), above the target of 2; week of 14 Dec, none yet with four days left (target 2). Rows Claude writes are credited "Claude (for Krish)" and do not count. Urgency U3 (Claude's reading).
 
 What is built and verified locally:
 
@@ -46,6 +46,7 @@ Results (8 Nov, invented fixture): `npm test` 111/111 (also under TZ=Asia/Kolkat
 
 ## What changed recently
 
+- 17 Dec 2026 (branch `claude/relaxed-davinci-y07i11`, not merged): Talk to me. Today on a phone is a greeting, one big button to speak (or type), and one card at a time; What I heard sorts a spoken note into feelings, body, tablets and worries for her to confirm; one-tap questions feed clues her doctors can test; the signal-matrix look across the app; the December research pack loaded into her Sheet (D77 to D81). Mock r1 approved by Krish.
 - 8 Dec 2026 (branch `claude/app-advice-proactivity-3r732m`, not merged): one answer, written once, and quick (D76). Research only when it adds something, 3 searches and 1 page at most, effort medium; a draft replaced by a later search is withdrawn from the phone; the answer streams into its final bubble and only the sections fade in; the reply is short paragraphs. After Krish found PR #18 slow and saw a draft answer swapped for a second one.
 - 8 Dec 2026 (live, PR #18): Ellie researches every health question across the open web (minus forums, social media, sellers and misinformation sites), checks it against her record, and gives more depth behind a tap (More detail: the fuller picture, what helps, watch for), one proactive "Also worth knowing" line, and an "Anything new I should know?" opener (D72 to D75).
 - 8 Nov 2026: daily check-in reminder by email, off until armed (D54).

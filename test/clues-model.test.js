@@ -1,0 +1,58 @@
+// Clues (public/js/clues-model.js): one-tap signals count towards the clues in
+// her Sheet, honestly: one per signal per day, only in the last two weeks,
+// and a clue's dots are that count. Invented records only.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { signalsFrom, support, dueSignals, clueForNote, whyLine, signal, clueRows } from '../public/js/clues-model.js';
+import { fixture } from '../scripts/fixture.mjs';
+
+const day = '2026-12-10';
+const tap = (id, answer, d = day) => ({ tsUTC: `${d}T06:00:00.000Z`, by: 'Dipti', tag: 'signal', text: `SIGNAL: ${id}\nDATA: ${JSON.stringify({ signal: id, answer, day: d })}` });
+const voice = (data, d = day) => ({ tsUTC: `${d}T06:00:00.000Z`, by: 'Dipti', tag: 'voice', text: `VOICE: words\nDATA: ${JSON.stringify({ day: d, ...data })}` });
+const withNotes = notes => ({ ...fixture(), notes });
+
+test('the fixture carries clue rows keyed by their HYP_ tag', () => {
+  const rows = clueRows(fixture());
+  assert.ok(rows.HYP_SODIUM && rows.HYP_ADRENAL && rows.HYP_BRUXISM);
+});
+
+test('taps and voice notes both become signals', () => {
+  const c = withNotes([tap('dizzy_standing', 'yes'), voice({ symptoms: [{ key: 'SYM_HEADACHE' }], signals: { jaw_tight: 'little' } })]);
+  const s = signalsFrom(c).map(x => `${x.id}:${x.answer}:${x.from}`).sort();
+  assert.deepEqual(s, ['dizzy_standing:yes:tap', 'headache:yes:voice', 'jaw_tight:little:voice']);
+});
+
+test('support counts one per signal per day, inside two weeks, and only fitting answers', () => {
+  const c = withNotes([
+    tap('dizzy_standing', 'yes'), tap('dizzy_standing', 'yes'), // same day twice: once
+    tap('dizzy_standing', 'no', '2026-12-09'),                   // does not fit
+    tap('headache', 'yes', '2026-12-08'),                        // fits sodium
+    tap('dizzy_standing', 'yes', '2026-11-20'),                  // too old
+  ]);
+  assert.equal(support(c, 'HYP_SODIUM', day), 2);
+  assert.equal(support(c, 'HYP_ADRENAL', day), 1);
+  assert.equal(support(c, 'HYP_RLS', day), 0);
+});
+
+test("today's questions skip what she already answered and only ask about clues she has", () => {
+  const due = dueSignals(withNotes([tap('dizzy_standing', 'yes')]), day, 10).map(s => s.id);
+  assert.ok(!due.includes('dizzy_standing'));
+  assert.ok(!due.includes('leg_urge'), 'no restless-legs clue in the fixture');
+  assert.ok(!due.includes('hair_pull'), 'hair pulling is asked only once mentioned');
+  assert.ok(due.includes('headache'));
+  assert.deepEqual(dueSignals({ ...fixture(), evidence: [] }, day), []);
+});
+
+test('the why line names the clue in everyday words', () => {
+  assert.equal(whyLine(fixture(), signal('dizzy_standing')), 'This helps with your sodium clue.');
+});
+
+test('a voice note adds to the clue it fits most, and names only fitting symptoms', () => {
+  const heard = { symptoms: [{ key: 'SYM_TOOTH', label: 'Tooth' }, { key: 'SYM_DIZZY', label: 'Dizzy on standing' }, { key: 'SYM_HEADACHE', label: 'Headache' }], signals: { dizzy_standing: 'yes' } };
+  const c = clueForNote(withNotes([tap('headache', 'yes', '2026-12-08')]), heard, day);
+  assert.equal(c.key, 'HYP_SODIUM');
+  assert.deepEqual(c.fits.sort(), ['SYM_DIZZY', 'SYM_HEADACHE']);
+  assert.equal(c.count, 3); // the earlier headache, plus dizziness and headache today
+  assert.equal(c.dots, 3);
+  assert.equal(clueForNote(fixture(), { symptoms: [{ key: 'SYM_TOOTH' }], signals: {} }, day), null);
+});

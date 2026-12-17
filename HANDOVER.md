@@ -1,5 +1,17 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-17: Talk to me, clues and the signal floor (branch `claude/relaxed-davinci-y07i11`, D77 to D81)
+
+- [x] Research pack loaded into her Sheet (Evidence, Sources, Changelog), additive (D81).
+- [x] Mock r1 approved by Krish; kept outside the repo (real record facts).
+- [x] Today on a phone: greeting, Talk to me, the one-card deck (`public/js/home.js`, D77).
+- [x] Talk to me and What I heard (`public/js/talk.js`, `lib/hear.js`, `api/hear.js`, D78); recorder pause and a five-minute limit (`public/js/recorder.js`).
+- [x] Clues engine (`public/js/clues-model.js`, D79); invented clue rows in `scripts/fixture.mjs`; scripted model answers `WHAT_I_HEARD`.
+- [x] Signal floor (`public/signal.css`, `public/fonts/`, D80); What's New note `2026-12-17`.
+- [x] `npm test` 189/189; `simulate` 32/32; `noscroll` updated for the new Today (deck pages, the picture card, typed Talk to me and every page of What I heard). See the now-note for its results.
+- [ ] Not seen with the real model, a real microphone or Hindi and Marathi speech. First after merge: Krish speaks one note in mixed Hindi and English and reads What I heard.
+- [ ] Not built yet: Clues and Map surfaces (each needs a mock), weekly Drive pull of transcripts and results, Ellie reading the decoder rows, live words while she speaks.
+
 ## 2026-12-08 (later): one answer, written once, and quick (branch `claude/app-advice-proactivity-3r732m`, D76)
 
 - [x] Research only when it adds something; at most 3 searches and 1 page read, all before any writing; plain web tools; effort medium (`lib/ai.js`, `api/ask.js`).
