@@ -1,5 +1,5 @@
-// Today on a phone (mock r1, approved 17 Dec 2026): a greeting, one big
-// "Talk to me" button, and below it one card at a time: today's one-tap
+// Today on a phone (mock r2, approved 17 Dec 2026): a greeting, the rose
+// Talk to me card, and below it one card at a time: today's one-tap
 // questions for her clues, then her one step, anything due, things to check
 // and the check-in. Wide screens keep the overview (dashboard.js).
 import { openTalk, pending } from './talk.js';
