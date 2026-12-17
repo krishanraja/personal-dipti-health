@@ -1,6 +1,6 @@
 # HANDOVER: for the next AI taking over
 
-## 2026-12-17: Talk to me, clues and the signal floor (branch `claude/relaxed-davinci-y07i11`, D77 to D81)
+## 2026-12-17: Talk to me, clues and the signal board (live, PR #21, D77 to D81)
 
 - [x] Research pack loaded into her Sheet (Evidence, Sources, Changelog), additive (D81).
 - [x] Mock r1 approved by Krish; kept outside the repo (real record facts).
