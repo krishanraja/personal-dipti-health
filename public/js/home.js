@@ -13,7 +13,11 @@ import { pager } from './pager.js';
 import { pictureItems, openPicture } from './picture.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const MIC = '<svg width="30" height="42" viewBox="0 0 30 42" aria-hidden="true"><rect x="8" y="2" width="14" height="24" rx="7"/><path d="M2 20c0 7.2 5.8 13 13 13s13-5.8 13-13M15 33v7"/></svg>';
+const MIC = '<svg viewBox="0 0 30 42" aria-hidden="true"><rect x="8" y="2" width="14" height="24" rx="7"/><path d="M2 20c0 7.2 5.8 13 13 13s13-5.8 13-13M15 33v7"/></svg>';
+const ARROW = '<span class="bd-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></span>';
+// The board's Head: kicker, title, a line under it; an arrow when the card opens something.
+const head = (kick, title, sub = '', arrow = false) => `<div class="bd-head"><div><p class="bd-kick">${esc(kick)}</p><p class="bd-t19">${esc(title)}</p>${sub ? `<p class="bd-p13">${esc(sub)}</p>` : ''}</div>${arrow ? ARROW : ''}</div>`;
+const card = (attrs, inner) => `<section class="bd-card hc" ${attrs}>${inner}</section>`;
 const firstSentence = t => { const m = String(t || '').match(/^.+?[.!?](\s|$)/); return m ? m[0].trim() : String(t || '').trim(); };
 
 export function renderHome(root, ctx, h) {
@@ -30,32 +34,35 @@ export function renderHome(root, ctx, h) {
   if (canon) {
     // A run of bad days is today's, so it leads.
     const run = h.visibleRun(canon);
-    if (run) cards.push({ html: `<section class="hc" data-run><p class="kick">This week</p><p class="hq">${esc(firstSentence(run.todo))}</p><p class="hwhy">${esc(run.title)}.</p>
-      <div class="hp"><button class="pl on" data-run-ok>Done</button>${you ? '<button class="pl" data-run-share>Let Krish know</button>' : ''}</div></section>`, run });
-    for (const s of dueSignals(canon, today, 2)) cards.push({ html: `<section class="hc"><p class="kick">One tap</p><p class="hq">${esc(s.q)}</p>
-      <div class="hp">${s.options.map(([v, l]) => `<button class="pl" data-sig="${esc(s.id)}" data-a="${esc(v)}">${esc(l)}</button>`).join('')}</div>
-      <p class="hwhy">${esc(whyLine(canon, s))}</p></section>` });
+    if (run) cards.push({ html: card('data-run', `${head('This week', firstSentence(run.todo), `${run.title}.`)}
+      <div class="hc-acts"><button class="bd-btn ink" data-run-ok>Done</button>${you ? '<button class="bd-btn" data-run-share>Let Krish know</button>' : ''}</div>`), run });
+    for (const s of dueSignals(canon, today, 2)) cards.push({ html: card('', `${head('One tap', s.q, whyLine(canon, s))}
+      <div class="bd-seg" role="group" aria-label="${esc(s.q)}">${s.options.map(([v, l]) => `<button data-sig="${esc(s.id)}" data-a="${esc(v)}">${esc(l)}</button>`).join('')}</div>`) });
     const pr = priorities(canon).filter(p => p.status !== 'done');
     const lead = pr.find(p => { const st = stepState(canon, p, today); return st?.state !== 'paused' && st?.state !== 'done'; });
-    if (lead?.nextStep) cards.push({ html: `<section class="hc" data-p="${esc(lead.id)}"><p class="kick">Your one step</p><p class="hq">${esc(firstSentence(lead.nextStep))}</p>
-      <div class="hp"><button class="pl on" data-done="${esc(lead.id)}">Done</button><button class="pl" data-notnow="${esc(lead.id)}">Not now</button></div></section>` });
+    if (lead?.nextStep) cards.push({ html: card(`data-p="${esc(lead.id)}"`, `${head('Your one step', firstSentence(lead.nextStep))}
+      <div class="hc-acts"><button class="bd-btn ink" data-done="${esc(lead.id)}">Done</button><button class="bd-btn" data-notnow="${esc(lead.id)}">Not now</button></div>`) });
     const due = dueItems(canon, today);
-    if (due.length) cards.push({ html: `<section class="hc" data-due><p class="kick">Due</p><p class="hq">${esc(due.length === 1 ? `${due[0].title} is due.` : `${due.length} things are due.`)}</p><p class="hwhy">${esc(due.slice(0, 3).map(d => d.title).join(', '))}</p></section>` });
+    if (due.length) cards.push({ html: card('data-due', head('Due', due.length === 1 ? `${due[0].title} is due.` : `${due.length} things are due.`, due.slice(0, 3).map(d => d.title).join(', '), true)) });
     const facts = factsToday(canon);
-    if (facts.length) cards.push({ html: `<section class="hc" data-facts><p class="kick">Still right?</p><p class="hq">${facts.length} ${facts.length === 1 ? 'detail' : 'details'} to check.</p><p class="hwhy">A tap each to say yes or change it.</p></section>`, facts });
+    if (facts.length) cards.push({ html: card('data-facts', head('Still right?', `${facts.length} ${facts.length === 1 ? 'detail' : 'details'} to check.`, 'A tap each to say yes or change it.', true)) });
     const pics = pictureItems(canon).filter(x => x.kind !== 'run');
-    if (pics.length) cards.push({ html: `<section class="hc" data-picture><p class="kick">Your picture</p><p class="hq">${pics.length === 1 ? 'One thing stands out in your record.' : `${pics.length} things stand out in your record.`}</p><p class="hwhy">Tap to see them, and to think them through.</p></section>` });
+    if (pics.length) cards.push({ html: card('data-picture', head('Your picture', pics.length === 1 ? 'One thing stands out in your record.' : `${pics.length} things stand out in your record.`, 'See them, and think them through.', true)) });
     const ci = lastCheckin(canon);
-    if (!(ci && localDay(ci.ts) === today)) cards.push({ html: `<section class="hc" data-check><p class="kick">Check-in</p><p class="hq">How is today, in 30 seconds?</p><p class="hwhy">Tooth, tummy, tiredness, sleep and mood.</p></section>` });
-    cards.push({ html: `<section class="hc" data-more><p class="kick">Something specific</p><p class="hq">A medicine change, a result or an appointment?</p><p class="hwhy">Tap to add it.</p></section>` });
+    if (!(ci && localDay(ci.ts) === today)) cards.push({ html: card('data-check', head('Check-in', 'How is today, in 30 seconds?', 'Tooth, tummy, tiredness, sleep and mood.', true)) });
+    cards.push({ html: card('data-more', head('Something specific', 'A medicine change, a result or an appointment?', '', true)) });
   }
 
   root.innerHTML = `<div class="home2">
-    <header class="h2-hello"><p class="kick">${esc(date)}</p><h1 class="serif">${esc(hello)},${name ? ` <br><em>${esc(name)}.</em>` : ''}</h1>
-      <p class="h2-lede">${you ? "Tell me about today, however it comes out. I'll file it and look for clues." : `Tell me how ${name === 'Dipti' ? 'she' : 'Dipti'} is doing today. I'll file it and look for clues.`}</p></header>
-    <div class="tx-wrap"><button class="tx" type="button" data-talk aria-label="${waiting ? 'Finish your note' : 'Talk to me'}">
-      <span class="tx-in">${MIC}<b>${waiting ? 'Finish your note' : 'Talk to me'}</b><span>${waiting ? 'It is kept on this phone' : 'Tap and speak'}</span></span></button>
-      <button class="type-link" type="button" data-type>or type instead</button></div>
+    <header class="h2-hello"><p class="bd-kick">${esc(date)}</p><h1 class="bd-h1">${esc(hello)}${name ? `, ${esc(name)}` : ''}.</h1>
+      <p class="bd-p">${you ? "Tell me about today, however it comes out. I'll file it and look for clues." : `Tell me how Dipti is doing today. I'll file it and look for clues.`}</p></header>
+    <div class="bd-card bd-grain tx-card">
+      <button class="tx-main" type="button" data-talk aria-label="${waiting ? 'Finish your note' : 'Talk to me'}">
+        <span class="bd-head"><span class="bd-t17">${waiting ? 'Finish<br>your note' : 'Talk<br>to me'}</span><span class="bd-chip on-light"><i></i>${waiting ? 'Kept on this phone' : 'Ready'}</span></span>
+        <span class="tx-rings" aria-hidden="true"><span class="tx-ring">${MIC}</span></span>
+      </button>
+      <div class="tx-foot"><button class="tx-say" type="button" data-talk tabindex="-1">Tap and speak, in any language.</button><button class="bd-chip on-light" type="button" data-type>Type instead</button></div>
+    </div>
     ${cards.length ? '<div class="h2-deck"></div>' : ''}
   </div>`;
 
@@ -88,7 +95,7 @@ export function renderHome(root, ctx, h) {
 async function answer(ctx, id, a, root, h) {
   const s = signal(id);
   const label = s?.options.find(o => o[0] === a)?.[1] || a;
-  root.querySelectorAll(`[data-sig="${id}"]`).forEach(b => { b.disabled = true; b.classList.toggle('on', b.dataset.a === a); });
+  root.querySelectorAll(`[data-sig="${id}"]`).forEach(b => { b.disabled = true; b.classList.toggle('on', b.dataset.a === a); b.setAttribute('aria-pressed', b.dataset.a === a); });
   await ctx.addNote('signal', `SIGNAL: ${s?.q || id} ${label}\nDATA: ${JSON.stringify({ signal: id, answer: a, day: localDay(Date.now()) })}`);
   ctx.toast('Noted ✓');
   setTimeout(() => renderHome(root, ctx, h), 450);

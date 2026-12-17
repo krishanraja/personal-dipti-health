@@ -7,8 +7,8 @@
 - [x] Today on a phone: greeting, Talk to me, the one-card deck (`public/js/home.js`, D77).
 - [x] Talk to me and What I heard (`public/js/talk.js`, `lib/hear.js`, `api/hear.js`, D78); recorder pause and a five-minute limit (`public/js/recorder.js`).
 - [x] Clues engine (`public/js/clues-model.js`, D79); invented clue rows in `scripts/fixture.mjs`; scripted model answers `WHAT_I_HEARD`.
-- [x] Signal floor (`public/signal.css`, `public/fonts/`, D80); What's New note `2026-12-17`.
-- [x] `npm test` 189/189; `simulate` 32/32; `noscroll` updated for the new Today (deck pages, the picture card, typed Talk to me and every page of What I heard). See the now-note for its results.
+- [x] Built first on mock r1; Krish rejected the look (text overlapping, type and font system off). Rebuilt on mock r2 from the board's own primitives (`bd-*` in `public/signal.css`), headings in Hanken Grotesk, Instrument Serif dropped (D80). What's New note `2026-12-17`.
+- [x] `npm test` 189/189; `simulate` 32/32; `noscroll --core` 1046 screens at 11 sizes clean (updated for the new Today: deck pages, the picture card, typed Talk to me and every page of What I heard). On a short screen Talk to me folds into one wide bar.
 - [ ] Not seen with the real model, a real microphone or Hindi and Marathi speech. First after merge: Krish speaks one note in mixed Hindi and English and reads What I heard.
 - [ ] Not built yet: Clues and Map surfaces (each needs a mock), weekly Drive pull of transcripts and results, Ellie reading the decoder rows, live words while she speaks.
 

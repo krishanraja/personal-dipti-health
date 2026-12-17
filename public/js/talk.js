@@ -15,11 +15,10 @@ const KEEP = 'dipti.talk.pending';
 const keep = v => { try { v ? localStorage.setItem(KEEP, JSON.stringify(v)) : localStorage.removeItem(KEEP); } catch { /* private mode */ } };
 export const pending = () => { try { return JSON.parse(localStorage.getItem(KEEP) || 'null'); } catch { return null; } };
 
-const TICK = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M6 13.5l4.5 4.5L20 8"/></svg>';
-const PAUSE = '<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="4" y="3" width="3.5" height="12" rx="1"/><rect x="10.5" y="3" width="3.5" height="12" rx="1"/></svg>';
-const PLAY = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5 3l10 6-10 6z"/></svg>';
 const CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-const SMALL_TICK = '<span class="tk"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1.5 4.2l1.7 1.6L6.6 2"/></svg></span>';
+const SMALL_TICK = '✓ ';
+const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>';
+const top = chip => `<div class="talk-top"><button class="bd-round" data-x aria-label="Close">${CLOSE}</button>${chip}</div>`;
 const COLS = 28, ROWS = 9;
 
 let ctx, layer;
@@ -50,18 +49,13 @@ export async function openTalk(context, { typed = false } = {}) {
 
 function listenFlow() {
   let rec = null, timer = 0, levels = Array(COLS).fill(0), last = 0;
-  open(`<div class="orb" aria-hidden="true"></div>
-    <div class="talk-in">
-      <div class="talk-top"><button class="icon-btn" data-x aria-label="Close">${CLOSE}</button><span></span></div>
-      <div class="listen-row"><p class="kick ink" data-state>Getting the microphone ready</p><span data-t>${dotNumber('0:00', { d: 4, gap: 1.8, space: 5 })}</span></div>
+  open(`<div class="talk-in">
+      ${top('<span class="bd-chip"><i></i><span data-state>Getting ready</span></span>')}
+      <div class="listen-head"><div><p class="bd-kick">Talk to me</p><p class="bd-t19">Take your time.</p></div><span data-t>${dotNumber('0:00', { d: 4, gap: 1.8, space: 6 })}</span></div>
       <div class="eq" aria-hidden="true">${Array.from({ length: COLS }, () => `<span>${'<b></b>'.repeat(ROWS)}</span>`).join('')}</div>
-      <p class="listen-say">Tell me about today, however it comes out.</p>
-      <p class="listen-hint">Take your time. Any language is fine.<br>I'll show you what I heard before anything is saved.</p>
-      <div class="ctrl">
-        <div class="c"><button class="ghost-round" data-pause aria-label="Pause">${PAUSE}</button><small data-pl>Pause</small></div>
-        <div class="c"><button class="done-round" data-done aria-label="I'm done">${TICK}</button><small>I'm done</small></div>
-        <div class="c"><button class="txt-btn" data-type>Type</button></div>
-      </div>
+      <p class="listen-say">Tell me about today, however it comes out: how you feel, what hurts, what you did, what is on your mind.</p>
+      <p class="bd-p13 listen-hint">Any language is fine. Nothing is saved until you check it.</p>
+      <div class="talk-foot"><button class="bd-btn" data-pause>Pause</button><button class="bd-btn" data-type>Type</button><button class="bd-btn ink" data-done>I'm done</button></div>
     </div>`, l => {
     const eq = [...l.querySelectorAll('.eq span')];
     const draw = () => eq.forEach((c, i) => { const h = Math.round(levels[i] * ROWS); [...c.children].forEach((b, j) => b.classList.toggle('on', j < h)); });
@@ -72,8 +66,7 @@ function listenFlow() {
       if (!rec) return;
       const p = rec.paused();
       p ? rec.resume() : rec.pause();
-      l.querySelector('[data-pause]').innerHTML = p ? PAUSE : PLAY;
-      l.querySelector('[data-pl]').textContent = p ? 'Pause' : 'Carry on';
+      l.querySelector('[data-pause]').textContent = p ? 'Pause' : 'Carry on';
       l.querySelector('[data-state]').textContent = p ? 'Listening' : 'Paused';
     };
     const done = async () => {
@@ -101,18 +94,17 @@ function listenFlow() {
     }).then(r => {
       rec = r;
       l.querySelector('[data-state]').textContent = 'Listening';
-      timer = setInterval(() => { if (rec) l.querySelector('[data-t]').innerHTML = dotNumber(fmt(rec.elapsed()), { d: 4, gap: 1.8, space: 5 }); }, 500);
+      timer = setInterval(() => { if (rec) l.querySelector('[data-t]').innerHTML = dotNumber(fmt(rec.elapsed()), { d: 4, gap: 1.8, space: 6 }); }, 500);
     }).catch(() => { ctx.toast('The microphone is not available. You can type instead.', 4000); typeFlow(); });
   });
 }
 
 function typeFlow(text = '') {
   open(`<div class="talk-in">
-      <div class="talk-top"><button class="icon-btn" data-x aria-label="Close">${CLOSE}</button><span></span></div>
-      <p class="kick">Write it down</p>
-      <h2 class="serif t-h">However it comes out.</h2>
+      ${top('<span class="bd-chip">Nothing is saved yet</span>')}
+      <div class="listen-head"><div><p class="bd-kick">Write it down</p><p class="bd-t19">However it comes out.</p></div></div>
       <textarea class="talk-ta" maxlength="6000" aria-label="What happened today" placeholder="How you feel, what you did, what hurts, what is on your mind…">${esc(text)}</textarea>
-      <div class="talk-foot"><button class="btn-ink" data-show>Show me what you heard</button></div>
+      <div class="talk-foot"><button class="bd-btn ink grow" data-show>Show me what you heard</button></div>
     </div>`, l => {
     const ta = l.querySelector('textarea');
     ta.focus();
@@ -123,7 +115,7 @@ function typeFlow(text = '') {
 }
 
 function working(msg) {
-  open(`<div class="orb" aria-hidden="true"></div><div class="talk-in center"><div class="pulse" aria-hidden="true">${dotRow(3, 3)}</div><p class="kick ink" role="status">${esc(msg)}</p></div>`);
+  open(`<div class="talk-in center"><div class="pulse" aria-hidden="true">${dotRow(3, 3)}</div><p class="bd-kick" role="status">${esc(msg)}</p></div>`);
 }
 
 async function heardFlow(text, ready) {
@@ -145,46 +137,46 @@ function render(text, h) {
   const level = h.triage?.level || 'routine';
   const flag = level === 'urgent' || level === 'emergency' ? (you ? CONTACTS_SELF : CONTACTS)[level] : null;
   const clue = clueForNote(canon, h);
-  const row = (k, body, cls = '') => `<div class="hr ${cls}"><div class="hk">${esc(k)}</div><div class="hv">${body}</div></div>`;
-  const chip = (id, inner) => `<button class="hchip" data-i="${esc(id)}">${inner}</button>`;
-  const sym = (s, i) => `<button class="hsym" data-i="s${i}"><span><b>${esc(s.label)}</b>${s.detail || s.said ? `<small>${esc([s.detail, s.said ? `"${s.said}"` : ''].filter(Boolean).join(' · '))}</small>` : ''}</span>${s.score != null ? `<span class="hscore">${dotNumber(s.score, { d: 4.6, gap: 1.6 })}<small>/10</small></span>` : ''}</button>`;
-  const items = [
-    h.feelings.length && row('Feeling', h.feelings.map((f, i) => chip('f' + i, esc(f))).join('')),
-    // Two symptoms to a row, so each row fits a page on the smallest phone.
-    ...Array.from({ length: Math.ceil(h.symptoms.length / 2) }, (_, k) => row('Body', h.symptoms.slice(k * 2, k * 2 + 2).map((s, j) => sym(s, k * 2 + j)).join(''), 'hcol')),
-    h.tablets.length && row('Tablets', h.tablets.map((t, i) => chip('t' + i, `${t.taken ? SMALL_TICK : ''}${esc(t.name)}${t.time ? ` <small>${esc(t.time)}</small>` : ''}${t.taken ? '' : ' <small>missed</small>'}`)).join('')),
-    h.worries.length && row('On your mind', h.worries.map((w, i) => `<button class="hworry" data-i="w${i}"><span>${esc(w.text)}</span><small>Saved for ${esc(w.askWhom ? 'your ' + w.askWhom.replace(/^(your|her)\s+/i, '') : 'your next appointment')}</small></button>`).join(''), 'hcol'),
+  const cell = (k, body) => `<div class="hcell">${k ? `<p class="bd-kick">${esc(k)}</p>` : ''}${body}</div>`;
+  const chip = (id, inner) => `<button class="bd-chip hchip" data-i="${esc(id)}">${inner}</button>`;
+  const right = s => s.score != null ? `<b>${s.score}</b> /10` : esc([s.detail, s.said ? `"${s.said}"` : ''].filter(Boolean).join(' · '));
+  const row = (s, i) => `<button class="hrr" data-i="s${i}"><span>${esc(s.label)}</span><small>${right(s)}</small></button>`;
+  const whom = w => (w.askWhom ? `for your ${w.askWhom.replace(/^(your|her)\s+/i, '')}` : 'for your next appointment');
+  const cells = [
+    h.feelings.length && cell('Feeling', `<div class="hchips">${h.feelings.map((f, i) => chip('f' + i, esc(f))).join('')}</div>`),
+    // Two symptoms to a cell, so each cell fits a page on the smallest phone.
+    ...Array.from({ length: Math.ceil(h.symptoms.length / 2) }, (_, k) => cell(k ? '' : 'Body', h.symptoms.slice(k * 2, k * 2 + 2).map((s, j) => row(s, k * 2 + j)).join(''))),
+    (h.tablets.length || h.worries.length) && cell(h.tablets.length && h.worries.length ? 'Tablets and worries' : h.tablets.length ? 'Tablets' : 'On your mind', `<div class="hchips">${[
+      ...h.tablets.map((t, i) => chip('t' + i, `${t.taken ? SMALL_TICK : ''}${esc(t.name)}${t.time ? ` <small>${esc(t.time)}</small>` : ''}${t.taken ? '' : ' <small>missed</small>'}`)),
+      ...h.worries.map((w, i) => chip('w' + i, `${esc(w.text)} <small>${esc(whom(w))}</small>`)),
+    ].join('')}</div>`),
   ].filter(Boolean);
-  const lastBody = items.map(x => /hsym/.test(x)).lastIndexOf(true);
-  const bodyAt = lastBody >= 0 ? lastBody : items.findIndex(x => /Feeling/.test(x));
-  const empty = !h.feelings.length && !h.symptoms.length && !h.tablets.length && !h.worries.length;
+  const empty = !cells.length;
+  const said = String(h.reflection || '');
+  const first = (said.match(/^.+?[.!?](\s|$)/) || [said])[0].trim();
   open(`<div class="talk-in heard">
-      <div class="talk-top"><button class="icon-btn" data-x aria-label="Close">${CLOSE}</button><button class="txt-btn" data-words>Your words</button></div>
-      <p class="kick">What I heard · tap anything to leave it out</p>
-      <h2 class="serif t-h2">${esc(h.reflection)}</h2>
+      ${top('<span class="bd-chip">Tap to leave out</span>')}
+      <h1 class="bd-h1 heard-h${first.length > 44 ? ' long' : ''}">${esc(first)}</h1>
       ${flag ? `<div class="hflag" role="alert"><b>${esc(flag.title)}</b>${flag.lines.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
       <div class="hstack"></div>
-      <div class="talk-foot"><button class="btn-ink" data-save>Looks right, save it</button></div>
+      ${clue ? `<div class="bd-card bd-grain hclue"><p class="bd-kick">Adds to a clue</p><p class="bd-t17">${esc(clueLine(h, clue))}</p>
+        <div class="hgauge">${dotRow(clue.dots)}<em>${clue.count === 1 ? 'the first sign to fit this' : `${clue.count} signs in two weeks`}</em></div>
+        ${clue.ask ? `<button class="bd-btn white" data-addq>Add to my next appointment ${ARROW}</button>` : ''}</div>` : ''}
+      <div class="talk-foot"><button class="bd-btn" data-words>Your words</button><button class="bd-btn ink grow" data-save>Looks right, save it</button></div>
     </div>`, l => {
-    const extra = [
-      ...(empty ? ['<p class="hnone">I didn\'t catch anything to sort. Your words will still be saved as a note.</p>'] : []),
-      ...(clue ? [`<div class="hclue"><p class="kick">This adds to a clue</p><p class="hcl">${esc(clueLine(h, clue))}</p>
-          <div class="hgauge">${dotRow(clue.dots)}<em>${clue.count === 1 ? 'the first sign in your notes to fit this' : `${clue.count} signs in your last two weeks fit this`}</em></div>
-          ${clue.ask ? '<button class="hadd" data-addq>+ Add to my next appointment</button>' : ''}</div>`] : []),
-    ];
     // Long notes page (Back, Next) instead of scrolling; choices are kept.
-    const order = [...items.slice(0, bodyAt + 1), ...extra.filter(x => /hclue/.test(x)), ...items.slice(bodyAt + 1), ...extra.filter(x => !/hclue/.test(x))];
-    pager(l.querySelector('.hstack'), order.map(html => ({ html })), {
+    pager(l.querySelector('.hstack'), (empty ? ['<p class="bd-p13 hnone">I didn\'t catch anything to sort. Your words will still be saved as a note.</p>'] : cells).map(html => ({ html })), {
       label: 'What I heard',
-      onRender: body => {
-        body.querySelectorAll('[data-i]').forEach(b => { b.classList.toggle('out', off.has(b.dataset.i)); b.onclick = () => { const id = b.dataset.i; off.has(id) ? off.delete(id) : off.add(id); b.classList.toggle('out', off.has(id)); b.setAttribute('aria-pressed', off.has(id)); }; });
-        body.querySelector('[data-addq]')?.addEventListener('click', async e => {
-          const b = e.currentTarget; if (added) return; added = true; b.disabled = true;
-          await ctx.save('question', { question: clue.ask, askWhom: '', priority: '2' });
-          b.textContent = 'Added to your questions ✓';
-        });
-        const b = body.querySelector('[data-addq]'); if (b && added) { b.disabled = true; b.textContent = 'Added to your questions ✓'; }
-      },
+      onRender: body => body.querySelectorAll('[data-i]').forEach(b => {
+        b.classList.toggle('out', off.has(b.dataset.i));
+        b.setAttribute('aria-pressed', off.has(b.dataset.i));
+        b.onclick = () => { const id = b.dataset.i; off.has(id) ? off.delete(id) : off.add(id); b.classList.toggle('out', off.has(id)); b.setAttribute('aria-pressed', off.has(id)); };
+      }),
+    });
+    l.querySelector('[data-addq]')?.addEventListener('click', async e => {
+      const b = e.currentTarget; if (added) return; added = true; b.disabled = true;
+      await ctx.save('question', { question: clue.ask, askWhom: '', priority: '2' });
+      b.textContent = 'Added to your questions ✓';
     });
     l.querySelector('[data-x]').onclick = () => { close(); ctx.toast('Kept on this phone. Tap Talk to me to finish it.'); };
     l.querySelector('[data-words]').onclick = () => typeFlow(text);
@@ -197,9 +189,10 @@ function render(text, h) {
 
 // "Dizzy on standing and headache fit your sodium clue."
 export function clueLine(h, clue) {
-  const names = h.symptoms.filter(s => (clue.fits || []).includes(s.key)).map(s => s.label).filter(Boolean).slice(0, 2).map((s, i) => (i ? s.charAt(0).toLowerCase() + s.slice(1) : s));
+  const NOUN = { SYM_DIZZY: 'Dizziness', SYM_HEADACHE: 'Headache', SYM_DROWSY: 'Sleepiness', SYM_RESTLESS: 'Restless legs', SYM_HAIRPULL: 'Hair pulling' };
+  const names = h.symptoms.filter(s => (clue.fits || []).includes(s.key)).map(s => NOUN[s.key] || s.label).filter(Boolean).slice(0, 2).map((s, i) => (i ? s.charAt(0).toLowerCase() + s.slice(1) : s));
   const what = names.length ? names.join(' and ') : 'What you said today';
-  return `${what} ${names.length > 1 ? 'fit' : 'fits'} your ${clue.word} clue. ${clue.plain}`.trim();
+  return `${what} ${names.length > 1 ? 'fit' : 'fits'} your ${clue.word} clue.`;
 }
 
 async function save(text, h, off) {
