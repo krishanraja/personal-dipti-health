@@ -299,7 +299,10 @@ async function phoneRun(p, vp) {
   if (await findIn(p, `${deck} [data-check]`, deck) && await visibleClick(p, `${deck} [data-check]`)) { await flowWalk(p, vp, 'check-in'); }
   // Talk to me, typed (no microphone here): the page, then What I heard.
   await nav('today');
-  if (await visibleClick(p, '.view:not([hidden]) [data-type]')) {
+  // With large text on a small phone the link folds away: Talk to me falls
+  // back to typing when there is no microphone, as here.
+  if (await visibleClick(p, '.view:not([hidden]) [data-type]') || await visibleClick(p, '.view:not([hidden]) [data-talk]')) {
+    await p.waitForSelector('.talk-ta', { timeout: 8000 }).catch(() => {});
     await wait(p, 300); await check(p, vp, 'talk: write it down');
     await p.fill('.talk-ta', 'The tooth was eight when I bit the roti. Chakkar aaya jab utthi, twice. Headache since morning. I took Medicine A at nine. I am worried they will pull the tooth out.');
     await visibleClick(p, '.talk [data-show]'); await p.waitForSelector('.talk .heard', { timeout: 15000 }).catch(() => {});
