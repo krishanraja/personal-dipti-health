@@ -1,0 +1,221 @@
+/* Holistic on the signal board (mock r2, approved by Krish 17 Dec 2026).
+   Loaded last. Every value here is copied from the board Krish gave as the
+   floor (signal-matrix-board.tsx), not approximated:
+   - colours CANVAS #eceeea, CARD #f6f6f2, CELL #fafaf7, INK #171715,
+     SOFT #63615b, MUTED #8f8d86, ACID #c3dd1f; the rose and sand light with
+     grain on exactly two pieces (Talk to me, the clue card);
+   - type: Hanken Grotesk for headlines (500, 36px, leading .95, -0.05em),
+     titles (600 19px, -0.02em; 500 17px) and figures; Figtree for kickers
+     (600 12px, caps, .14em), body (13 to 14px, leading 1.5 to 1.6) and
+     controls (500 13 to 13.5px);
+   - shapes: cards 30px radius and 20px padding, cells 24px, the board's
+     8px action button, the segmented control (14px track, 10px segments),
+     status chips with an acid dot, 44px round icon buttons.
+   One deliberate difference: grey text that carries meaning uses #6a6861,
+   not MUTED, so it passes contrast at 12px. Self-hosted fonts, SIL OFL. */
+
+@font-face { font-family: "Hanken Grotesk"; font-weight: 400; font-display: swap; src: url(/fonts/hanken-grotesk-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Hanken Grotesk"; font-weight: 500; font-display: swap; src: url(/fonts/hanken-grotesk-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Hanken Grotesk"; font-weight: 600 700; font-display: swap; src: url(/fonts/hanken-grotesk-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 400; font-display: swap; src: url(/fonts/figtree-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 500; font-display: swap; src: url(/fonts/figtree-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 600 700; font-display: swap; src: url(/fonts/figtree-latin-600-normal.woff2) format("woff2"); }
+
+:root {
+  --bg: #eceeea; --bg-2: #eceeea; --card: #f6f6f2; --raised: #fafaf7; --cell: #fafaf7;
+  --ink: #171715; --ink-2: #63615b; --ink-3: #6a6861; --muted: #8f8d86;
+  --line: rgba(23, 23, 21, .08); --edge: rgba(23, 23, 21, .1); --fill: rgba(23, 23, 21, .05); --fill-2: rgba(23, 23, 21, .09); --well: rgba(23, 23, 21, .06);
+  --accent: #171715; --accent-ink: #ffffff; --accent-soft: #f6f6f2; --acid: #c3dd1f;
+  --dock: #171715; --on-dock: #f6f6f2;
+  --sans: "Figtree", Arial, sans-serif;
+  --head: "Hanken Grotesk", Arial, sans-serif;
+  --serif: "Hanken Grotesk", Arial, sans-serif; /* the board sets every heading in Hanken Grotesk */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  --rose: radial-gradient(290px 235px at 50% 51%, rgba(255,173,188,.95) 0%, rgba(247,119,145,.74) 28%, rgba(236,93,127,.39) 52%, rgba(225,80,117,.08) 73%, rgba(225,80,117,0) 84%), radial-gradient(280px 210px at 7% -3%, rgba(255,221,222,.26), rgba(255,221,222,0) 72%), radial-gradient(260px 210px at 105% 105%, rgba(173,43,86,.13), rgba(173,43,86,0) 72%), #db7189;
+  --sand: radial-gradient(690px 540px at 3% -4%, rgba(231,200,155,.92) 0%, rgba(231,200,155,.45) 41%, rgba(231,200,155,0) 76%), radial-gradient(680px 540px at 106% 100%, rgba(220,214,52,.88) 0%, rgba(220,214,52,.36) 40%, rgba(220,214,52,0) 75%), radial-gradient(640px 530px at -6% 106%, rgba(121,150,105,.78) 0%, rgba(121,150,105,.24) 43%, rgba(121,150,105,0) 76%), #aea084;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141412; --bg-2: #141412; --card: #1e1e1b; --raised: #262622; --cell: #262622;
+    --ink: #f1f1ec; --ink-2: #c2c0b8; --ink-3: #a3a198; --muted: #8f8d86;
+    --line: rgba(241, 241, 236, .09); --edge: rgba(241, 241, 236, .12); --fill: rgba(241, 241, 236, .07); --fill-2: rgba(241, 241, 236, .12); --well: rgba(241, 241, 236, .07);
+    --accent: #f1f1ec; --accent-ink: #141412; --accent-soft: #262622; --dock: #262622; --on-dock: #f1f1ec;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141412; --bg-2: #141412; --card: #1e1e1b; --raised: #262622; --cell: #262622;
+  --ink: #f1f1ec; --ink-2: #c2c0b8; --ink-3: #a3a198;
+  --accent: #f1f1ec; --accent-ink: #141412; --accent-soft: #262622; --dock: #262622; --on-dock: #f1f1ec;
+}
+body { font-family: var(--sans); background: var(--bg); }
+h1, .hello h1, .sheet-title, .zhead h2, .flow h1, .ctitle { font-family: var(--head); font-weight: 500; letter-spacing: -.03em; }
+.btn.primary, .p6.pri, .pill.pri { background: var(--ink) !important; color: var(--bg) !important; }
+
+/* ---------- primitives ---------- */
+.bd-kick { font: 600 12px/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin: 0; }
+.bd-h1 { font: 500 36px/.95 var(--head); letter-spacing: -.05em; color: var(--ink); margin: 0; max-width: 14ch; }
+.bd-t19 { font: 600 19px/1.25 var(--head); letter-spacing: -.02em; color: var(--ink); margin: 6px 0 0; }
+.bd-t17 { font: 500 17px/1.2 var(--head); margin: 0; }
+.bd-p { font: 400 14px/1.6 var(--sans); color: var(--ink-2); margin: 0; max-width: 34ch; }
+.bd-p13 { font: 400 13px/1.5 var(--sans); color: var(--ink-2); margin: 0; max-width: 34ch; }
+.bd-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 30px; padding: 20px; background: var(--card); color: var(--ink); }
+.bd-grain::before { content: ""; position: absolute; inset: 0; background-image: var(--grain); background-size: 90px; mix-blend-mode: soft-light; opacity: .5; z-index: -1; pointer-events: none; }
+.bd-chip { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 12px; font: 500 12px/1.2 var(--sans); background: var(--card); color: var(--ink); white-space: nowrap; }
+.bd-chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--acid); flex: none; }
+.bd-chip.on-light { background: rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .92); }
+.bd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--card); color: var(--ink); font: 500 13.5px/1.2 var(--sans); }
+.bd-btn.ink { background: var(--ink); color: var(--bg); }
+.bd-btn.white { background: #fff; color: #171715; }
+.bd-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bd-btn:disabled { opacity: .55; }
+.bd-round { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--card); color: var(--ink-2); flex: none; }
+.bd-round svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.bd-arrow { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--bg); color: var(--ink-2); flex: none; }
+.bd-arrow svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.bd-seg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--bg); }
+.bd-seg > button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); font: 500 13px/1.1 var(--sans); padding: 0 8px; }
+.bd-seg > button.on { background: var(--ink); color: var(--bg); }
+.bd-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.bd-head > div { min-width: 0; }
+
+/* ---------- the shell ---------- */
+.top { background: var(--bg) !important; }
+.brand { font: 600 13px/1 var(--sans) !important; letter-spacing: 0 !important; gap: 10px !important; }
+.brand img { width: 24px !important; height: 24px !important; border-radius: 8px; }
+.top .icon-btn { width: 44px; height: 44px; border-radius: 50% !important; background: var(--card) !important; color: var(--ink-2) !important; }
+.top .icon-btn svg { width: 17px; height: 17px; stroke-width: 1.5; }
+.nav { background: var(--bg) !important; border-top: 0 !important; box-shadow: none !important; }
+.nav-btn { color: var(--ink-2); font: 500 12px/1.1 var(--sans); }
+.nav-btn svg { stroke-width: 1.5; }
+.nav-btn[aria-current="page"] { color: var(--ink); position: relative; }
+.nav-btn[aria-current="page"]::before { content: ""; position: absolute; top: 2px; left: 50%; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: var(--acid); }
+/* On Today, Talk to me is the way in, so the + buttons step aside. */
+body:has(#view-today:not([hidden]) .home2) :is(#addBtn, #addTop) { display: none !important; }
+
+/* ---------- dot matrices (the board's DotNumber) ---------- */
+.dotnum { display: inline-flex; align-items: flex-end; vertical-align: bottom; }
+.dotnum .dg { display: grid; }
+.dotnum i { width: var(--d); height: var(--d); border-radius: 50%; }
+.dotnum i.on { background: currentColor; }
+.dotrow { display: inline-flex; gap: 4px; align-items: center; }
+.dotrow i { width: 8px; height: 8px; border-radius: 50%; background: rgba(23, 23, 21, .16); }
+.dotrow i.on { background: #171715; }
+
+/* ---------- Today on a phone ---------- */
+.home2 { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 10px 20px 8px; }
+.h2-hello .bd-h1 { margin-top: 10px; }
+.h2-hello .bd-p { margin-top: 12px; }
+.tx-card { flex: 1 1 auto; min-height: 176px; display: flex; flex-direction: column; gap: 6px; background: var(--rose); color: #fff; }
+.tx-main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; border: 0; padding: 0; background: none; color: inherit; text-align: left; cursor: pointer; border-radius: 22px; font: inherit; }
+.tx-main:focus-visible, .tx-say:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.tx-main .bd-head { width: 100%; }
+.tx-rings { flex: 1 1 auto; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
+/* One element: a soft core and two hairline rings (62, 96 and 132px on the board), plus one ring running outwards. */
+.tx-ring { position: relative; display: grid; place-items: center; width: min(132px, 96cqh); height: min(132px, 96cqh); border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.22) 0 23.4%, transparent 23.6% 36.1%, rgba(255,255,255,.38) 36.3% 36.9%, transparent 37.1% 49.2%, rgba(255,255,255,.24) 49.4% 50%, transparent 50.2%); }
+.tx-ring svg { width: 13%; height: auto; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; }
+.tx-ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .45); animation: ring 5.4s ease-out infinite; }
+@keyframes ring { 0% { transform: scale(.55); opacity: .42; } 100% { transform: scale(1.3); opacity: 0; } }
+.tx-foot { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tx-say { flex: 1; min-height: 44px; border: 0; padding: 0; background: none; text-align: left; font: 400 13px/1.4 var(--sans); color: rgba(255, 255, 255, .86); cursor: pointer; }
+.tx-foot .bd-chip { min-height: 44px; padding: 0 14px; cursor: pointer; flex: none; }
+.h2-deck { flex: none; }
+.h2-deck .pg-foot { margin-top: 4px; }
+.hc { cursor: pointer; }
+.hc .bd-p13 { margin-top: 8px; }
+.hc .bd-seg { margin-top: 14px; }
+.hc-acts { display: flex; gap: 8px; margin-top: 14px; }
+.hc-acts .bd-btn { flex: 1; }
+.hc-acts .bd-btn:not(.ink) { background: var(--bg); }
+@media (max-height: 760px) {
+  .h2-hello .bd-h1 { font-size: 30px; max-width: none; }
+  .h2-hello .bd-p { font-size: 13px; margin-top: 8px; }
+  .hc { padding: 16px 18px; }
+}
+@media (max-height: 680px) {
+  .h2-hello .bd-p, .h2-hello .bd-kick { display: none; }
+  .h2-hello .bd-h1 { margin-top: 2px; font-size: 26px; }
+  /* Short screens: Talk to me becomes one wide bar, still the biggest thing to tap. */
+  .tx-card { flex: none; flex-direction: row; align-items: center; min-height: 0; padding: 10px 10px 10px 18px; border-radius: 24px; }
+  .tx-main { flex-direction: row; align-items: center; min-height: 48px; }
+  .tx-main .bd-head .bd-chip, .tx-rings, .tx-say { display: none; }
+  .tx-main .bd-t17 br { display: none; }
+  .tx-main .bd-t17::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--acid); margin-right: 10px; vertical-align: middle; }
+}
+/* Sideways on a small phone: greeting and Talk to me on the left, the cards on the right. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .home2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 16px; }
+  .h2-hello { grid-column: 1; } .h2-hello .bd-p, .h2-hello .bd-kick { display: none; }
+  .h2-hello .bd-h1 { font-size: 24px; max-width: none; }
+  .tx-card { grid-column: 1; grid-row: 2; min-height: 0; }
+  .h2-deck { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+}
+
+/* ---------- Talk to me ---------- */
+body.talking { overflow: hidden; }
+body.talking #app, body.talking .fab { visibility: hidden; }
+.talk { position: fixed; inset: 0; z-index: 90; background: var(--bg); color: var(--ink); display: flex; overflow: hidden; }
+.talk-in { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; width: 100%; max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 12px) 20px calc(env(safe-area-inset-bottom, 0px) + 16px); }
+.talk-in.center { justify-content: center; align-items: center; gap: 14px; }
+.talk-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.listen-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-top: 26px; }
+.eq { display: flex; justify-content: space-between; align-items: flex-end; height: 64px; margin-top: 28px; }
+.eq span { display: flex; flex-direction: column-reverse; gap: 3.4px; }
+.eq b { width: 6px; height: 6px; border-radius: 50%; background: rgba(23, 23, 21, .12); transition: background .12s; }
+.eq b.on { background: var(--ink); }
+.listen-say { font: 400 16px/1.6 var(--sans); color: var(--ink-2); margin: 22px 0 0; }
+.listen-hint { margin: auto 0 0; text-align: center; max-width: none; }
+.talk-foot { display: flex; gap: 8px; padding-top: 14px; }
+.talk-foot .bd-btn { flex: 1; }
+.talk-foot .bd-btn.grow { flex: 2; }
+.pulse .dotrow i { width: 10px; height: 10px; animation: pulse 1.2s ease-in-out infinite; background: var(--ink); }
+.pulse .dotrow i:nth-child(2) { animation-delay: .15s; } .pulse .dotrow i:nth-child(3) { animation-delay: .3s; }
+@keyframes pulse { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+.talk-ta { flex: 1; min-height: 120px; width: 100%; resize: none; border: 0; border-radius: 24px; background: var(--cell); color: var(--ink); padding: 16px; font: 400 16px/1.6 var(--sans); margin-top: 16px; }
+.talk-ta:focus { outline: 2px solid var(--ink); outline-offset: 0; }
+
+/* What I heard: the board's strip (a card holding cells), then the clue card. */
+.heard-h { font-size: 30px; max-width: 16ch; margin-top: 16px; }
+.heard-h.long { font-size: 24px; max-width: none; }
+.hstack { flex: 1 1 auto; min-height: 0; margin-top: 16px; display: flex; flex-direction: column; }
+.hstack .pg-body { background: var(--card); border-radius: 30px; padding: 8px; gap: 8px; }
+.hcell { background: var(--cell); border-radius: 24px; padding: 14px 16px; }
+.hcell .bd-kick { color: var(--ink-3); }
+.hchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.hchip { min-height: 36px; padding: 0 12px; white-space: normal; text-align: left; }
+.hchip small { font: 400 12px var(--sans); color: var(--ink-3); }
+.hrr { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; min-height: 44px; border: 0; background: none; padding: 12px 0 0; text-align: left; color: var(--ink); }
+.hrr + .hrr { border-top: 1px solid var(--line); }
+.hrr > span { font: 500 13.5px/1.3 var(--sans); }
+.hrr > small { font: 400 13px/1.3 var(--sans); color: var(--ink-2); text-align: right; flex: none; max-width: 55%; }
+.hrr > small b { font: 500 16px var(--head); letter-spacing: -.02em; color: var(--ink); }
+.out { opacity: .38; text-decoration: line-through; }
+.hnone { padding: 6px 8px; }
+.hflag { margin-top: 14px; border-radius: 24px; padding: 14px 16px; background: var(--emergency, #c4281c); color: #fff; }
+.hflag b { font: 600 17px var(--head); } .hflag p { margin: 4px 0 0; font: 400 13px/1.5 var(--sans); }
+.hclue { flex: none; margin-top: 10px; background: var(--sand); color: #171715; }
+.hclue .bd-kick { color: rgba(23, 23, 21, .62); }
+.hclue .bd-t17 { margin-top: 6px; }
+.hgauge { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.hgauge em { font: 400 12px/1.2 var(--sans); font-style: normal; color: rgba(23, 23, 21, .72); }
+.hclue .bd-btn { margin-top: 14px; min-height: 44px; }
+@media (max-height: 700px) { .heard-h { font-size: 24px; margin-top: 10px; } .hstack { margin-top: 10px; } .hcell { padding: 12px 14px; } .hrr { padding-top: 8px; } .hclue { padding: 14px 16px; } .hclue .bd-t17 { font-size: 16px; } .hgauge { margin-top: 8px; } .hclue .bd-btn { margin-top: 8px; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .talk-in { max-width: none; padding-top: 8px; }
+  .talk-in.heard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 16px; }
+  .heard .talk-top, .heard .heard-h, .heard .hflag, .heard .hclue { grid-column: 1; }
+  .heard .heard-h { font-size: 22px; }
+  .heard .hstack { grid-column: 2; grid-row: 1 / span 4; margin-top: 0; }
+  .heard .talk-foot { grid-column: 1; grid-row: 4; }
+  .listen-head, .eq { margin-top: 12px; } .listen-say { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pulse .dotrow i { animation: none; } .tx-ring::after { display: none; } }
+@media (prefers-color-scheme: dark) { .eq b { background: rgba(241, 241, 236, .14); } }
+
+/* Medicine tiles: Figtree runs a little wider, so tiles take the height their words need. */
+.pick .pg-body { grid-auto-rows: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.o.pk { align-content: start; height: auto; }
+.o.pk b, .o.pk small { overflow-wrap: anywhere; }
+/* The board's brand mark: a 24px ink square with the initial, beside the name. */
+.top .brand img { display: none !important; }
+.top .brand::before { content: "H"; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--ink); color: var(--bg); font: 600 11px/1 var(--sans); }

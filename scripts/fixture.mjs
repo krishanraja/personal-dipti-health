@@ -61,6 +61,9 @@ export function fixture() {
       { name: 'Dr Placeholder', role: 'Endocrinologist', owns: 'Steroids, sugar, tiredness', contact: '', lastSeen: '', notes: '' },
     ],
     evidence: [
+      { id: 'HY01', kind: 'hypothesis', title: 'Clue: example salt clue', severity: 'high', grade: 'E', appliesWhen: 'both', entities: 'HYP_SODIUM MED_B SYM_DIZZY', ask: 'Example question?', text: 'Example clue text, invented.', sources: 'S1', plain: 'An invented clue about blood salt.', askPlain: 'Can I have an example blood test?' },
+      { id: 'HY02', kind: 'hypothesis', title: 'Clue: example steroid clue', severity: 'high', grade: 'E', appliesWhen: 'both', entities: 'HYP_ADRENAL MED_A SYM_TIRED', ask: 'Example question two?', text: 'Example clue text two, invented.', sources: 'S1', plain: 'An invented clue about the steroid dose.', askPlain: 'Could my tiredness be from the dose change?' },
+      { id: 'HY03', kind: 'hypothesis', title: 'Clue: example grinding clue', severity: 'moderate', grade: 'E', appliesWhen: 'both', entities: 'HYP_BRUXISM MED_B', ask: '', text: 'Example clue text three, invented.', sources: 'S1', plain: 'An invented clue about grinding.', askPlain: 'Could I be grinding more?' },
       { id: 'MED_A', kind: 'medication', title: 'Medicine A (alphazole)', severity: '', grade: '', appliesWhen: 'both', entities: 'MED_A', text: 'Medicine A (alphazole), example notes.', sources: 'S1', plain: 'Medicine A' },
       { id: 'MED_B', kind: 'medication', title: 'Medicine B (betamine)', severity: '', grade: '', appliesWhen: 'both', entities: 'MED_B', text: 'Medicine B (betamine), example notes.', sources: 'S1', plain: 'Medicine B' },
       { id: 'LAB_GGT', kind: 'lab', title: 'GGT', severity: '', grade: 'A', appliesWhen: 'both', entities: 'LAB_GGT', text: 'Example lab notes.', sources: 'S1', plain: 'GGT' },

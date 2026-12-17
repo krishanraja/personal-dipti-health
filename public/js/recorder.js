@@ -8,7 +8,7 @@ export function canRecord() {
 }
 
 // onLevel(0..1) drives a voice meter; onAutoStop fires at the time limit.
-export async function startRecording({ onLevel, onAutoStop } = {}) {
+export async function startRecording({ onLevel, onAutoStop, maxMs = MAX_MS } = {}) {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   const mimeType = TYPES.find(t => window.MediaRecorder.isTypeSupported?.(t)) || '';
   const rec = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -35,12 +35,22 @@ export async function startRecording({ onLevel, onAutoStop } = {}) {
   } catch { /* meter is optional */ }
 
   const t0 = Date.now();
-  const limit = setTimeout(() => onAutoStop?.(), MAX_MS);
+  let limit = setTimeout(() => onAutoStop?.(), maxMs);
+  let pausedAt = 0, pausedFor = 0;
   rec.start(250);
   let stopped = null;
   const cleanup = () => { clearTimeout(limit); cancelAnimationFrame(raf); ctx?.close?.(); stream.getTracks().forEach(t => t.stop()); };
   return {
-    elapsed: () => Date.now() - t0,
+    elapsed: () => (pausedAt || Date.now()) - t0 - pausedFor,
+    paused: () => Boolean(pausedAt),
+    // A pause holds the recording and the time limit; resume carries on.
+    pause() { if (pausedAt || rec.state !== 'recording') return; try { rec.pause(); } catch { return; } pausedAt = Date.now(); clearTimeout(limit); },
+    resume() {
+      if (!pausedAt) return;
+      try { rec.resume(); } catch { /* keep going */ }
+      pausedFor += Date.now() - pausedAt; pausedAt = 0;
+      limit = setTimeout(() => onAutoStop?.(), Math.max(1000, maxMs - (Date.now() - t0 - pausedFor)));
+    },
     // Nothing louder than room noise: probably no one spoke.
     silent: () => metered && peak < 0.04,
     stop() {

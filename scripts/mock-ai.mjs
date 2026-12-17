@@ -86,10 +86,30 @@ function think(prompt) {
   };
 }
 
+
+// "What I heard": a keyword reading of the note, in the real JSON shape.
+function heard(prompt) {
+  const said = (prompt.split('# What she said\n')[1] || '').toLowerCase();
+  const symptoms = [];
+  if (/tooth|dant/.test(said)) symptoms.push({ key: 'SYM_TOOTH', label: 'Tooth, on biting', score: /eight|\b8\b/.test(said) ? 8 : null, detail: /roti/.test(said) ? 'roti, this evening' : '', said: '' });
+  if (/dizzy|chakkar/.test(said)) symptoms.push({ key: 'SYM_DIZZY', label: 'Dizzy on standing', score: null, detail: /two times|twice/.test(said) ? 'twice' : '', said: /chakkar/.test(said) ? 'chakkar' : '' });
+  if (/headache/.test(said)) symptoms.push({ key: 'SYM_HEADACHE', label: 'Headache', score: null, detail: /morning/.test(said) ? 'since this morning' : '', said: '' });
+  const tablets = [];
+  if (/medicine a/.test(said)) tablets.push({ name: 'Medicine A', time: /nine/.test(said) ? '9:00' : '', taken: true });
+  return {
+    reflection: 'That sounds like a hard day. Thank you for telling me.',
+    feelings: /worr/.test(said) ? ['Worn out', 'Worried'] : ['Worn out'],
+    symptoms, tablets, doing: [],
+    worries: /pull the tooth|take the tooth/.test(said) ? [{ text: 'Will they take the tooth out?', askWhom: 'tooth doctor' }] : [],
+    signals: /chakkar|dizzy/.test(said) && /(stood|utthi|stand)/.test(said) ? { dizzy_standing: 'yes' } : {},
+  };
+}
+
 export async function mockComplete({ system, user, onProgress = () => {}, onText = () => {}, web }) {
   const { msg, image, text: prompt } = latest(user);
   let out;
   if (/THINK_IT_THROUGH/.test(system)) out = think(prompt);
+  else if (/WHAT_I_HEARD/.test(system)) out = heard(prompt);
   else if (/"unreadable": "/.test(system)) out = { kind: 'lab report', summary: 'A liver and sugar blood test from 2 November. Both are better than before.', results: PHOTO_ROWS, unreadable: '' };
   else {
     // Health questions get a web search first, as the real prompt asks.

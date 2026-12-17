@@ -9,6 +9,15 @@ const KEEP_DAYS = 14;
 
 // Newest first. Plain words, about what she will see.
 export const NEWS = [{
+  id: '2026-12-17',
+  title: 'Talk to me',
+  items: [
+    ['sparkle', 'Just talk', 'Tap the big button on Today and say how your day went, in any language. Take as long as you like.'],
+    ['check', 'What I heard', 'You see what I picked out before anything is saved. Tap anything to leave it out.'],
+    ['star', 'One tap a day', 'A quick question or two each day helps your doctors see the pattern.'],
+    ['ask', 'Clues for your doctors', 'When what you say fits a question your doctors can test, you can add it to your next appointment.'],
+  ],
+}, {
   id: '2026-12-08',
   title: 'Ellie looks further for you',
   items: [
