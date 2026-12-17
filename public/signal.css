@@ -219,3 +219,66 @@ body.talking #app, body.talking .fab { visibility: hidden; }
 /* The board's brand mark: a 24px ink square with the initial, beside the name. */
 .top .brand img { display: none !important; }
 .top .brand::before { content: "H"; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--ink); color: var(--bg); font: 600 11px/1 var(--sans); }
+
+/* ---------- the other screens on the board (My record, My care, Ask Ellie, Feedback) ----------
+   Same primitives, applied to the existing layouts: board headlines and
+   kickers, 30px cards and 24px rows, no coloured icon discs, status as ink
+   text with a coloured dot (acid for fine, the board's #e0a86a for "check"),
+   8px action buttons, neutral avatars, the board's round + button. */
+:root {
+  --t-mint: #171715; --t-mint-s: #eceeea; --t-sky: #63615b; --t-sky-s: #eceeea;
+  --t-amber: #8a5a12; --t-amber-s: #f3e9d9; --t-clay: #63615b; --t-clay-s: #eceeea;
+  --t-lilac: #63615b; --t-lilac-s: #eceeea; --t-track: rgba(23, 23, 21, .08); --spark: #171715;
+  --check: #e0a86a;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --t-mint: #f1f1ec; --t-mint-s: #262622; --t-sky: #c2c0b8; --t-sky-s: #262622; --t-clay: #c2c0b8; --t-clay-s: #262622; --t-lilac: #c2c0b8; --t-lilac-s: #262622; --spark: #f1f1ec; } }
+
+/* headlines, ledes and kickers */
+.rt6-title, .rl6-title, .fb .hello h1 { font: 500 36px/.95 var(--head) !important; letter-spacing: -.05em !important; }
+@media (max-height: 760px) { .rt6-title, .rl6-title, .fb .hello h1 { font-size: 30px !important; } }
+.rl6-lede { font: 400 14px/1.6 var(--sans) !important; color: var(--ink-2) !important; }
+.rl6-sec6, .next6-k, .fb .hello .kicker, .rt6-k { font: 600 12px/1.3 var(--sans) !important; letter-spacing: .14em !important; text-transform: uppercase; color: var(--ink-3) !important; }
+/* the board's heads carry no icon discs */
+.rt6-k .g6, .rt6-prog .g6, .next6 .g6, .rl6-row .area-ic, .ca6-chip .area-ic { display: none !important; }
+.next6 { grid-template-columns: minmax(0, 1fr) !important; }
+.next6-h { font: 600 19px/1.25 var(--head) !important; letter-spacing: -.02em; }
+.next6-more { color: var(--ink) !important; font: 500 13.5px/1.3 var(--sans) !important; }
+
+/* cards and rows */
+.rt6.c6, .rt6-prog.c6, .next6.c6, .dad-card, .rl6-pages .pg-body { border-radius: 30px !important; }
+.rl6-row.ca6, .ca6-chip { border-radius: 24px !important; }
+.ca6-chip { font: 500 14px/1.25 var(--sans) !important; }
+
+/* figures in Hanken Grotesk, as on the board */
+.rt6-big b { font: 500 28px/1.05 var(--head) !important; letter-spacing: -.04em !important; }
+.rt6-big small { font: 400 13px/1.3 var(--sans) !important; color: var(--ink-2) !important; }
+
+/* status: ink words, a coloured dot */
+.st6 { font: 500 13px/1.2 var(--sans) !important; color: var(--ink-2) !important; }
+.st6 i { background: var(--acid) !important; }
+.st6.t-warm i { background: var(--check) !important; }
+.rt6-sub.warm { color: var(--ink-2) !important; font-weight: 500 !important; }
+.rt6-sub.warm::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--check); margin-right: 6px; vertical-align: 1px; }
+.rt6-pills i { background: var(--ink) !important; }
+.rt6-pills i.w { background: transparent !important; box-shadow: inset 0 0 0 1.6px var(--check) !important; }
+.rt6-badge { background: var(--bg) !important; color: var(--ink) !important; font: 500 12px/1.2 var(--sans) !important; display: inline-flex; align-items: center; gap: 6px; }
+.rt6-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--acid); }
+.rt6-badge.t-warm::before { background: var(--check); }
+.rt6-av i { color: #fff !important; } .rt6-av .a0 { background: #171715 !important; } .rt6-av .a1 { background: #63615b !important; } .rt6-av .a2 { background: #8f8d86 !important; }
+.rt6-av .more { background: var(--card) !important; color: var(--ink) !important; }
+
+/* the board's 8px action buttons */
+.rt6-link { border-radius: 8px !important; background: var(--card) !important; font: 500 13.5px/1.2 var(--sans) !important; }
+.fb-chips button { border-radius: 24px !important; background: var(--card) !important; font: 500 14px/1.3 var(--sans) !important; }
+
+/* Ask Ellie: board cards for her words, chips for suggestions */
+.bubble { border-radius: 24px 24px 24px 8px !important; background: var(--card) !important; }
+.spill { background: var(--card) !important; border: 0 !important; box-shadow: none !important; font: 500 13.5px/1.3 var(--sans) !important; }
+.field { border-radius: 24px !important; background: var(--cell) !important; }
+
+/* the header + is the board's round button, not a black disc */
+#addTop { background: var(--card) !important; color: var(--ink-2) !important; }
+#addTop svg { stroke-width: 1.5 !important; width: 17px !important; height: 17px !important; }
+/* the sync status as the board's dot: acid when up to date, the check colour while waiting */
+.sync.ok i { background: var(--acid) !important; box-shadow: 0 0 0 4px rgba(195, 221, 31, .22) !important; }
+.sync.warn i { background: var(--check) !important; }

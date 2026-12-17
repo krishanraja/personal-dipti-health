@@ -2,6 +2,14 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-17 (later): the other screens on the board (D82)
+
+Krish (17 Dec, after PR #21): "Restyle the other screens onto the board". Inside the locked system (D80): same layouts and meaning, the board's primitives applied. Checked on the invented record.
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D82 | My record, My care, Ask Ellie and Feedback take the board's primitives on their existing layouts: board headlines (36px Hanken, -0.05em) for page titles, 12px caps kickers for tile labels and section names, no coloured icon discs, 30px cards and 24px rows, figures in Hanken Grotesk, status as ink words with a dot (acid for fine, the board's #e0a86a for "check"), neutral avatars, 8px action buttons, Ellie's words in a card, the header + as the board's round button. The old colour tokens (`--t-*`) map to the board's palette | Krish (the ask), Claude (the mapping) | CSS only, in `public/signal.css`. Ellie's illustrated face is unchanged (D7); the board's anti-default on cartoon faces is a question for Krish, not changed here |
+
 ## 2026-12-17: Talk to me, clues and the signal floor (D77–D81)
 
 Krish's brief (17 Dec): make Holistic "obsessively focused on helping Dipti make holistic decisions and actively connect the dots between all her conditions, symptoms, medications and side effects"; "radical minimalism, enjoyable and empathetic front end, 11/10 intelligent back end"; one click or voice on a phone; a stream of consciousness parsed into how she feels, what she is doing, her symptoms and her worries; the signal-matrix board he supplied as the floor for the look. Mock r1 (Home, Talking, What I heard) approved by Krish on 17 Dec ("Approve the mock"). Built on r1, Krish rejected the result the same day: "The way the text overlaps, the size of the text, and the font system all look so tacky and misaligned ... Why did the UI component I gave you not get used for gold standards like this?" Root cause (design system): only the board's colours, fonts and glyphs had been ported, layered over the old stylesheets, with a serif hero face the board never uses and type sized by formula. Mock r2 rebuilt the same three screens strictly from the board's primitives; Krish approved it ("Rebuild on r2"). Both mocks hold real record facts, so they are kept outside this public repo. Built and checked on the invented record with the scripted model only.
