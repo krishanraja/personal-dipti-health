@@ -124,3 +124,47 @@ export function clueForNote(canon, heard, today = localDay(Date.now())) {
   const fitting = (heard?.symptoms || []).filter(s => { const m = SYMPTOM_SIGNAL[s.key]; return m && (signal(m[0])?.fits[m[1]] || []).includes(key); }).map(s => s.key);
   return { key, id: row.id, word: CLUE_WORD[key] || '', plain: row.plain || '', ask: row.askPlain || row.ask || '', count: n, dots: dots(n), fits: fitting };
 }
+
+// How each clue reads to her: a plain question, who settles it, and the test
+// that would. General wording only; her own facts stay in the Sheet row.
+export const CLUE_META = {
+  HYP_SODIUM: { title: 'Is your blood salt low?', owner: 'GP', test: 'A sodium blood test' },
+  HYP_ADRENAL: { title: 'Is the steroid cut leaving you short?', owner: 'Endocrinologist', test: 'A morning cortisol test, and a steroid card' },
+  HYP_SEDATION: { title: 'Are the sleepy tablets adding up?', owner: 'Psychiatrist', test: 'One review of all your sleepy tablets' },
+  HYP_MYOPATHY: { title: 'Are steroids weakening your legs?', owner: 'Rheumatologist', test: 'A strength check and a CK blood test' },
+  HYP_SENSITISATION: { title: 'Is the pain being turned up?', owner: 'Orofacial pain specialist', test: 'A face-pain specialist exam' },
+  HYP_BRUXISM: { title: 'Is grinding behind the tooth pain?', owner: 'Dentist', test: 'A jaw check, and a night guard' },
+  HYP_RLS: { title: 'Are your legs restless at night?', owner: 'GP', test: 'Ferritin and iron saturation' },
+  HYP_OSA: { title: 'Has your night breathing changed?', owner: 'Sleep physician', test: 'A home sleep test' },
+  HYP_MOOD: { title: 'Is low mood part of the tiredness?', owner: 'Psychiatrist', test: 'A short mood check every two weeks' },
+  HYP_HCQPIG: { title: 'Is a tablet darkening your skin?', owner: 'Dermatologist', test: 'A skin check' },
+  HYP_INSULIN: { title: 'Is blood sugar darkening your skin?', owner: 'Endocrinologist', test: 'An afternoon sugar check' },
+};
+const SIGNAL_LABEL = {
+  dizzy_standing: 'Dizzy on standing', morning_fog: 'Groggy in the morning', afternoon_dip: 'Afternoon energy drop', headache: 'Headache',
+  jaw_tight: 'Tight jaw on waking', tooth_trigger: 'Tooth pain that never stops', leg_urge: 'Restless legs', hair_pull: 'Hair pulling',
+};
+const STRONG = new Set(['yes', 'very', 'lot', 'constant']);
+const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+// Every clue in her Sheet with what her last two weeks say about it, most
+// signs first, then the order of the Sheet (its most serious first).
+export function cluesList(canon, today = localDay(Date.now())) {
+  const rows = clueRows(canon);
+  const start = Date.parse(`${today}T12:00:00Z`) - (WINDOW_DAYS - 1) * DAY;
+  const window = Array.from({ length: WINDOW_DAYS }, (_, i) => localDay(start + i * DAY));
+  const all = signalsFrom(canon).filter(s => s.day >= window[0] && s.day <= today);
+  const asked = new Set((canon?.questions || []).filter(q => q.status !== 'answered').map(q => norm(q.question)));
+  const order = Object.keys(rows);
+  return order.map((key, i) => {
+    const row = rows[key];
+    const meta = CLUE_META[key] || { title: String(row.title || '').replace(/^Clue:\s*/i, ''), owner: '', test: '' };
+    const fitting = all.filter(s => (signal(s.id).fits[s.answer] || []).includes(key));
+    const days = window.map(d => { const f = fitting.filter(s => s.day === d); return !f.length ? '' : f.some(s => STRONG.has(s.answer)) ? 'on' : 'half'; });
+    const byId = {};
+    for (const s of fitting) (byId[s.id] ||= new Set()).add(s.day);
+    const fits = Object.entries(byId).map(([id, set]) => ({ id, label: SIGNAL_LABEL[id] || id, days: set.size })).sort((a, b) => b.days - a.days);
+    const ask = row.askPlain || row.ask || '';
+    return { key, id: row.id, row, ...meta, plain: row.plain || '', ask, onList: !!ask && asked.has(norm(ask)), count: support(canon, key, today), days, window, fits, rank: i };
+  }).sort((a, b) => b.count - a.count || a.rank - b.rank);
+}

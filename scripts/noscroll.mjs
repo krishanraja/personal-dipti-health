@@ -311,6 +311,18 @@ async function phoneRun(p, vp) {
     await p.evaluate(() => localStorage.removeItem('dipti.talk.pending'));
   } else failures.push(`${vp.join('x')} no way to type a note on Today`);
   if (await findIn(p, '.rt6-home [data-go="appointments"]', '.view:not([hidden]) .rt6-home') && await visibleClick(p, '.rt6-home [data-go="appointments"]') && await visibleClick(p, '[data-add-appt]')) { await check(p, vp, 'add an appointment'); await closeLayer(p); }
+  // Clues (D83): the list, one clue, and the questions for the next appointment.
+  await nav('clues');
+  if (await visibleClick(p, '.view:not([hidden]) [data-back]')) await wait(p, 150);
+  await pages(p, vp, 'clues', '.view:not([hidden]) .cl-deck');
+  if (await findIn(p, '.view:not([hidden]) .cl-card', '.view:not([hidden]) .cl-deck') && await visibleClick(p, '.view:not([hidden]) .cl-card')) {
+    await wait(p, 250); await pages(p, vp, 'clue', '.view:not([hidden]) .cl-stack');
+    await visibleClick(p, '.view:not([hidden]) [data-back]'); await wait(p, 200);
+  } else failures.push(`${vp.join('x')} could not open a clue`);
+  if (await visibleClick(p, '.view:not([hidden]) [data-appt]')) {
+    await wait(p, 250); await pages(p, vp, 'clues: appointment', '.view:not([hidden]) .cl-stack');
+    await visibleClick(p, '.view:not([hidden]) [data-back]'); await wait(p, 200);
+  }
   await nav('conditions');
   if (await visibleClick(p, '.view:not([hidden]) .back[data-home]')) await wait(p, 150);
   await pages(p, vp, 'conditions list');
@@ -422,7 +434,10 @@ async function conditionsWalk(p, vp, wide) {
 
 // Feedback: a chip, some words, then sent.
 async function feedbackWalk(p, vp, go) {
-  if (!(await go('feedback'))) { failures.push(`${vp.join('x')} no Feedback tab`); return; }
+  // On a phone Feedback lives in settings (D83); wide screens keep its tab.
+  const opened = (await go('feedback')) || ((await visibleClick(p, '#gearBtn')) && (await wait(p, 300), await visibleClick(p, '.sheet [data-feedback]')));
+  if (!opened) { failures.push(`${vp.join('x')} no way to open Feedback`); return; }
+  await wait(p, 300);
   await check(p, vp, 'feedback');
   if (!(await visibleClick(p, '#fb [data-chip]'))) { failures.push(`${vp.join('x')} feedback chip not tappable`); return; }
   await check(p, vp, 'feedback: chip picked');

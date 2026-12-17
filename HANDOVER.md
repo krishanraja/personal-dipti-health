@@ -1,5 +1,11 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-18: Clues (D83)
+
+- [x] Clues tab: list, one clue, questions for the next appointment (`public/js/clues.js`, `cluesList` in `clues-model.js`). Phone nav: Today, Clues, Record, Care, Ellie; Feedback in settings. What's New `2026-12-18`.
+- [x] `npm test` 190/190; `simulate` 32/32; `noscroll --core` 1091 screens at 11 sizes clean, Clues included (list, one clue, appointment; Feedback reached through settings).
+- [ ] Real signs only arrive once she answers one-tap questions or speaks a note; nothing to see in the strips until then.
+
 ## 2026-12-17 (later): the other screens on the board (D82)
 
 - [x] My record, My care, Ask Ellie and Feedback on the board's primitives, CSS only (`public/signal.css`). `npm test` 189/189; `noscroll --core` 980 screens at 11 sizes clean.

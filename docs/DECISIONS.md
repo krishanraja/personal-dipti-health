@@ -2,6 +2,14 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-18: Clues (D83)
+
+Mock c1 (the list, one clue, the questions for the next appointment) approved by Krish ("Approve the mock"); it holds real record facts, so it is kept outside this public repo. Built on the board's primitives. Checked on the invented record.
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D83 | A Clues tab: the clues in her Sheet as plain questions with an owner and the test that would settle them (`CLUE_META` in `clues-model.js`), most signs first; a summary (open clues, signs in two weeks, on her list); one clue shows her last 14 days as a strip (black: a clear sign; acid: "a little"), what fits by signal and days, and what would settle it, with Add to appointment and Ask Ellie; the appointment screen lists up to five clue questions, ticked when already on her list, and copies the ticked ones as one note. The phone nav becomes Today, Clues, Record, Care, Ellie; Feedback moves into settings (wide screens keep it in the top tabs) | Krish (mock c1), Claude (the build) | `public/js/clues.js`, `cluesList` tested. Counts are her own signs only; the first day shows "No signs yet" everywhere, and that is the honest state |
+
 ## 2026-12-17 (later): the other screens on the board (D82)
 
 Krish (17 Dec, after PR #21): "Restyle the other screens onto the board". Inside the locked system (D80): same layouts and meaning, the board's primitives applied. Checked on the invented record.
