@@ -1,5 +1,10 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-17 (later): the other screens on the board (D82)
+
+- [x] My record, My care, Ask Ellie and Feedback on the board's primitives, CSS only (`public/signal.css`). `npm test` 189/189; `noscroll --core` 980 screens at 11 sizes clean.
+- [ ] Ellie's illustrated face kept (D7); ask Krish whether it stays under the board's no-cartoon-faces rule.
+
 ## 2026-12-17: Talk to me, clues and the signal board (live, PR #21, D77 to D81)
 
 - [x] Research pack loaded into her Sheet (Evidence, Sources, Changelog), additive (D81).
