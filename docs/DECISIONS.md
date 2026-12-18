@@ -2,6 +2,14 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-18 (later): a result speaks for its clue (D88)
+
+Krish: "Results update clues". Inside the approved Doctors and clue screens (mock s1, c1), so no new mock.
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D88 | A clue's own test, when it comes back in the last two months, speaks for it: sodium for the salt clue, cortisol for the steroid clue, ferritin for restless legs, CK for leg strength, HbA1c for blood sugar (`CLUE_RESULT`, `latestFor` in `clues-model.js`). The Doctors list shows it in place of the test ("Cortisol 4.04 µg/dL on 12 Dec, below range"), and one clue shows "Your latest" under what would settle it. A clue whose latest is in range goes after the others but stays on the list, as one result does not close a question. In range, above or below is read only from the lab's range; with no range, nothing is said | Krish (the ask), Claude (the rule) | Her 12 Dec sodium (141, in range) now moves the salt clue out of the three things to take; the steroid clue shows her 4.04 cortisol. Never "settled", "normal" or "fine": only where the number sits against the lab's range |
+
 ## 2026-12-18 (later): one thing at a time (D87)
 
 Krish on the live app (18 Dec, phone screenshots): "UI still doesn't seem right on mobile. It feels like things are wrapped awkwardly, spaced awkwardly, and not using the screen properly. It still feels like it's asking a lot of her and giving it so many different scattered things to think about." And on desktop: "desktop view is similarly scattered in different ways". Root cause: interaction and product rule (a deck of up to ten cards, five tabs and a dense overview), plus frame-level execution (a word broken mid-letter, "Talkto me" when the card folded, empty gaps). Mock s1 (Today, Today when done, Doctors; and desktop) approved by Krish ("Approve the mock"); kept outside this public repo.

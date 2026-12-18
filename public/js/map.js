@@ -81,6 +81,9 @@ export function focusScreen(root, ctx, nav, id, from = 'feel', cols = MAX_COLS) 
   if (box) {
     pager(box, items, { label: map.label });
     if (tight()) return focusScreen(root, ctx, nav, id, from, n - 1);
+    // One column left and its head still wider than the column: widen it.
+    const hd1 = n === 1 && root.querySelector('.mp-hd span');
+    if (hd1 && hd1.scrollWidth > hd1.clientWidth + 1) { root.querySelector('.mp-mx').style.setProperty('--mc', `${hd1.scrollWidth + 12}px`); pager(box, items, { label: map.label }); }
   }
   root.onclick = async e => {
     if (e.target.closest('[data-back]')) return nav({ name: 'map', from });

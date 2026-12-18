@@ -40,7 +40,7 @@ export function visitThings(canon, today = localDay(Date.now()), n = 3) {
   }
   for (const c of cluesList(canon, today)) {
     if (out.length >= n) break;
-    out.push({ kind: 'clue', key: c.key, title: c.title, sub: [c.test, keep(c.owner)].filter(Boolean).join(' · '), ask: c.ask, owner: c.owner });
+    out.push({ kind: 'clue', key: c.key, title: c.title, sub: [c.latest ? c.latest.line : c.test, keep(c.owner)].filter(Boolean).join(' · '), ask: c.ask, owner: c.owner });
   }
   return out.slice(0, n);
 }

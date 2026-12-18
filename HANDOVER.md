@@ -1,11 +1,16 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-18 (later): a result speaks for its clue (D88)
+
+- [x] `latestFor` and `CLUE_RESULT` in `clues-model.js`; the Doctors list and one clue show the latest result; an in-range clue sorts after the others.
+- [x] `npm test` 225/225; `simulate` 32/32; `noscroll --core` at 412x700, 390x844, 320x640x1.3 and 844x390 clean (the clue screen's owner chip and a lone map column fixed on the way).
+
 ## 2026-12-18 (later): one thing at a time (D87)
 
 - [x] Today: one card from `now-model.js`, "Not now", the done state; Talk to me fills the screen. Tabs: Today, Doctors, Record, Ellie. Doctors home "For your next visit" (`visit.js`); clue list and map behind it; My care via Record; Add and Note for a doctor in settings. Wide Today beside the next visit.
 - [x] Fixed from Krish's phone: "Talkto me", "Breathlessnes / s", the gaps under the map and the Today deck; cortisol no longer "Improving".
 - [x] `npm test` 224/224; `noscroll --core` 1022 screens at 11 sizes clean after one settings fix (rechecked at the large-text sizes), and 412x700 (Krish's phone in Chrome) clean.
-- [ ] Next: a clue whose test has come back should say so (sodium 141 on 12 Dec still lists "A sodium blood test").
+- [x] A clue whose test has come back says so (D88).
 
 ## 2026-12-18 (later): new in her folder (D86)
 
