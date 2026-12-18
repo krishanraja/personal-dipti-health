@@ -1,5 +1,11 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-18 (later): the Map (D84)
+
+- [x] Map inside the Clues tab: start with how you feel (or a tablet), one focus as a dot matrix of clues, a row told in a sheet (`public/js/map.js`, `public/js/map-model.js`). What's New `2026-12-18` gains "Your map".
+- [x] `npm test` 199/199; `simulate` 32/32; `noscroll --core` 1140 screens at 11 sizes clean, with a Map walk (feelings, one feeling, a row, the next row, tablets, one tablet).
+- [ ] Not built yet: weekly Drive pull of transcripts and results, Ellie reading the decoder rows, live words while she speaks, a real voice note through the live model.
+
 ## 2026-12-18: Clues (D83)
 
 - [x] Clues tab: list, one clue, questions for the next appointment (`public/js/clues.js`, `cluesList` in `clues-model.js`). Phone nav: Today, Clues, Record, Care, Ellie; Feedback in settings. What's New `2026-12-18`.
@@ -21,7 +27,7 @@
 - [x] Built first on mock r1; Krish rejected the look (text overlapping, type and font system off). Rebuilt on mock r2 from the board's own primitives (`bd-*` in `public/signal.css`), headings in Hanken Grotesk, Instrument Serif dropped (D80). What's New note `2026-12-17`.
 - [x] `npm test` 189/189; `simulate` 32/32; `noscroll --core` 1046 screens at 11 sizes clean (updated for the new Today: deck pages, the picture card, typed Talk to me and every page of What I heard). On a short screen Talk to me folds into one wide bar.
 - [ ] Not seen with the real model, a real microphone or Hindi and Marathi speech. First after merge: Krish speaks one note in mixed Hindi and English and reads What I heard.
-- [ ] Not built yet: Clues and Map surfaces (each needs a mock), weekly Drive pull of transcripts and results, Ellie reading the decoder rows, live words while she speaks.
+- [ ] Not built yet (superseded 18 Dec: Clues D83 and Map D84 are built): weekly Drive pull of transcripts and results, Ellie reading the decoder rows, live words while she speaks.
 
 ## 2026-12-08 (later): one answer, written once, and quick (branch `claude/app-advice-proactivity-3r732m`, D76)
 

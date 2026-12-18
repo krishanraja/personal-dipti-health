@@ -2,6 +2,14 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-18 (later): the Map (D84)
+
+Mock m1 (start with how you feel, one feeling as a dot matrix, a row told in a sheet) approved by Krish ("Approve the mock"); it holds real record facts, so it is kept outside this public repo. Built on the board's primitives and checked on the invented record.
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D84 | The Map lives in the Clues tab behind a Clues / Map switch, so the phone nav stays at five. It starts with how she feels (most felt in two weeks first; or "Start from a tablet instead"). One feeling or tablet is a dot matrix: each column is a clue row from her Sheet that names it (most signs first, up to four, fewer when the heads or names would not fit), each row a current tablet, a feeling or something in her record that the same clue rows name, with a line joining a row's dots. Under it, "What stands out" names the row in the most columns, or nothing. Tapping a row opens a sheet with Before and Next: per clue, the Plain sentence of the research link that shares the most tablets, conditions or results with that clue (else the clue's own sentence), and one question to add to her appointment | Krish (mock m1), Claude (the build) | `public/js/map.js`, `public/js/map-model.js`, tested. Every dot is an entity a clue row names (D13); stopped medicines never appear; there are no counts of problems (D40), only days she felt something and how many of the shown clues a row sits in. Days felt come from one-tap answers, voice notes, symptom logs and check-in scores of 4 or more |
+
 ## 2026-12-18: Clues (D83)
 
 Mock c1 (the list, one clue, the questions for the next appointment) approved by Krish ("Approve the mock"); it holds real record facts, so it is kept outside this public repo. Built on the board's primitives. Checked on the invented record.
