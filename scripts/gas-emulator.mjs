@@ -68,8 +68,15 @@ class Sheet {
   appendRow(values) { this.rows.push(values.map(coerce)); this.width = Math.max(this.width, values.length); return this; }
 }
 
-export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null } = {}) {
+export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null, drive = {}, fetch = null } = {}) {
   const tabs = {}, props = { APP_SECRET: secret }, logs = [], locks = { released: 0 }, mail = [], triggers = [], cache = new Map();
+  // Drive in memory: drive = { folderId: [{ id, name, mime, text, updated }] }.
+  // A file's text stands in for what Drive reads from it (OCR included);
+  // text: null makes reading it fail.
+  const fetches = [], copies = [];
+  const fileObj = f => ({ getId: () => f.id, getName: () => f.name, getMimeType: () => f.mime || 'application/pdf', getLastUpdated: () => new Date(f.updated || '2026-12-17T10:00:00Z'), isTrashed: () => !!f.trashed, getBlob: () => ({ getDataAsString: () => f.text }) });
+  const allFiles = () => Object.values(drive).flat();
+  const docText = id => { const f = allFiles().find(x => x.id === id) || copies.find(x => x.id === id); if (!f || f.text == null) throw new Error('cannot open ' + id); return f.text; };
   const ctx = {
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => tabs[n] || null, insertSheet: n => (tabs[n] = new Sheet(n, null)), getUrl: () => 'https://docs.google.com/spreadsheets/d/mock-sheet/edit', getSpreadsheetTimeZone: () => SHEET_TZ }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
@@ -79,10 +86,19 @@ export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null
     // The script cache, in memory (expiry is not modelled).
     CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, getAll: ks => Object.fromEntries(ks.filter(k => cache.has(k)).map(k => [k, cache.get(k)])), put: (k, v) => { cache.set(k, v); }, putAll: o => { for (const [k, v] of Object.entries(o)) cache.set(k, v); }, remove: k => { cache.delete(k); } }) },
     MailApp: { sendEmail: o => { mail.push(o); } },
+    MimeType: { GOOGLE_DOCS: 'application/vnd.google-apps.document' },
+    DriveApp: { getFolderById: id => { const list = (drive[id] || []).map(fileObj); let i = 0; return { getFiles: () => ({ hasNext: () => i < list.length, next: () => list[i++] }) }; } },
+    DocumentApp: { openById: id => ({ getBody: () => ({ getText: () => docText(id) }) }) },
+    Drive: { Files: {
+      copy: (meta, id) => { const f = allFiles().find(x => x.id === id); if (!f || f.text == null) throw new Error('Drive could not convert ' + id); const c = { id: 'copy-' + id, text: f.text }; copies.push(c); return { id: c.id }; },
+      remove: id => { const i = copies.findIndex(c => c.id === id); if (i >= 0) copies.splice(i, 1); },
+    } },
+    UrlFetchApp: { fetch: (url, o) => { const req = { url, ...o, body: JSON.parse(o.payload) }; fetches.push(req); const r = fetch ? fetch(req) : { ok: true, source: 'ai' }; if (r instanceof Error) throw r; return { getContentText: () => JSON.stringify(r) }; } },
     ScriptApp: {
       getProjectTriggers: () => triggers.slice(),
       deleteTrigger: t => { triggers.splice(triggers.indexOf(t), 1); },
-      newTrigger: fn => { const t = { fn, getHandlerFunction: () => fn }; const b = { timeBased: () => b, everyDays: n => { t.days = n; return b; }, atHour: h => { t.hour = h; return b; }, inTimezone: z => { t.tz = z; return b; }, create: () => { triggers.push(t); return t; } }; return b; },
+      WeekDay: { MONDAY: 'MONDAY' },
+      newTrigger: fn => { const t = { fn, getHandlerFunction: () => fn }; const b = { timeBased: () => b, everyDays: n => { t.days = n; return b; }, onWeekDay: d => { t.weekDay = d; return b; }, atHour: h => { t.hour = h; return b; }, inTimezone: z => { t.tz = z; return b; }, create: () => { triggers.push(t); return t; } }; return b; },
     },
     ContentService: {
       MimeType: { JSON: 'application/json' },
@@ -109,7 +125,7 @@ export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null
   if (seed) seedTabs(tabs, seed, vm.runInContext('TABS', ctx));
 
   return {
-    tabs, logs, locks, mail, triggers, props,
+    tabs, logs, locks, mail, triggers, props, fetches, copies,
     setup: () => ctx.setup(),
     run: name => ctx[name](),
     // Call one function in Code.gs with arguments; the answer comes back as plain JSON.

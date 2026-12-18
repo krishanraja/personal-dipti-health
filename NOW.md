@@ -46,7 +46,8 @@ Results (8 Nov, invented fixture): `npm test` 111/111 (also under TZ=Asia/Kolkat
 
 ## What changed recently
 
-- 18 Dec 2026 (branch, not merged): the Map, inside the Clues tab. Start with how you feel, see which tablets and parts of her record run through the same clues, and why, in her Sheet's own words (D84).
+- 18 Dec 2026 (branch, not merged): the weekly Drive pull. Each Monday new appointment transcripts and reports in her Drive folders become notes in her record that Ellie reads; waits on Krish pasting Code.gs and setting the folder ids (D85).
+- 18 Dec 2026 (PR #25, merged): the Map, inside the Clues tab. Start with how you feel, see which tablets and parts of her record run through the same clues, and why, in her Sheet's own words (D84).
 - 18 Dec 2026 (PR #24, merged): Clues. A tab with the questions her doctors can test, her signs over two weeks, and the questions for her next appointment ready to copy (D83). Earlier on 17 Dec: My record, My care, Ask Ellie and Feedback moved onto the signal board (PR #23, D82).
 - 17 Dec 2026 (live, PR #21): Talk to me. Today on a phone is a greeting, one big button to speak (or type), and one card at a time; What I heard sorts a spoken note into feelings, body, tablets and worries for her to confirm; one-tap questions feed clues her doctors can test; the signal-matrix look across the app; the December research pack loaded into her Sheet (D77 to D81). Mock r1 approved by Krish.
 - 8 Dec 2026 (branch `claude/app-advice-proactivity-3r732m`, not merged): one answer, written once, and quick (D76). Research only when it adds something, 3 searches and 1 page at most, effort medium; a draft replaced by a later search is withdrawn from the phone; the answer streams into its final bubble and only the sections fade in; the reply is short paragraphs. After Krish found PR #18 slow and saw a draft answer swapped for a second one.

@@ -76,6 +76,10 @@ export function historyEvents(canon) {
       ev.push({ key: k, ts: n.tsUTC, kind: 'note', title: n.by === 'Dipti' ? 'You said' : `${n.by} said`, detail: clip(noteSummary(n).replace(/^VOICE:\s*/, ''), 110) });
     } else if (n.tag === 'signal') {
       continue;
+    } else if (n.tag === 'drive') {
+      // A file from her Drive folders, read by the weekly pull (D85).
+      const report = /^FROM A REPORT/.test(text);
+      ev.push({ key: k, ts: n.tsUTC, kind: 'note', title: report ? 'From a report' : 'From your appointment', detail: clip(noteSummary(n).split('\n')[0].replace(/^FROM (A REPORT|AN APPOINTMENT)[:.]?\s*/, ''), 110) });
     } else if (n.tag === TAGS.says) {
       ev.push({ key: k, ts: n.tsUTC, kind: 'note', title: n.by === 'Dipti' ? 'You noted' : `${n.by} noted`, detail: clip(text.replace(/^DIPTI SAYS:\s*/, ''), 90) });
     } else {

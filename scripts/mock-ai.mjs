@@ -110,6 +110,8 @@ export async function mockComplete({ system, user, onProgress = () => {}, onText
   let out;
   if (/THINK_IT_THROUGH/.test(system)) out = think(prompt);
   else if (/WHAT_I_HEARD/.test(system)) out = heard(prompt);
+  // The weekly Drive pull: a short summary of the first sentence, nothing invented.
+  else if (/DRIVE_DIGEST/.test(system)) { const doc = String(user).split('# Document text\n')[1] || ''; out = { kind: /# Folder\nResults/.test(user) ? 'report' : 'appointment', date: '', who: '', summary: doc.split(/(?<=\.)\s/)[0].slice(0, 300), decided: [], medicines: [], tests: [], results: [], next: [] }; }
   else if (/"unreadable": "/.test(system)) out = { kind: 'lab report', summary: 'A liver and sugar blood test from 2 November. Both are better than before.', results: PHOTO_ROWS, unreadable: '' };
   else {
     // Health questions get a web search first, as the real prompt asks.

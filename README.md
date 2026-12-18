@@ -82,6 +82,12 @@ phone / laptop ──► Vercel (public/ static app + api/ functions)
 5. **Share the Sheet** with Dipti as an editor.
 6. **"Let Krish know" (optional).** In Apps Script, Project Settings › Script properties, add `SHARE_TO` = the address that should get her "Let Krish know" emails. Without it the button says it is not set up yet and nothing is sent. It is never sent to `REMINDER_TO` (her own address).
 
+7. **Weekly Drive pull (D85).** Each Monday about 7:00 India time, new or changed files in her Transcripts and Results folders are read and each becomes one note in her record ("From your appointment" or "From a report"), which Ellie also reads. Nothing in her medicine list or results is changed by it.
+   1. In Apps Script, Project Settings › tick "Show appsscript.json manifest file in editor", then paste `apps-script/appsscript.json` over it (it adds the Drive service and the permissions the pull needs).
+   2. Project Settings › Script properties: add `TRANSCRIPTS_FOLDER` and `RESULTS_FOLDER`, each the id at the end of the folder's Drive address. Never put these ids in the code: this repo is public.
+   3. Run `pullDrive()` once and approve the new permissions (Drive, Docs, calling the app). It reads what is there now. The `_Drive` tab lists each file read and whether it worked.
+   4. Run `setupDrivePull()` to turn the weekly run on. `stopDrivePull()` turns it off.
+
 **After a Code.gs update:** paste the new `apps-script/Code.gs`, run `setup()` (it adds any new columns), then Deploy › Manage deployments › edit › Version: New version › Deploy. The `/exec` URL stays the same. The app finds columns by their header text, so columns can be moved in the Sheet without breaking anything; do not rename a header.
 
 ## Develop
