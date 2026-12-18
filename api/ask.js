@@ -25,6 +25,17 @@ import { roster } from '../lib/people.js';
 
 const PII_KEYS = /aadhaar|aadhar|pan\b|passport|nhs number|address|street|phone|mobile|email|dob|birth|pin ?code|postcode|insurance|policy/i;
 
+// One pulled file for Ellie: its plain lines, and every result it read (the
+// note's own text lists only the first twelve).
+function driveLine(n) {
+  const [text, data] = String(n.text).split('\nDATA: ');
+  let all = [];
+  try { all = JSON.parse(data || '{}').results || []; } catch { /* plain note */ }
+  const lines = text.split('\n').filter(l => !/^Results read:/.test(l) || !all.length).join(' ').slice(0, 1500);
+  const res = all.map(r => `${r.test} ${r.value}${r.unit ? ' ' + r.unit : ''}${r.range ? ' (range ' + r.range + ')' : ''}`).join('; ');
+  return `- pulled ${String(n.tsUTC).slice(0, 10)}: ${lines}${res ? ` Results read by AI from the file (check against the report): ${res.slice(0, 3500)}` : ''}`;
+}
+
 export function patientContext(canon) {
   if (!canon) return 'Her live record could not be loaded right now. Answer from the evidence corpus and say that her record was unavailable.';
   const profile = Object.entries(canon.profile || {})
@@ -44,7 +55,7 @@ export function patientContext(canon) {
     '## Stopped medicines', rows(meds.filter(m => m.status === 'stopped'), 30, m => `- ${m.name}: ${m.dose} ${m.timing}`),
     '## Test results (oldest first)', rows(canon.testResults, 120, t => `- ${t.date} ${t.test}: ${t.result}${t.range ? ' (range ' + t.range + ')' : ''}${t.notes ? ' ' + t.notes : ''}`),
     '## Recent check-ins, scores 0 to 10 (oldest first)', rows(canon.checkins, 8, c => `- ${c.tsLocal}: tooth=${c.tooth} tummy=${c.abdomen} tiredness=${c.fatigue} sleep=${c.sleep} bowels=${c.bowels} mood=${c.mood} -> ${c.verdict}. ${c.notes}`),
-    '## From her appointment transcripts and reports (her Drive folders, read by AI each week; quote them as what the file says, and say to check a number against the report)', rows((canon.notes || []).filter(n => n.tag === 'drive'), 6, n => `- pulled ${String(n.tsUTC).slice(0, 10)}: ${String(n.text).replace(/\nDATA:[\s\S]*$/, '').slice(0, 1800)}`),
+    '## From her appointment transcripts and reports (her Drive folders, read by AI each week; quote them as what the file says, and say to check a number against the report)', rows((canon.notes || []).filter(n => n.tag === 'drive'), 6, driveLine),
     '## Recent logs and notes (oldest first)', rows((canon.notes || []).filter(n => n.by !== 'claude-test' && !routine.test(n.tag) && n.tag !== 'drive'), 20, n => `- ${String(n.tsUTC).slice(0, 10)} [${n.tag}] by ${n.by}: ${String(n.text).replace(/\n(RID|DATA):[\s\S]*$/, '')}`),
     '## Appointments (id, date, with, status)', rows([...(canon.appointments || [])].sort((a, b) => String(a.date).localeCompare(String(b.date))), 20, a => `- ${a.id} ${String(a.date).slice(0, 15)} ${a.time || ''} with ${a.with}${a.for ? ' for ' + a.for : ''} [${a.status || 'booked'}]`),
     '## Her doctors', rows(canon.clinicians, 20, c => `- ${c.name}: ${c.role}. Looks after: ${c.owns}${c.lastSeen ? '. Last seen ' + c.lastSeen : ''}`),

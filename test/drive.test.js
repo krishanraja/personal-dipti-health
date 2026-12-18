@@ -137,3 +137,14 @@ test('the manifest keeps the V8 runtime that Code.gs is written for', async () =
   assert.equal(m.runtimeVersion, 'V8');
   assert.ok(m.dependencies.enabledAdvancedServices.some(s => s.serviceId === 'drive'));
 });
+
+test('list items keep one full stop, and Ellie sees every result a report held', async () => {
+  const d = cleanDigest({ kind: 'report', summary: 'A report.', decided: ['Kindly correlate clinically.'], next: ['Repeat sodium in 2 weeks.'], results: Array.from({ length: 14 }, () => ({ test: 'Sodium', value: '133', unit: 'mmol/L' })) }, DOC + ' Kindly correlate clinically.');
+  const n = noteFor({ folder: 'results', name: 'r.pdf', fileId: 'f', modified: 'm' }, d, 'ai');
+  assert.match(n.text, /Decided: Kindly correlate clinically\.\n/);
+  assert.doesNotMatch(n.text, /\.\./);
+  assert.match(n.text, /and 2 more/);
+  const { patientContext } = await import('../api/ask.js');
+  const ctx = patientContext({ notes: [{ tsUTC: '2026-12-18T10:00:00Z', by: 'Holistic (from Drive)', tag: 'drive', text: n.text }] });
+  assert.equal((ctx.match(/Sodium 133 mmol\/L/g) || []).length, 14);
+});
