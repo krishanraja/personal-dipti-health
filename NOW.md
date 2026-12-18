@@ -46,7 +46,8 @@ Results (8 Nov, invented fixture): `npm test` 111/111 (also under TZ=Asia/Kolkat
 
 ## What changed recently
 
-- 18 Dec 2026 (branch, not merged): a recent result speaks for its clue; her 12 Dec sodium moves the salt clue down, her cortisol shows on the steroid clue (D88).
+- 18 Dec 2026 (branch, not merged): a recording is never lost; a failed transcription offers Try again with the same recording (D89).
+- 18 Dec 2026 (PR #31, merged): a recent result speaks for its clue; her 12 Dec sodium moves the salt clue down, her cortisol shows on the steroid clue (D88).
 - 18 Dec 2026 (PR #30, merged): one thing at a time. Today shows a single card and says when the day is done; four tabs; Doctors opens on three things to take; desktop matches (D87).
 - 18 Dec 2026 (PR #29, merged): new in her folder. A Today card for files the weekly pull read; one tap adds a report's results, or updates her list when a doctor changed a medicine (D86).
 - 18 Dec 2026 (PRs #26 to #28, merged, set up by Krish): the weekly Drive pull. Each Monday new appointment transcripts and reports in her Drive folders become notes in her record that Ellie reads; waits on Krish pasting Code.gs and setting the folder ids (D85).

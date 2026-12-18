@@ -568,3 +568,9 @@ body:not([data-view="record"]) :is(#addTop, #addBtn) { display: none !important;
 .nav { grid-template-columns: repeat(4, 1fr) !important; }
 .cl-latest { margin: 6px 0 0; font: 500 14px/1.4 var(--sans); color: var(--ink); }
 @media (max-width: 360px) { .cl-own-pre { display: none; } .cl-own { white-space: normal; min-width: 0; } }
+
+/* Messages show above every full-screen layer (Talk, the folder), so a tap
+   that only says "Write a few words first" is never silent. */
+.toast { z-index: 200 !important; }
+.talk-retry { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.talk-retry .bd-p13 { max-width: 36ch; }

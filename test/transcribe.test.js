@@ -15,3 +15,14 @@ test('junk from non-speech becomes empty', () => {
   assert.equal(plausible('...'), '');
   assert.equal(plausible('Is it okay?'), 'Is it okay?');
 });
+
+test('Hindi or Marathi in Devanagari counts as speech; stray marks still do not', () => {
+  assert.equal(plausible('आज बहुत थकान थी'), 'आज बहुत थकान थी');
+  assert.equal(plausible('।'), '');
+});
+
+test('the transcription function has time for a long recording', async () => {
+  const fs = await import('node:fs');
+  const cfg = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  assert.ok(cfg.functions['api/transcribe.js']?.maxDuration >= 60);
+});

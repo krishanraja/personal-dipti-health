@@ -1,5 +1,11 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-18 (later): a recording is never lost (D89)
+
+- [x] Failed transcription keeps the recording with Try again / Type instead; transcription maxDuration 60; Devanagari counts; toasts above layers. `npm test` 227/227.
+- [ ] Krish: a real voice note once this is live. Not verified: the real cause (no logs visible here), the real model's parsing, mixed Hindi and Marathi.
+- [ ] Krish: Apps Script Deploy › Manage deployments › edit › New version, so settings stops saying the script needs updating (the pasted 2026-12-18 code runs from the editor and the weekly trigger, but the web app still serves 2026-12-06).
+
 ## 2026-12-18 (later): a result speaks for its clue (D88)
 
 - [x] `latestFor` and `CLUE_RESULT` in `clues-model.js`; the Doctors list and one clue show the latest result; an in-range clue sorts after the others.

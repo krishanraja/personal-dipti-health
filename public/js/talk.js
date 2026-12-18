@@ -75,16 +75,7 @@ function listenFlow() {
       const r = rec; rec = null;
       const blob = await r.stop();
       if (r.silent()) { ctx.toast("I couldn't hear anything. Try again a little closer, or type it."); return listenFlow(); }
-      working('Writing down what you said');
-      try {
-        const text = await transcribeBlob(blob);
-        if (!text.trim()) throw new Error('empty');
-        keep({ text });
-        heardFlow(text);
-      } catch {
-        ctx.toast("That didn't come through. You can type it instead.", 4000);
-        typeFlow();
-      }
+      sendFlow(blob);
     };
     l.querySelector('[data-done]').onclick = done;
     startRecording({
@@ -97,6 +88,35 @@ function listenFlow() {
       timer = setInterval(() => { if (rec) l.querySelector('[data-t]').innerHTML = dotNumber(fmt(rec.elapsed()), { d: 4, gap: 1.8, space: 6 }); }, 500);
     }).catch(() => { ctx.toast('The microphone is not available. You can type instead.', 4000); typeFlow(); });
   });
+}
+
+// Turn a recording into words. If it does not come through, the recording
+// is kept here so "Try again" sends the same words again: nothing she said
+// is lost to a slow connection.
+async function sendFlow(blob, tries = 0) {
+  working('Writing down what you said');
+  try {
+    const text = await transcribeBlob(blob);
+    if (!text.trim()) throw new Error('nothing came back');
+    keep({ text });
+    heardFlow(text);
+  } catch (e) {
+    const why = e?.status === 504 || /timeout|abort/i.test(String(e?.message)) ? 'It took too long.' : e?.status === 401 ? 'You need to sign in again.' : '';
+    open(`<div class="talk-in">
+        ${top('<span class="bd-chip">Nothing is saved yet</span>')}
+        <div class="talk-retry">
+        <p class="bd-kick">Your recording is safe</p>
+        <p class="bd-t19">That didn't come through.</p>
+        <p class="bd-p13">${esc(why || 'The connection may have dropped.')} Try again and I'll send the same recording.</p>
+        </div>
+        <div class="talk-foot"><button class="bd-btn" data-type>Type instead</button><button class="bd-btn ink grow" data-again>Try again</button></div>
+      </div>`, l => {
+      l.querySelector('[data-x]').onclick = close;
+      l.querySelector('[data-again]').onclick = () => sendFlow(blob, tries + 1);
+      l.querySelector('[data-type]').onclick = () => typeFlow();
+    });
+    console.error(JSON.stringify({ transcribe: 'failed', status: e?.status || 0, message: String(e?.message || '').slice(0, 160), tries }));
+  }
 }
 
 function typeFlow(text = '') {
