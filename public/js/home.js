@@ -11,6 +11,7 @@ import { dueItems } from './due-model.js';
 import { stepState } from './pause-model.js';
 import { pager } from './pager.js';
 import { pictureItems, openPicture } from './picture.js';
+import { folderCardFor, openFolder, laterToday, setLater } from './folder.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MIC = '<svg viewBox="0 0 30 42" aria-hidden="true"><rect x="8" y="2" width="14" height="24" rx="7"/><path d="M2 20c0 7.2 5.8 13 13 13s13-5.8 13-13M15 33v7"/></svg>';
@@ -32,6 +33,10 @@ export function renderHome(root, ctx, h) {
 
   const cards = [];
   if (canon) {
+    // New files from her Drive folder (D86) lead: they wait on her.
+    const fc = laterToday(today) ? null : folderCardFor(canon);
+    if (fc) cards.push({ html: `<section class="bd-card hc fo-card bd-grain" data-folder>${head(`New in your folder · ${fc.n}`, fc.title, fc.sub)}
+      <div class="hc-acts"><button class="bd-btn ink" data-folder-open>Have a look</button><button class="bd-btn white" data-folder-later>Later</button></div></section>` });
     // A run of bad days is today's, so it leads.
     const run = h.visibleRun(canon);
     if (run) cards.push({ html: card('data-run', `${head('This week', firstSentence(run.todo), `${run.title}.`)}
@@ -76,6 +81,8 @@ export function renderHome(root, ctx, h) {
     const pr = canon ? priorities(canon) : [];
     if (done) { const p = pr.find(x => x.id === done.dataset.done); if (p) h.editNextStep(canon, p, true); return; }
     if (nn) { const p = pr.find(x => x.id === nn.dataset.notnow); if (p) h.notNow(p); return; }
+    if (t.closest('[data-folder-open]')) return openFolder(ctx, () => renderHome(root, ctx, h));
+    if (t.closest('[data-folder-later]')) { setLater(today); return renderHome(root, ctx, h); }
     if (t.closest('[data-run-ok], [data-run-share]')) return;
     if (t.closest('[data-p]')) return h.openPriority(t.closest('[data-p]').dataset.p);
     if (t.closest('[data-due]')) return h.openDue();

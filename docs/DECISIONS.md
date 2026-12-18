@@ -2,6 +2,14 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-18 (later): new in her folder, one tap to confirm (D86)
+
+Mock k1 (the Today card, a report, an appointment) approved by Krish ("Approve the mock"); it holds real record facts, so it is kept outside this public repo. Built on the board's primitives and checked on the invented record.
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D86 | Files the weekly pull read (D85) in the last three weeks and not yet looked over lead the Today deck as a sand card, "New in your folder · n", with Have a look and Later (Later hides it for the day). Have a look opens one file at a time over the screen. A report shows the results it read, those outside the lab's range first (the lab's own mark, else its range; a ">" value never), with Open the report and "Looks right, add them", which writes each into TestResults as her own entry; results already in her results (same date and number) are not offered again. An appointment shows each medicine change beside her list with "Update my list" (a new dose and time, or stopped, only when the transcript says so; otherwise "Mark to check", and a name not on her list goes on as "check") and "Not yet" (asks again in a week, on that phone). Anything else is read and "Got it". What she does is a Notes row (tag `drive-done`), so it holds on every phone, shows in her Record as "You looked over", and counts as her entry | Krish (mock k1), Claude (the build) | `public/js/folder.js`, `public/js/folder-model.js`, tested. The digest now asks for a medicine's new dose, time and whether it was stopped, each kept only when the file backs it. A ratio of two tests no longer joins either test's trend. The 12 Dec report's results were added by hand on 18 Dec, so it reads as "Already in your record" |
+
 ## 2026-12-18 (later): the weekly Drive pull (D85)
 
 Krish asked for her appointment transcripts and results, dropped into two Drive folders, to be pulled every week. The Apps Script that owns her Sheet does it, so no new key or service account is needed.

@@ -342,6 +342,18 @@ async function phoneRun(p, vp) {
     }
     await visibleClick(p, '.view:not([hidden]) [data-mode="list"]'); await wait(p, 150);
   } else failures.push(`${vp.join('x')} no way to open the map`);
+  // New in her folder (D86): the Today card, a report, then an appointment.
+  // Writes are answered here, not sent, so the next size starts the same.
+  await nav('today');
+  await p.route('**/api/write', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
+  if (await findIn(p, '.view:not([hidden]) [data-folder-open]', '.view:not([hidden]) .h2-deck') && await visibleClick(p, '.view:not([hidden]) [data-folder-open]')) {
+    await wait(p, 400); await pages(p, vp, 'folder: a report', '.fo-stack');
+    await visibleClick(p, '.fo-in [data-ok]');
+    await p.waitForSelector('.fo-med', { timeout: 20000 }).catch(() => {});
+    await wait(p, 300); await pages(p, vp, 'folder: an appointment', '.fo-stack');
+    await visibleClick(p, '.fo-in [data-x]'); await wait(p, 200);
+  } else failures.push(`${vp.join('x')} no folder card on Today`);
+  await p.unroute('**/api/write');
   await nav('conditions');
   if (await visibleClick(p, '.view:not([hidden]) .back[data-home]')) await wait(p, 150);
   await pages(p, vp, 'conditions list');
@@ -472,8 +484,8 @@ async function feedbackWalk(p, vp, go) {
 // Turns the console's pages until `sel` is in view (back to the first page,
 // then forward).
 async function findIn(p, sel, scope = '.flow') {
-  for (let i = 0; i < 8 && await p.locator(`${scope} .pg-foot:not([hidden]) [data-prev]:not([disabled])`).count(); i++) { await p.locator(`${scope} .pg-foot:not([hidden]) [data-prev]`).first().click(); await wait(p, 120); }
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 16 && await p.locator(`${scope} .pg-foot:not([hidden]) [data-prev]:not([disabled])`).count(); i++) { await p.locator(`${scope} .pg-foot:not([hidden]) [data-prev]`).first().click(); await wait(p, 120); }
+  for (let i = 0; i < 16; i++) {
     if (await p.locator(sel).filter({ visible: true }).count()) return true;
     const next = p.locator(`${scope} .pg-foot:not([hidden]) [data-next]:not([disabled])`);
     if (!(await next.count())) return false;

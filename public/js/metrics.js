@@ -90,6 +90,8 @@ export const KEY_MEASURES = Object.keys(MEASURES);
 
 export function measureOf(row) {
   const t = String(row?.test || '');
+  // A ratio of two tests ("SGOT/SGPT ratio") is neither of them.
+  if (/ratio/i.test(t)) return null;
   return KEY_MEASURES.find(k => MEASURES[k].re.test(t)) || null;
 }
 
