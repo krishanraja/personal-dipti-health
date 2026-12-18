@@ -10,10 +10,11 @@ const OPENAI_MODELS = ['gpt-4o-transcribe', 'whisper-1'];
 const VOCAB = "Talking about my health: tooth pain, my dentist, root canal, prednisone, my liver tests, fatigue, the endocrinologist and my medicines.";
 const norm = t => String(t).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
 const HINT_WORDS = new Set(norm(VOCAB));
-// Non-speech can come back as stray symbols or another script; treat as nothing.
+// Non-speech can come back as stray symbols; treat that as nothing. Words in
+// Devanagari (Hindi, Marathi) are speech, so they count too.
 export function plausible(text) {
   const t = String(text || '').trim();
-  return (t.match(/[a-z]/gi) || []).length >= 2 ? t : '';
+  return (t.match(/[a-z]/gi) || []).length >= 2 || (t.match(/[\u0900-\u097F]/g) || []).length >= 3 ? t : '';
 }
 // True when the output is mostly the hint itself rather than real speech.
 export function looksLikeHintEcho(text) {

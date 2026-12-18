@@ -1,6 +1,6 @@
 # 2026-12-18: a result speaks for its clue (D88)
 
-Status: built on branch `claude/relaxed-davinci-y07i11`; not merged yet.
+Status: merged (PR #31) and live.
 
 - When a clue's own test comes back (sodium, cortisol, ferritin, CK, HbA1c) in the last two months, the Doctors list shows the result instead of asking for the test, and the clue shows "Your latest".
 - A clue whose latest result is in the lab's range goes after the others; it stays on the list.

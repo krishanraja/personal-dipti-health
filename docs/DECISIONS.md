@@ -2,6 +2,14 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-18 (later): a recording is never lost (D89)
+
+Krish's first real voice note (18 Dec): "I recorded it and now I'm stuck in this screen with a non functional button". The transcription did not come back, the recording was dropped, and the typing screen opened empty; its button's "Write a few words first" message showed behind the full-screen layer.
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D89 | When a recording does not come back as words, the app keeps it and says so ("Your recording is safe. That didn't come through."), with Try again (the same recording, sent again) and Type instead; nothing she said is dropped. Transcription gets 60 seconds (it had the platform default, too short for a long note). Words in Devanagari count as speech. Messages sit above every full-screen layer | Krish (the report), Claude (the fix) | `public/js/talk.js` `sendFlow`, `vercel.json`, `api/transcribe.js` `plausible`. The likely cause (the default time limit) is inferred from the code: the Vercel connector cannot see this project's logs. The recording stays only in the open page; a page reload still loses it |
+
 ## 2026-12-18 (later): a result speaks for its clue (D88)
 
 Krish: "Results update clues". Inside the approved Doctors and clue screens (mock s1, c1), so no new mock.
