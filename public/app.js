@@ -66,15 +66,17 @@ function setSync(kind, text) {
 /* ---------------- opening ---------------- */
 // One calm screen until the record is fresh from the Sheet, so nothing on
 // Today changes under her once she starts reading. The words say what it is
-// really waiting for; after a few seconds she can choose the saved copy.
+// really waiting for. There is nothing to press: if the Sheet is very slow,
+// her saved copy opens by itself and the fresh record follows quietly
+// (Krish, 18 Dec: a button here read as a step she had to take).
 const splash = (() => {
-  const el = $('#splash'), t = $('#splashText'), skip = $('#splashSkip');
+  const el = $('#splash'), t = $('#splashText');
   let done = false;
   const say = text => { if (done) return; t.classList.add('swap'); setTimeout(() => { t.textContent = text; t.classList.remove('swap'); }, 300); };
   const timers = [
     setTimeout(() => say('Reading the latest from the Sheet'), 2500),
-    setTimeout(() => { if (!done && canon) skip.style.visibility = ''; }, 6000),
-    setTimeout(() => say('The Sheet is slow to wake today. Nearly there.'), 10000),
+    setTimeout(() => say('The Sheet is slow to wake today. Nearly there.'), 8000),
+    setTimeout(() => { if (!done && canon) { hide(); setSync('', 'Updating'); } }, 12000),
   ];
   const hide = () => {
     if (done) return;
@@ -85,7 +87,6 @@ const splash = (() => {
     // What's new, once, when the app is open (not the sign-in screen).
     setTimeout(() => { if (!$('#app').hidden) maybeWhatsNew(ctx(), { force: new URLSearchParams(location.search).get('whatsnew') === '1' }); }, 500);
   };
-  skip.onclick = () => { hide(); setSync('', 'Updating'); };
   return { hide };
 })();
 

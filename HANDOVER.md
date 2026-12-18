@@ -1,9 +1,14 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-18 (later): nothing to press while it opens (D90)
+
+- [x] The opening screen's "Show my saved copy" button is gone; a very slow Sheet opens the saved copy by itself at 12 s. `npm test` 227/227; `noscroll --core` at 412x700 clean.
+
 ## 2026-12-18 (later): a recording is never lost (D89)
 
 - [x] Failed transcription keeps the recording with Try again / Type instead; transcription maxDuration 60; Devanagari counts; toasts above layers. `npm test` 227/227.
-- [ ] Krish: a real voice note once this is live. Not verified: the real cause (no logs visible here), the real model's parsing, mixed Hindi and Marathi.
+- [x] Krish's real voice note (18 Dec, one Marathi phrase) went through: Devanagari transcript, read as tooth pain, saved. The first failure was Devanagari treated as noise.
+- [ ] A long note mixing English, Hindi and Marathi.
 - [ ] Krish: Apps Script Deploy › Manage deployments › edit › New version, so settings stops saying the script needs updating (the pasted 2026-12-18 code runs from the editor and the weekly trigger, but the web app still serves 2026-12-06).
 
 ## 2026-12-18 (later): a result speaks for its clue (D88)

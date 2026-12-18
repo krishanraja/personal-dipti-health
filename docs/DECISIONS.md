@@ -2,13 +2,21 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-18 (later): nothing to press while it opens (D90)
+
+Krish: "I don't think the loading screen should have a button that says 'Show my saved copy.' It looks like she's meant to press that button, in which case she would misdirect the entire experience."
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D90 | The opening screen has no button. It says what it is waiting for; if the Sheet is very slow, her saved copy opens by itself after 12 seconds and the fresh record follows quietly (the sync dot says Updating) | Krish | `public/app.js` splash, `public/index.html`. The first real voice note (Krish, one Marathi phrase, "दात दुखता आहे") went through end to end after D89: written in Devanagari, read as tooth pain, saved. The first failure was the app treating Devanagari as noise, not a timeout. Still to test: a long note mixing English, Hindi and Marathi |
+
 ## 2026-12-18 (later): a recording is never lost (D89)
 
 Krish's first real voice note (18 Dec): "I recorded it and now I'm stuck in this screen with a non functional button". The transcription did not come back, the recording was dropped, and the typing screen opened empty; its button's "Write a few words first" message showed behind the full-screen layer.
 
 | # | Decision | By | Why / carry-forward |
 |---|---|---|---|
-| D89 | When a recording does not come back as words, the app keeps it and says so ("Your recording is safe. That didn't come through."), with Try again (the same recording, sent again) and Type instead; nothing she said is dropped. Transcription gets 60 seconds (it had the platform default, too short for a long note). Words in Devanagari count as speech. Messages sit above every full-screen layer | Krish (the report), Claude (the fix) | `public/js/talk.js` `sendFlow`, `vercel.json`, `api/transcribe.js` `plausible`. The likely cause (the default time limit) is inferred from the code: the Vercel connector cannot see this project's logs. The recording stays only in the open page; a page reload still loses it |
+| D89 | When a recording does not come back as words, the app keeps it and says so ("Your recording is safe. That didn't come through."), with Try again (the same recording, sent again) and Type instead; nothing she said is dropped. Transcription gets 60 seconds (it had the platform default, too short for a long note). Words in Devanagari count as speech. Messages sit above every full-screen layer | Krish (the report), Claude (the fix) | `public/js/talk.js` `sendFlow`, `vercel.json`, `api/transcribe.js` `plausible`. The first guess (the default time limit) was wrong: the real voice note on 18 Dec showed the cause was Devanagari treated as noise (see D90). The recording stays only in the open page; a page reload still loses it |
 
 ## 2026-12-18 (later): a result speaks for its clue (D88)
 
