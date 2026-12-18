@@ -4,9 +4,10 @@
 
 - [x] Code.gs `2026-12-18`: `_Drive` tab, `pullDrive`, `setupDrivePull`, `stopDrivePull`; manifest adds the Drive service and scopes. `lib/digest.js` and `api/digest.js` write one note per file. Record history and Ellie's context read the `drive` notes.
 - [x] `npm test` 208/208; `simulate` 32/32.
-- [ ] **Krish:** paste `apps-script/appsscript.json` and `apps-script/Code.gs`, run `setup()`, add Script properties `TRANSCRIPTS_FOLDER` and `RESULTS_FOLDER`, run `pullDrive()` once (approve), run `setupDrivePull()`, then Deploy › Manage deployments › edit › New version. Steps in README, step 7.
+- [x] **Krish:** pasted the manifest (with V8, PR #27) and Code.gs, set the folder ids, ran `pullDrive()` and the setup (18 Dec).
 - [ ] **Krish:** the Transcripts folder is shared as "anyone with the link"; Results and the parent folder are private. Worth setting Transcripts to restricted.
-- [ ] Not verified: the real model's digest of a real file, and Drive's OCR on the three files already in Results. Check the `_Drive` tab and the new notes after the first `pullDrive()`.
+- [x] Krish set it up (18 Dec): the first `pullDrive()` read the three files in Results (a lab report with 40 results, a scan report, and scan images with no written findings), all by the real model, and wrote three notes. Fixed after: doubled full stops in list lines, and Ellie now sees every result a report held, not the first twelve.
+- [ ] Results read from a report are not in TestResults yet, so trends, the due list and Clues do not see them; a one-tap confirm needs a mock.
 
 ## 2026-12-18 (later): the Map (D84)
 

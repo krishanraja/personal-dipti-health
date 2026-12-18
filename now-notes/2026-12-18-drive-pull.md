@@ -1,6 +1,6 @@
 # 2026-12-18: the weekly Drive pull (D85)
 
-Status: built on branch `claude/relaxed-davinci-y07i11`; not merged yet. Live only after Krish pastes the new Code.gs and manifest and sets the folder ids (README step 7).
+Status: merged (PR #26, manifest fix PR #27) and live. Krish ran the setup on 18 Dec; the first pull read three files with the real model.
 
 - Every Monday about 7:00 India time, the Apps Script reads new or changed files in her Transcripts and Results folders, sends their text to `/api/digest`, and the app writes one note per file: "From your appointment" or "From a report".
 - Only what the file backs is kept: numbers, medicine names, tests and dates must be in the file's text. Medicine changes and results stay in the note until confirmed; nothing in her lists changes.
