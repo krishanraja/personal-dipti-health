@@ -12,7 +12,7 @@ import { DOCTOR } from '/js/persona.js';
 import { mountFeedback, feedbackFrom } from '/js/feedback.js';
 import { mountConsole, openConsole } from '/js/console.js';
 import { openProgress } from '/js/progress.js';
-import { mountClues, refreshClues, cluesHome } from '/js/clues.js';
+import { mountClues, refreshClues, cluesHome, cluesOpen } from '/js/clues.js';
 
 /* ---------------- tiny helpers ---------------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -358,7 +358,7 @@ function listen(onText, onState) {
 
 /* ---------------- views ---------------- */
 function openAsk(text) { go('ask'); sendToChat(text); }
-const ctx = () => ({ think: () => api('/api/think', { method: 'POST', body: {}, timeout: 90000 }), hear: text => api('/api/hear', { method: 'POST', body: { text }, timeout: 60000 }), openConsole: k => openConsole(k), openProgress: () => openProgress(ctx()), share, canon: () => canon, session: () => session, me, who, save, addNote, toast, fit, listen, openSheet, openAsk, go, isWide, shareBrief, recordSpoke, factFlow, refresh: () => refreshAll(), openCondition: id => { go('conditions'); openCondition(id); }, reload: () => loadCanon(), addPhoto: () => { go('ask'); photoToChat(); } });
+const ctx = () => ({ think: () => api('/api/think', { method: 'POST', body: {}, timeout: 90000 }), hear: text => api('/api/hear', { method: 'POST', body: { text }, timeout: 60000 }), openConsole: k => openConsole(k), openProgress: () => openProgress(ctx()), share, canon: () => canon, session: () => session, me, who, save, addNote, toast, fit, listen, openSheet, openAsk, go, isWide, shareBrief, recordSpoke, factFlow, refresh: () => refreshAll(), openCondition: id => { go('conditions'); openCondition(id); }, doctors: sc => { go('clues'); cluesOpen(sc); }, reload: () => loadCanon(), addPhoto: () => { go('ask'); photoToChat(); } });
 function buildToday() { mountToday($('#today'), ctx()); }
 function buildRecord() { mountRecord($('#rec'), ctx()); }
 function buildConditions() { mountConditions($('#conds'), ctx()); }
@@ -442,8 +442,7 @@ function settingsSheet() {
   </div>
   ${canon?.sheetUrl ? `<a class="btn" href="${esc(canon.sheetUrl)}" target="_blank" rel="noopener">Open my Google Sheet</a>` : ''}
   <p class="sheet-status" id="sheetStatus"><i></i><span>Checking the Sheet…</span></p>
-  <button class="btn" data-feedback>Tell Krish how Holistic feels to use</button>
-  <button class="btn" data-out>Log out on this device</button>
+  <div class="set-acts"><button class="btn" data-add>Add to my record</button><button class="btn" data-brief>Note for a doctor</button><button class="btn" data-feedback>Tell Krish how it feels</button><button class="btn" data-out>Log out here</button></div>
   <button class="btn primary" data-close>Done</button>`, (sheet, close) => {
     const w = sheet.querySelector('#whoNameSet'), box = sheet.querySelector('.someone');
     const st = sheet.querySelector('#sheetStatus');
@@ -463,6 +462,8 @@ function settingsSheet() {
       if (!box.hidden && w.value.trim() && w.value.trim() !== store.get('who', '')) choose(w.value.trim(), { reload: true });
     };
     sheet.querySelector('[data-feedback]').onclick = () => { close(); go('feedback'); };
+    sheet.querySelector('[data-add]').onclick = () => { close(); openConsole(); };
+    sheet.querySelector('[data-brief]').onclick = () => { close(); shareBrief(); };
     sheet.querySelector('[data-out]').onclick = async () => { await fetch('/api/login', { method: 'DELETE' }); localStorage.clear(); location.replace('/'); };
   });
 }

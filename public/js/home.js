@@ -1,29 +1,47 @@
-// Today on a phone (mock r2, approved 17 Dec 2026): a greeting, the rose
-// Talk to me card, and below it one card at a time: today's one-tap
-// questions for her clues, then her one step, anything due, things to check
-// and the check-in. Wide screens keep the overview (dashboard.js).
+// Today (mock s1, approved by Krish 18 Dec 2026; it replaces the deck of
+// mock r2): a greeting, the rose Talk to me card, and one thing to do now,
+// chosen by now-model.js, with a quiet line saying what comes after. When
+// nothing is left it says so. On a wide screen the same column sits beside
+// "For your next visit" (visit.js).
 import { openTalk, pending } from './talk.js';
-import { dueSignals, whyLine, signal } from './clues-model.js';
-import { priorities } from './record-model.js';
-import { localDay, lastCheckin, TZ } from './dipti-model.js';
-import { factsToday } from './facts-model.js';
-import { dueItems } from './due-model.js';
-import { stepState } from './pause-model.js';
-import { pager } from './pager.js';
-import { pictureItems, openPicture } from './picture.js';
+import { whyLine, signal } from './clues-model.js';
+import { localDay, TZ } from './dipti-model.js';
+import { nowQueue, thenLine } from './now-model.js';
 import { folderCardFor, openFolder, laterToday, setLater } from './folder.js';
+import { visitHtml, wireVisit } from './visit.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MIC = '<svg viewBox="0 0 30 42" aria-hidden="true"><rect x="8" y="2" width="14" height="24" rx="7"/><path d="M2 20c0 7.2 5.8 13 13 13s13-5.8 13-13M15 33v7"/></svg>';
-const ARROW = '<span class="bd-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></span>';
-// The board's Head: kicker, title, a line under it; an arrow when the card opens something.
-const head = (kick, title, sub = '', arrow = false) => `<div class="bd-head"><div><p class="bd-kick">${esc(kick)}</p><p class="bd-t19">${esc(title)}</p>${sub ? `<p class="bd-p13">${esc(sub)}</p>` : ''}</div>${arrow ? ARROW : ''}</div>`;
-const card = (attrs, inner) => `<section class="bd-card hc" ${attrs}>${inner}</section>`;
+const head = (kick, title, sub = '') => `<div class="bd-head"><div><p class="bd-kick">${esc(kick)}</p><p class="bd-t19 one-t">${esc(title)}</p>${sub ? `<p class="bd-p13 one-s">${esc(sub)}</p>` : ''}</div></div>`;
+const acts = (a, b) => `<div class="hc-acts">${a}${b || ''}</div>`;
 const firstSentence = t => { const m = String(t || '').match(/^.+?[.!?](\s|$)/); return m ? m[0].trim() : String(t || '').trim(); };
+const NOT_NOW = '<button class="bd-btn" data-skip>Not now</button>';
+
+// "Not now" sets a thing aside for the rest of the day, on this phone.
+const SKIP = 'dipti.now.skip';
+function skipped(today) { try { const s = JSON.parse(localStorage.getItem(SKIP) || '{}'); return s.day === today ? s.ids || [] : []; } catch { return []; } }
+function skip(today, id) { try { localStorage.setItem(SKIP, JSON.stringify({ day: today, ids: [...skipped(today), id] })); } catch { /* private mode */ } }
+
+function oneCard(x) {
+  if (!x) return `<section class="bd-card one-card one-done" data-one="done"><span class="one-tick" aria-hidden="true">✓</span><div><p class="bd-t19 one-t">That's everything for today.</p><p class="bd-p13 one-s">Talk to me any time something changes.</p></div></section>`;
+  const card = (cls, inner) => `<section class="bd-card one-card ${cls}" data-one="${esc(x.id)}">${inner}</section>`;
+  switch (x.kind) {
+    case 'folder': return card('fo-card bd-grain', `${head(`New in your folder · ${x.fc.n}`, x.fc.title, x.fc.sub)}${acts('<button class="bd-btn ink" data-folder-open>Have a look</button>', '<button class="bd-btn white" data-folder-later>Later</button>')}`);
+    case 'run': return card('', `${head('This week', firstSentence(x.run.todo), `${x.run.title}.`)}${acts('<button class="bd-btn ink" data-run-ok>Done</button>', x.you ? '<button class="bd-btn" data-run-share>Let Krish know</button>' : '')}`);
+    case 'result': return card('', `${head(x.kick, x.title, x.sub)}${acts('<button class="bd-btn ink" data-now-add>Add to my next visit</button>', NOT_NOW)}`);
+    case 'signal': return card('', `${head('One tap', x.signal.q, x.why)}<div class="bd-seg" role="group" aria-label="${esc(x.signal.q)}">${x.signal.options.map(([v, l]) => `<button data-sig="${esc(x.signal.id)}" data-a="${esc(v)}">${esc(l)}</button>`).join('')}</div>`);
+    case 'step': return card('', `${head('Your one step', x.title)}${acts(`<button class="bd-btn ink" data-done="${esc(x.priority.id)}">Done</button>`, NOT_NOW)}`);
+    case 'due': return card('', `${head('Due', x.due.length === 1 ? `${x.due[0].title} is due.` : `${x.due.length} things are due.`, x.due.slice(0, 3).map(d => d.title).join(', '))}${acts('<button class="bd-btn ink" data-due>Have a look</button>', NOT_NOW)}`);
+    case 'facts': return card('', `${head('Still right?', `${x.facts.length} ${x.facts.length === 1 ? 'detail' : 'details'} to check.`, 'A tap each to say yes or change it.')}${acts('<button class="bd-btn ink" data-facts>Check them</button>', NOT_NOW)}`);
+    case 'checkin': return card('', `${head('Check-in', 'How is today, in 30 seconds?', 'Tooth, tummy, tiredness, sleep and mood.')}${acts('<button class="bd-btn ink" data-check>Check in</button>', NOT_NOW)}`);
+    default: return '';
+  }
+}
 
 export function renderHome(root, ctx, h) {
   const canon = ctx.canon();
   const you = ctx.me().dipti;
+  const wide = ctx.isWide();
   const hour = +new Date().toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: TZ });
   const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ });
@@ -31,71 +49,61 @@ export function renderHome(root, ctx, h) {
   const today = localDay(Date.now());
   const waiting = pending();
 
-  const cards = [];
-  if (canon) {
-    // New files from her Drive folder (D86) lead: they wait on her.
-    const fc = laterToday(today) ? null : folderCardFor(canon);
-    if (fc) cards.push({ html: `<section class="bd-card hc fo-card bd-grain" data-folder>${head(`New in your folder · ${fc.n}`, fc.title, fc.sub)}
-      <div class="hc-acts"><button class="bd-btn ink" data-folder-open>Have a look</button><button class="bd-btn white" data-folder-later>Later</button></div></section>` });
-    // A run of bad days is today's, so it leads.
-    const run = h.visibleRun(canon);
-    if (run) cards.push({ html: card('data-run', `${head('This week', firstSentence(run.todo), `${run.title}.`)}
-      <div class="hc-acts"><button class="bd-btn ink" data-run-ok>Done</button>${you ? '<button class="bd-btn" data-run-share>Let Krish know</button>' : ''}</div>`), run });
-    for (const s of dueSignals(canon, today, 2)) cards.push({ html: card('', `${head('One tap', s.q, whyLine(canon, s))}
-      <div class="bd-seg" role="group" aria-label="${esc(s.q)}">${s.options.map(([v, l]) => `<button data-sig="${esc(s.id)}" data-a="${esc(v)}">${esc(l)}</button>`).join('')}</div>`) });
-    const pr = priorities(canon).filter(p => p.status !== 'done');
-    const lead = pr.find(p => { const st = stepState(canon, p, today); return st?.state !== 'paused' && st?.state !== 'done'; });
-    if (lead?.nextStep) cards.push({ html: card(`data-p="${esc(lead.id)}"`, `${head('Your one step', firstSentence(lead.nextStep))}
-      <div class="hc-acts"><button class="bd-btn ink" data-done="${esc(lead.id)}">Done</button><button class="bd-btn" data-notnow="${esc(lead.id)}">Not now</button></div>`) });
-    const due = dueItems(canon, today);
-    if (due.length) cards.push({ html: card('data-due', head('Due', due.length === 1 ? `${due[0].title} is due.` : `${due.length} things are due.`, due.slice(0, 3).map(d => d.title).join(', '), true)) });
-    const facts = factsToday(canon);
-    if (facts.length) cards.push({ html: card('data-facts', head('Still right?', `${facts.length} ${facts.length === 1 ? 'detail' : 'details'} to check.`, 'A tap each to say yes or change it.', true)) });
-    const pics = pictureItems(canon).filter(x => x.kind !== 'run');
-    if (pics.length) cards.push({ html: card('data-picture', head('Your picture', pics.length === 1 ? 'One thing stands out in your record.' : `${pics.length} things stand out in your record.`, 'See them, and think them through.', true)) });
-    const ci = lastCheckin(canon);
-    if (!(ci && localDay(ci.ts) === today)) cards.push({ html: card('data-check', head('Check-in', 'How is today, in 30 seconds?', 'Tooth, tummy, tiredness, sleep and mood.', true)) });
-    cards.push({ html: card('data-more', head('Something specific', 'A medicine change, a result or an appointment?', '', true)) });
-  }
+  // The folder and a run of bad days lead; the rest is worked out in now-model.js.
+  const lead = [];
+  const fc = canon && !laterToday(today) ? folderCardFor(canon) : null;
+  if (fc) lead.push({ id: 'folder', kind: 'folder', fc, then: 'a look at your folder' });
+  const run = canon ? h.visibleRun(canon) : null;
+  if (run) lead.push({ id: 'run', kind: 'run', run, you, then: "this week's pattern" });
+  const queue = canon ? nowQueue(canon, { today, skip: skipped(today), lead }) : [];
+  const now = queue[0], next = queue[1];
+  if (now?.kind === 'signal') now.why = whyLine(canon, now.signal);
+  const redraw = () => renderHome(root, ctx, h);
 
-  root.innerHTML = `<div class="home2">
-    <header class="h2-hello"><p class="bd-kick">${esc(date)}</p><h1 class="bd-h1">${esc(hello)}${name ? `, ${esc(name)}` : ''}.</h1>
-      <p class="bd-p">${you ? "Tell me about today, however it comes out. I'll file it and look for clues." : `Tell me how Dipti is doing today. I'll file it and look for clues.`}</p></header>
-    <div class="bd-card bd-grain tx-card">
-      <button class="tx-main" type="button" data-talk aria-label="${waiting ? 'Finish your note' : 'Talk to me'}">
-        <span class="bd-head"><span class="bd-t17">${waiting ? 'Finish<br>your note' : 'Talk<br>to me'}</span><span class="bd-chip on-light"><i></i>${waiting ? 'Kept on this phone' : 'Ready'}</span></span>
-        <span class="tx-rings" aria-hidden="true"><span class="tx-ring">${MIC}</span></span>
-      </button>
-      <div class="tx-foot"><button class="tx-say" type="button" data-talk tabindex="-1">Tap and speak, in any language.</button><button class="bd-chip on-light" type="button" data-type>Type instead</button></div>
+  root.innerHTML = `<div class="home2${wide ? ' home-wide' : ''}">
+    <div class="h2-col">
+      <header class="h2-hello">${wide ? `<p class="bd-kick">${esc(date)}</p>` : ''}<h1 class="bd-h1">${esc(hello)}${name ? `, ${esc(name)}` : ''}.</h1></header>
+      <div class="bd-card bd-grain tx-card">
+        <button class="tx-main" type="button" data-talk aria-label="${waiting ? 'Finish your note' : 'Talk to me'}">
+          <span class="bd-head"><span class="bd-t17">${waiting ? 'Finish your note' : 'Talk to me'}</span><span class="bd-chip on-light"><i></i>${waiting ? 'Kept on this phone' : 'Ready'}</span></span>
+          <span class="tx-rings" aria-hidden="true"><span class="tx-ring">${MIC}</span></span>
+        </button>
+        <div class="tx-foot"><button class="tx-say" type="button" data-talk tabindex="-1">Say how today went, in any language.</button><button class="bd-chip on-light" type="button" data-type>Type instead</button></div>
+      </div>
+      ${canon ? oneCard(now) : ''}
+      ${next ? `<p class="h2-then">${esc(thenLine(next))}</p>` : ''}
     </div>
-    ${cards.length ? '<div class="h2-deck"></div>' : ''}
+    ${wide && canon ? `<aside class="h2-side">${visitHtml(canon, { wide: true })}</aside>` : ''}
   </div>`;
 
-  root.onclick = e => {
+  // The "Then" line is the first thing to go when the column has no room.
+  const col = root.querySelector('.h2-col'), then = root.querySelector('.h2-then');
+  const roomy = () => { if (!col || !then || !col.clientHeight) return; then.hidden = false; if (col.scrollHeight > col.clientHeight + 1) then.hidden = true; };
+  requestAnimationFrame(roomy); document.fonts?.ready.then(() => requestAnimationFrame(roomy));
+  if (now?.kind === 'run') h.wireRun(root.querySelector('[data-one="run"]'), canon, now.run, redraw);
+  if (wide && canon) wireVisit(root.querySelector('.h2-side'), ctx);
+  root.onclick = async e => {
     const t = e.target;
     if (t.closest('[data-talk]')) return openTalk(ctx);
     if (t.closest('[data-type]')) return openTalk(ctx, { typed: true });
+    if (t.closest('[data-folder-open]')) return openFolder(ctx, redraw);
+    if (t.closest('[data-folder-later]')) { setLater(today); return redraw(); }
+    if (t.closest('[data-skip]') && now) { skip(today, now.id); return redraw(); }
     const sig = t.closest('[data-sig]');
     if (sig) return answer(ctx, sig.dataset.sig, sig.dataset.a, root, h);
-    const done = t.closest('[data-done]'), nn = t.closest('[data-notnow]');
-    const pr = canon ? priorities(canon) : [];
-    if (done) { const p = pr.find(x => x.id === done.dataset.done); if (p) h.editNextStep(canon, p, true); return; }
-    if (nn) { const p = pr.find(x => x.id === nn.dataset.notnow); if (p) h.notNow(p); return; }
-    if (t.closest('[data-folder-open]')) return openFolder(ctx, () => renderHome(root, ctx, h));
-    if (t.closest('[data-folder-later]')) { setLater(today); return renderHome(root, ctx, h); }
-    if (t.closest('[data-run-ok], [data-run-share]')) return;
-    if (t.closest('[data-p]')) return h.openPriority(t.closest('[data-p]').dataset.p);
+    if (t.closest('[data-now-add]') && now?.kind === 'result') {
+      const b = t.closest('[data-now-add]'); b.disabled = true;
+      (canon.questions ||= []).push({ id: '', question: now.ask, askWhom: now.askWhom, priority: '2', status: 'open' });
+      const r = await ctx.save('question', { question: now.ask, askWhom: now.askWhom, priority: '2' });
+      ctx.toast(r?.queued ? 'Added. It will sync when it can.' : 'Added to your next visit ✓');
+      return redraw();
+    }
+    const done = t.closest('[data-done]');
+    if (done && now?.kind === 'step') return h.editNextStep(canon, now.priority, true);
     if (t.closest('[data-due]')) return h.openDue();
-    if (t.closest('[data-facts]')) return h.factFlow(factsToday(canon));
+    if (t.closest('[data-facts]') && now?.kind === 'facts') return h.factFlow(now.facts);
     if (t.closest('[data-check]')) return h.startCheckin();
-    if (t.closest('[data-picture]')) return openPicture(ctx);
-    if (t.closest('[data-more]')) return ctx.openConsole();
   };
-  const deck = root.querySelector('.h2-deck');
-  if (deck) pager(deck, cards.map(c => ({ html: c.html })), {
-    label: 'Today', dots: true, one: true,
-    onRender: body => { const c = cards.find(x => x.run); const host = body.querySelector('[data-run]'); if (c && host) h.wireRun(host, canon, c.run); },
-  });
 }
 
 // A one-tap answer: a note she adds herself, then the next card.

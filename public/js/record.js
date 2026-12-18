@@ -278,12 +278,13 @@ function render() {
     : '<div class="rec-pages"></div>';
   root.innerHTML = `<div class="rec-home fit">
     <div class="rec-head"><div class="hello"><h1>${you() ? 'Your' : "Dipti's"} record</h1><p>Everything in ${you() ? 'your' : 'her'} Sheet, kept tidy.</p></div>
-      <div class="rec-actions">${sheetUrl() ? `<a class="btn" href="${esc(sheetUrl())}" target="_blank" rel="noopener">${ICO.sheet}Open my Sheet</a>` : ''}<button class="btn" data-brief="">${ICO.share}Note for a doctor</button><button class="btn" data-progress>${ICO.chart}My progress</button></div></div>
+      <div class="rec-actions">${sheetUrl() ? `<a class="btn" href="${esc(sheetUrl())}" target="_blank" rel="noopener">${ICO.sheet}Open my Sheet</a>` : ''}<button class="btn" data-brief="">${ICO.share}Note for a doctor</button><button class="btn" data-progress>${ICO.chart}My progress</button><button class="btn" data-care>My care</button></div></div>
     ${tilesHtml}
     <button class="facts-line rec-progress" data-progress><span>${ICO.chart}My progress over time</span>${'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'}</button>
   </div>`.replace('for her doctors', you() ? 'for your doctors' : "for Dipti's doctors");
   root.querySelectorAll('.rec-home > .rec-tiles [data-go]').forEach(b => b.onclick = () => (b.dataset.go === 'conditions' ? ctx.go('conditions') : recordSpoke(b.dataset.go)));
   root.querySelector('[data-brief]').onclick = () => ctx.shareBrief();
+  root.querySelector('[data-care]').onclick = () => ctx.go('conditions');
   root.querySelectorAll('[data-progress]').forEach(b => b.onclick = () => ctx.openProgress());
   // Text gets the room it needs; only if all eight tiles cannot fit does it
   // shrink a little (never below the floor), so nothing is cut mid-line.
@@ -328,6 +329,7 @@ function phoneHome(canon, { pr, m, qs, qn, rc, n, gaps, checked, short }) {
     t('priorities', 'star', 'Priorities', p0
       ? `${sub(short(p0.title), 'strong')}${pr.length > 1 ? sub(`and ${pr.length - 1} more`) : ''}<span class="rt6-badge t-${(STATUS[p0.status] || STATUS.now).tone}">${esc((STATUS[p0.status] || STATUS.now).label)}</span>`
       : sub('Nothing open')),
+    t('conditions', 'link', 'My care', sub('Your conditions and how they connect')),
     t('doctors', 'team', 'Doctors', docs.length
       ? `<span class="rt6-av" aria-hidden="true">${docs.slice(0, 3).map((c, i) => `<i class="a${i}">${esc(initial(c.name))}</i>`).join('')}${docs.length > 3 ? `<i class="more">+${docs.length - 3}</i>` : ''}</span>${sub(`${docs.length} in ${you() ? 'your' : 'her'} team`)}`
       : sub('Add them as you go')),
@@ -342,6 +344,7 @@ function phoneHome(canon, { pr, m, qs, qn, rc, n, gaps, checked, short }) {
     const b = e.target.closest('[data-go], [data-progress]');
     if (!b) return;
     if (b.hasAttribute('data-progress')) return ctx.openProgress();
+    if (b.dataset.go === 'conditions') return ctx.go('conditions');
     recordSpoke(b.dataset.go);
   };
   const pages = root.querySelector('.rt6-pages');

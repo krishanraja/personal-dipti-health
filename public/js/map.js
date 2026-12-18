@@ -24,7 +24,7 @@ export function mapHome(root, ctx, nav, from = 'feel') {
     ? `<button class="mp-cell" data-focus="${esc(f.id)}"><b>${esc(f.label)}</b>${f.purpose ? `<em>${esc(f.purpose)}</em>` : ''}</button>`
     : `<button class="mp-cell${i === 0 && lead ? ' lead bd-grain' : ''}" data-focus="${esc(f.id)}" aria-label="${esc(f.label)}, ${felt(f.felt)}"><b>${esc(f.label)}</b><span><span class="mp-mini" aria-hidden="true">${f.days.map(d => `<i class="${d}"></i>`).join('')}</span><em>${felt(f.felt)}</em></span></button>`;
   root.innerHTML = `<div class="cl6 mp6">
-    ${segHtml('map')}
+    <div class="talk-top"><button class="bd-round" data-home aria-label="Back to your next visit">${BACK}</button></div>
     <p class="bd-kick mp-k">Your map</p>
     <h1 class="bd-h1">${from === 'med' ? 'Start with a tablet.' : 'Start with how you feel.'}</h1>
     ${items.length ? '<div class="mp-deck"></div>' : '<p class="bd-p cl-empty">Nothing to map yet. It comes from the clues in your Sheet.</p>'}
@@ -33,7 +33,7 @@ export function mapHome(root, ctx, nav, from = 'feel') {
   const deck = root.querySelector('.mp-deck');
   if (deck) pager(deck, items.map((f, i) => ({ html: cell(f, i) })), { label: from === 'med' ? 'Tablets' : 'Feelings' });
   root.onclick = e => {
-    const m = e.target.closest('[data-mode]'); if (m) return nav({ name: m.dataset.mode });
+    if (e.target.closest('[data-home]')) return nav({ name: 'doctors' });
     if (e.target.closest('[data-alt]')) return nav({ name: 'map', from: from === 'med' ? 'feel' : 'med' });
     const f = e.target.closest('[data-focus]'); if (f) nav({ name: 'focus', id: f.dataset.focus, from });
   };

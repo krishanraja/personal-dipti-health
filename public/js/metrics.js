@@ -145,6 +145,7 @@ export function resultCards(testResults = []) {
 export function cardLabel(c) {
   if (c.flag === 'ok') return { text: 'In range', tone: 'ok' };
   if (c.flag === 'none') return { text: c.trend ? { up: 'Going up', down: 'Going down', steady: 'Steady' }[c.trend] : '', tone: '' };
-  if (c.direction === 'better') return { text: 'Improving', tone: 'accent' };
+  // Closer to the range is still outside it, and the reading may not compare
+  // (a cortisol taken at a different time of day): no "Improving" (18 Dec).
   return { text: c.flag === 'high' ? 'Above range' : 'Below range', tone: 'warm' };
 }

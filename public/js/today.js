@@ -6,7 +6,6 @@ import { todayLine } from './care-model.js';
 import { SYMPTOMS, WHEN, SEVERITY, TAGS, WORRY, symptomLevel, noteText, localDay, lastCheckin, TZ } from './dipti-model.js';
 import { CONTACTS_SELF, CONTACTS, SICK_DAY } from './triage.js';
 import { DOCTOR } from './persona.js';
-import { renderDashboard } from './dashboard.js';
 import { factsToday, writesFor, needsEdit, applyLocal, nextAppointment, whenText, dayOf } from './facts-model.js';
 import { afterCheckin, todayTrend, medsMentioned, daysThisWeek } from './insights-model.js';
 import { pauseOf, pauseLine, pauseNote, resumeNote, untilFor, stepState, doneNote, REASONS, WHEN as BACK, PAUSE, RESUME } from './pause-model.js';
@@ -43,8 +42,8 @@ const you = () => ctx.me().dipti;
 
 function render() {
   const canon = ctx.canon();
-  if (ctx.isWide()) { root.classList.add('wide'); return renderDashboard(root, { ...ctx, openPriority, startCheckin, logSymptom, tablets, factFlow, visibleRun, runCard, wireRun, openDue }); }
-  root.classList.remove('wide');
+  // Wide screens show the same day beside "For your next visit" (mock s1).
+  root.classList.toggle('wide', ctx.isWide());
   if (!canon) {
     root.innerHTML = `<div class="rec-empty"><p class="kicker">Today</p><h3>${ctx.session().sheetConfigured === false ? 'The Sheet is not connected yet' : 'Loading your record'}</h3></div>`;
     return;

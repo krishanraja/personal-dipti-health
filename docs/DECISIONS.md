@@ -2,6 +2,14 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-18 (later): one thing at a time (D87)
+
+Krish on the live app (18 Dec, phone screenshots): "UI still doesn't seem right on mobile. It feels like things are wrapped awkwardly, spaced awkwardly, and not using the screen properly. It still feels like it's asking a lot of her and giving it so many different scattered things to think about." And on desktop: "desktop view is similarly scattered in different ways". Root cause: interaction and product rule (a deck of up to ten cards, five tabs and a dense overview), plus frame-level execution (a word broken mid-letter, "Talkto me" when the card folded, empty gaps). Mock s1 (Today, Today when done, Doctors; and desktop) approved by Krish ("Approve the mock"); kept outside this public repo.
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D87 | Today shows one thing at a time (`now-model.js`): new files in her folder, a run of bad days, a result moving away from its range ("Add to my next visit"), a one-tap question, her step, what is due, a detail to check, the check-in; "Not now" sets one aside for the day; when nothing is left it says "That's everything for today." No deck, no dots, no picture card on Today. Talk to me fills the room it has and folds into a bar only on very short screens. The tabs are Today, Doctors, Record, Ellie: Doctors opens on "For your next visit" (`visit-model.js`, three numbered things: the result that moved, then her clues; links to the map and every clue; Copy for the visit), with the clue list and the map behind it; My care is a Record tile and a Record button; Add and Note for a doctor are in settings (and Record). Wide screens show the same day beside "For your next visit" with the result that moved most, in place of the overview of eight paged panels. Results outside their range are never called "Improving" | Krish (mock s1), Claude (the build) | `public/js/home.js`, `now-model.js`, `visit.js`, `visit-model.js`; `dashboard.js` is no longer drawn. Long words break at a syllable (`hyphens: auto`, the page is `en-GB`), titles balance their lines. Think it through and Your picture are no longer reached from Today; Ellie answers the same questions. A clue whose test has since come back (sodium, 12 Dec) is still listed by the Sheet's order: next, let a recent result speak for its clue |
+
 ## 2026-12-18 (later): new in her folder, one tap to confirm (D86)
 
 Mock k1 (the Today card, a report, an appointment) approved by Krish ("Approve the mock"); it holds real record facts, so it is kept outside this public repo. Built on the board's primitives and checked on the invented record.
