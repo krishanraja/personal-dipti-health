@@ -3,8 +3,8 @@
 ## 2026-12-19: reports by email (D91)
 
 - [x] Code.gs `2026-12-19`: `pullMail`, `setupMailPull`, `stopMailPull`; manifest adds `gmail.modify`. `npm test` 228/228.
-- [ ] **Krish:** paste the manifest and Code.gs, run `setup()`, set `MAIL_TO` (and `SHARE_TO` or `MAIL_FROM` for your own address if you will forward too), run `pullMail()` once (approve Gmail), run `setupMailPull()`, then Deploy › Manage deployments › edit › New version. README step 8.
-- [ ] Then forward one report and check Today shows "New in your folder" within about 15 minutes. Only then add a What's New line telling her (held back so she is not told before it works).
+- [x] **Krish:** set up (18 Dec). `MAIL_FROM` holds his work and personal addresses.
+- [x] Krish set it up and forwarded one report (18 Dec): filed and read; What's New now tells her. The digest fell back to plain: fixed so a loose summary no longer discards the checked results.
 
 ## 2026-12-18 (later): nothing to press while it opens (D90)
 
