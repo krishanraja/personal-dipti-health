@@ -90,7 +90,10 @@ test('the digest keeps only what the file backs', () => {
   assert.deepEqual(d.decided, ['Keep Medicine A at 10 mg']);
   assert.deepEqual(d.medicines.map(m => m.name), ['Medicine A']);
   assert.deepEqual(d.results.map(r => r.test), ['Sodium']);
-  assert.equal(cleanDigest({ summary: 'Your sodium was 128.' }, DOC), null, 'a summary with an invented number fails');
+  assert.equal(cleanDigest({ summary: 'Your sodium was 128.' }, DOC), null, 'an invented number and nothing else: no digest');
+  const kept = cleanDigest({ kind: 'report', summary: 'A report with 40 results.', results: [{ test: 'Sodium', value: '133', unit: 'mmol/L', range: '135-145' }] }, DOC);
+  assert.equal(kept.results.length, 1, 'the checked results survive a loose summary');
+  assert.equal(kept.summary, 'A report. The results it holds are below.');
   assert.equal(cleanDigest({ summary: 'A visit.', date: '2026-11-03' }, DOC).date, '');
 });
 

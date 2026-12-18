@@ -9,6 +9,12 @@ const KEEP_DAYS = 14;
 
 // Newest first. Plain words, about what she will see.
 export const NEWS = [{
+  id: '2026-12-19',
+  title: 'Send a report by email',
+  items: [
+    ['check', 'Just forward it', 'Forward a report or a doctor\'s email to the address Krish gave you. It arrives here within about 15 minutes, ready for you to look over.'],
+  ],
+}, {
   id: '2026-12-18',
   title: 'Calmer, one thing at a time',
   items: [
