@@ -56,3 +56,19 @@ test('a voice note adds to the clue it fits most, and names only fitting symptom
   assert.equal(c.dots, 3);
   assert.equal(clueForNote(fixture(), { symptoms: [{ key: 'SYM_TOOTH' }], signals: {} }, day), null);
 });
+
+test('the clue list: plain titles, most signs first, the two-week strip, what fits, already asked', async () => {
+  const { cluesList } = await import('../public/js/clues-model.js');
+  const base = fixture();
+  const c = { ...base, notes: [tap('dizzy_standing', 'yes'), tap('dizzy_standing', 'little', '2026-12-09'), tap('jaw_tight', 'yes', '2026-12-08')],
+    questions: [...(base.questions || []), { id: 'Q99', question: 'Could I be grinding more?', askWhom: 'Dentist', status: 'open' }] };
+  const list = cluesList(c, day);
+  assert.deepEqual(list.map(x => [x.key, x.count]), [['HYP_SODIUM', 2], ['HYP_ADRENAL', 2], ['HYP_BRUXISM', 1]]);
+  const s = list[0];
+  assert.equal(s.title, 'Is your blood salt low?');
+  assert.equal(s.days.length, 14);
+  assert.equal(s.days[13], 'on'); assert.equal(s.days[12], 'half'); assert.equal(s.days[0], '');
+  assert.deepEqual(s.fits, [{ id: 'dizzy_standing', label: 'Dizzy on standing', days: 2 }]);
+  assert.equal(list.find(x => x.key === 'HYP_BRUXISM').onList, true);
+  assert.equal(s.onList, false);
+});

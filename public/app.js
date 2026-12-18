@@ -12,6 +12,7 @@ import { DOCTOR } from '/js/persona.js';
 import { mountFeedback, feedbackFrom } from '/js/feedback.js';
 import { mountConsole, openConsole } from '/js/console.js';
 import { openProgress } from '/js/progress.js';
+import { mountClues, refreshClues, cluesHome } from '/js/clues.js';
 
 /* ---------------- tiny helpers ---------------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -88,7 +89,7 @@ const splash = (() => {
   return { hide };
 })();
 
-function refreshAll() { refreshToday(); refreshRecord(); refreshConditions(); refreshChat(); sheetLink(); }
+function refreshAll() { refreshToday(); refreshClues(); refreshRecord(); refreshConditions(); refreshChat(); sheetLink(); }
 function sheetLink() {
   const a = $('#sheetLink'), url = canon?.sheetUrl;
   a.hidden = !url; if (url) a.href = url;
@@ -258,9 +259,10 @@ async function boot() {
   }
   store.set('role', session.role);
   document.body.classList.toggle('as-family', !me().dipti);
-  document.querySelectorAll('[data-ask-label]').forEach(s => { s.textContent = `Ask ${DOCTOR.first}`; });
+  // The phone's tab says her name alone (five tabs fit at 320 px); wide screens keep "Ask".
+  document.querySelectorAll('[data-ask-label]').forEach(s => { s.textContent = s.closest('.nav') ? DOCTOR.first : `Ask ${DOCTOR.first}`; });
   $('#login').hidden = true; $('#app').hidden = false;
-  buildToday(); buildRecord(); buildConditions(); buildChat(); mountFeedback($('#fb'), ctx()); mountConsole(ctx());
+  buildToday(); mountClues($('#clues'), ctx()); buildRecord(); buildConditions(); buildChat(); mountFeedback($('#fb'), ctx()); mountConsole(ctx());
   // The evening reminder's link (?checkin=1) opens the check-in straight away.
   const wantsCheckin = new URLSearchParams(location.search).get('checkin') === '1';
   if (wantsCheckin) history.replaceState(null, '', location.pathname);
@@ -277,10 +279,11 @@ async function boot() {
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
   if (b.dataset.go === 'record' && b.hasAttribute('aria-current')) recordHome();
   if (b.dataset.go === 'conditions' && b.hasAttribute('aria-current')) conditionsHome();
+  if (b.dataset.go === 'clues' && b.hasAttribute('aria-current')) cluesHome();
   go(b.dataset.go);
 }));
 function go(name) {
-  if (!['today', 'record', 'conditions', 'ask', 'feedback'].includes(name)) name = 'today';
+  if (!['today', 'clues', 'record', 'conditions', 'ask', 'feedback'].includes(name)) name = 'today';
   if (name === 'feedback') feedbackFrom(store.get('view', 'today'));
   store.set('view', name);
   document.body.dataset.view = name;
@@ -439,6 +442,7 @@ function settingsSheet() {
   </div>
   ${canon?.sheetUrl ? `<a class="btn" href="${esc(canon.sheetUrl)}" target="_blank" rel="noopener">Open my Google Sheet</a>` : ''}
   <p class="sheet-status" id="sheetStatus"><i></i><span>Checking the Sheet…</span></p>
+  <button class="btn" data-feedback>Tell Krish how Holistic feels to use</button>
   <button class="btn" data-out>Log out on this device</button>
   <button class="btn primary" data-close>Done</button>`, (sheet, close) => {
     const w = sheet.querySelector('#whoNameSet'), box = sheet.querySelector('.someone');
@@ -458,6 +462,7 @@ function settingsSheet() {
       close();
       if (!box.hidden && w.value.trim() && w.value.trim() !== store.get('who', '')) choose(w.value.trim(), { reload: true });
     };
+    sheet.querySelector('[data-feedback]').onclick = () => { close(); go('feedback'); };
     sheet.querySelector('[data-out]').onclick = async () => { await fetch('/api/login', { method: 'DELETE' }); localStorage.clear(); location.replace('/'); };
   });
 }
