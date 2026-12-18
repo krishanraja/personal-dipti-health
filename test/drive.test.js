@@ -130,3 +130,10 @@ test('her Record shows a pulled file as from an appointment or a report', async 
   const ev = historyEvents({ notes: [note('FROM A REPORT: Example Labs. Sodium was read.'), note('FROM AN APPOINTMENT. The doctor kept Medicine A.')] });
   assert.deepEqual(ev.map(e => [e.title, e.detail]).sort(), [['From a report', 'Example Labs. Sodium was read.'], ['From your appointment', 'The doctor kept Medicine A.']]);
 });
+
+test('the manifest keeps the V8 runtime that Code.gs is written for', async () => {
+  const fs = await import('node:fs');
+  const m = JSON.parse(fs.readFileSync(new URL('../apps-script/appsscript.json', import.meta.url), 'utf8'));
+  assert.equal(m.runtimeVersion, 'V8');
+  assert.ok(m.dependencies.enabledAdvancedServices.some(s => s.serviceId === 'drive'));
+});
