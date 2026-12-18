@@ -1,0 +1,132 @@
+// The weekly Drive pull (D85): the Apps Script reads each new file once, sends
+// its text to the app with the shared secret, and remembers it in _Drive; the
+// app keeps only what the file backs. Invented files only.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSheetApi } from '../scripts/gas-emulator.mjs';
+import { cleanDigest, plainDigest, noteFor, digest, TAG } from '../lib/digest.js';
+import { secretOk } from '../api/digest.js';
+
+const files = () => ({
+  T1: [{ id: 'doc1', name: 'Visit notes', mime: 'application/vnd.google-apps.document', text: 'The doctor said to keep Medicine A at 10 mg.', updated: '2026-12-15T09:00:00Z' }],
+  R1: [
+    { id: 'pdf1', name: 'Report.pdf', mime: 'application/pdf', text: 'Example Labs 12/12/2026 Sodium 133 mmol/L (135-145) L', updated: '2026-12-16T09:00:00Z' },
+    { id: 'bad1', name: 'Broken.pdf', mime: 'application/pdf', text: null, updated: '2026-12-16T10:00:00Z' },
+  ],
+});
+const api = (opts = {}) => {
+  const a = createSheetApi({ secret: 's3', drive: files(), ...opts });
+  a.setup();
+  a.props.TRANSCRIPTS_FOLDER = 'T1'; a.props.RESULTS_FOLDER = 'R1';
+  return a;
+};
+const driveRows = a => a.tabs._Drive.getDataRange().getValues().slice(1).map(r => ({ id: r[0], status: r[5] }));
+
+test('the pull needs its folders in Script properties, and the weekly trigger is set once', () => {
+  const a = createSheetApi({ secret: 's3' });
+  a.setup();
+  assert.equal(a.call('pullDrive').ok, false);
+  assert.throws(() => a.run('setupDrivePull'), /TRANSCRIPTS_FOLDER/);
+  a.props.TRANSCRIPTS_FOLDER = 'T1';
+  a.run('setupDrivePull'); a.run('setupDrivePull');
+  assert.equal(a.triggers.length, 1);
+  assert.deepEqual([a.triggers[0].fn, a.triggers[0].weekDay, a.triggers[0].hour, a.triggers[0].tz], ['pullDrive', 'MONDAY', 7, 'Asia/Kolkata']);
+  a.run('stopDrivePull');
+  assert.equal(a.triggers.length, 0);
+});
+
+test('each new file is read once and sent with the secret; a file it cannot read is retried', () => {
+  const a = api();
+  const out = a.call('pullDrive');
+  assert.equal(out.read, 2);
+  assert.equal(a.fetches.length, 2);
+  assert.equal(a.fetches[0].headers['x-holistic-secret'], 's3');
+  assert.deepEqual(a.fetches.map(f => [f.body.folder, f.body.name]), [['transcripts', 'Visit notes'], ['results', 'Report.pdf']]);
+  assert.match(a.fetches[1].body.text, /Sodium 133/);
+  assert.equal(a.copies.length, 0, 'the temporary Google Doc copy is deleted');
+  assert.deepEqual(driveRows(a).map(r => r.status), ['done', 'done', 'failed']);
+  // Next week: nothing new to send; the broken one is tried again.
+  a.call('pullDrive');
+  assert.equal(a.fetches.length, 2);
+  assert.equal(driveRows(a).filter(r => r.id === 'bad1').length, 2);
+});
+
+test('a changed file is read again; a failed send is retried next time', () => {
+  const d = files();
+  let fail = true;
+  const a = createSheetApi({ secret: 's3', drive: d, fetch: () => (fail ? { ok: false, error: 'model busy' } : { ok: true, source: 'ai' }) });
+  a.setup(); a.props.TRANSCRIPTS_FOLDER = 'T1';
+  a.call('pullDrive');
+  assert.deepEqual(driveRows(a).map(r => r.status), ['failed']);
+  fail = false;
+  a.call('pullDrive');
+  assert.deepEqual(driveRows(a).map(r => r.status), ['failed', 'done']);
+  d.T1[0].updated = '2026-12-20T09:00:00Z';
+  a.call('pullDrive');
+  assert.equal(a.fetches.length, 3);
+});
+
+test('a note the app already wrote is not sent again', () => {
+  const a = api({ fetch: () => new Error('timed out') });
+  a.post({ secret: 's3', action: 'note', by: 'Holistic (from Drive)', payload: { tag: TAG, text: 'FROM AN APPOINTMENT. x\nDATA: {"fileId":"doc1","modified":"2026-12-15T09:00:00.000Z"}' } });
+  a.call('pullDrive');
+  assert.deepEqual(a.fetches.map(f => f.body.name), ['Report.pdf']);
+  assert.equal(driveRows(a).find(r => r.id === 'doc1').status, 'done');
+});
+
+const DOC = 'Dr Example, Example Clinic, 15 Dec 2026. Medicine A continue 10 mg. Sodium 133 mmol/L (135-145). Repeat sodium in 2 weeks.';
+
+test('the digest keeps only what the file backs', () => {
+  const d = cleanDigest({
+    kind: 'appointment', date: '2026-12-15', who: 'Dr Example',
+    summary: 'The doctor reviewed your sodium of 133 and kept Medicine A at 10 mg.',
+    decided: ['Keep Medicine A at 10 mg', 'Add 50 mg of something'],
+    medicines: [{ name: 'Medicine A', change: 'continue 10 mg' }, { name: 'Medicine Z', change: 'start' }],
+    tests: ['Repeat sodium in 2 weeks'],
+    results: [{ test: 'Sodium', value: '133', unit: 'mmol/L', range: '135-145', flag: 'low' }, { test: 'Potassium', value: '4.1', unit: 'mmol/L' }],
+    next: [],
+  }, DOC);
+  assert.equal(d.date, '2026-12-15', 'a date counts when its year and day are in the text');
+  assert.deepEqual(d.decided, ['Keep Medicine A at 10 mg']);
+  assert.deepEqual(d.medicines.map(m => m.name), ['Medicine A']);
+  assert.deepEqual(d.results.map(r => r.test), ['Sodium']);
+  assert.equal(cleanDigest({ summary: 'Your sodium was 128.' }, DOC), null, 'a summary with an invented number fails');
+  assert.equal(cleanDigest({ summary: 'A visit.', date: '2026-11-03' }, DOC).date, '');
+});
+
+test('the note reads plainly, says nothing changed in her list, and carries its data', () => {
+  const d = cleanDigest({ kind: 'appointment', who: 'Dr Example', date: '2026-12-15', summary: 'The doctor kept Medicine A at 10 mg.', medicines: [{ name: 'Medicine A', change: 'continue 10 mg' }], results: [{ test: 'Sodium', value: '133', unit: 'mmol/L', range: '135-145', flag: 'low' }] }, DOC);
+  const n = noteFor({ folder: 'transcripts', name: 'Visit notes', fileId: 'doc1', modified: 'm1' }, d, 'ai');
+  assert.equal(n.tag, 'drive');
+  assert.match(n.text, /^FROM AN APPOINTMENT: Dr Example, 15 Dec 2026\. The doctor kept/);
+  assert.match(n.text, /Not changed in your list until you confirm\./);
+  assert.match(n.text, /Sodium 133 mmol\/L \(range 135-145\) low/);
+  assert.match(n.text, /check against the report/);
+  const data = JSON.parse(n.text.split('\nDATA: ')[1]);
+  assert.equal(data.fileId, 'doc1');
+  assert.equal(data.source, 'ai');
+});
+
+test('with no model, or a reply that fails the checks, a plain note still lands', async () => {
+  const doc = { folder: 'results', name: 'Report.pdf', text: DOC, fileId: 'pdf1', modified: 'm' };
+  const bad = await digest(doc, { complete: async () => ({ text: '{"summary":"Sodium 120."}' }) });
+  assert.equal(bad.source, 'plain');
+  assert.match(bad.note.text, /^FROM A REPORT\. A new report is in your folder/);
+  const down = await digest(doc, { complete: async () => { throw new Error('no AI'); } });
+  assert.equal(down.source, 'plain');
+  assert.match(plainDigest({ folder: 'transcripts', text: '' }).summary, /no text could be read/);
+});
+
+test('only the Apps Script secret opens the digest endpoint', () => {
+  assert.equal(secretOk('abc', 'abc'), true);
+  assert.equal(secretOk('abd', 'abc'), false);
+  assert.equal(secretOk('', 'abc'), false);
+  assert.equal(secretOk('abc', ''), false);
+});
+
+test('her Record shows a pulled file as from an appointment or a report', async () => {
+  const { historyEvents } = await import('../public/js/record-model.js');
+  const note = (text) => ({ tsUTC: '2026-12-18T02:00:00.000Z', by: 'Holistic (from Drive)', tag: 'drive', text: `${text}\nFILE: x\nDATA: {}` });
+  const ev = historyEvents({ notes: [note('FROM A REPORT: Example Labs. Sodium was read.'), note('FROM AN APPOINTMENT. The doctor kept Medicine A.')] });
+  assert.deepEqual(ev.map(e => [e.title, e.detail]).sort(), [['From a report', 'Example Labs. Sodium was read.'], ['From your appointment', 'The doctor kept Medicine A.']]);
+});

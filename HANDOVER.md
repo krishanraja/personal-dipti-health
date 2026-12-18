@@ -1,5 +1,13 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-18 (later): the weekly Drive pull (D85)
+
+- [x] Code.gs `2026-12-18`: `_Drive` tab, `pullDrive`, `setupDrivePull`, `stopDrivePull`; manifest adds the Drive service and scopes. `lib/digest.js` and `api/digest.js` write one note per file. Record history and Ellie's context read the `drive` notes.
+- [x] `npm test` 208/208; `simulate` 32/32.
+- [ ] **Krish:** paste `apps-script/appsscript.json` and `apps-script/Code.gs`, run `setup()`, add Script properties `TRANSCRIPTS_FOLDER` and `RESULTS_FOLDER`, run `pullDrive()` once (approve), run `setupDrivePull()`, then Deploy › Manage deployments › edit › New version. Steps in README, step 7.
+- [ ] **Krish:** the Transcripts folder is shared as "anyone with the link"; Results and the parent folder are private. Worth setting Transcripts to restricted.
+- [ ] Not verified: the real model's digest of a real file, and Drive's OCR on the three files already in Results. Check the `_Drive` tab and the new notes after the first `pullDrive()`.
+
 ## 2026-12-18 (later): the Map (D84)
 
 - [x] Map inside the Clues tab: start with how you feel (or a tablet), one focus as a dot matrix of clues, a row told in a sheet (`public/js/map.js`, `public/js/map-model.js`). What's New `2026-12-18` gains "Your map".

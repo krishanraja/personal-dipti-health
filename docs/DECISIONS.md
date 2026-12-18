@@ -2,6 +2,14 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-18 (later): the weekly Drive pull (D85)
+
+Krish asked for her appointment transcripts and results, dropped into two Drive folders, to be pulled every week. The Apps Script that owns her Sheet does it, so no new key or service account is needed.
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D85 | Every Monday about 7:00 India time, `pullDrive()` in Code.gs lists her Transcripts and Results folders (ids in Script properties, never in code), reads each new or changed file (Google Docs directly; PDFs, Word files and photos through a temporary Google Doc copy that Drive OCRs, deleted straight after) and posts its text to `/api/digest` with the shared secret. The app asks Claude for a plain digest, keeps only lines whose numbers, medicine names, test names and dates are in the file, and writes one Notes row (tag `drive`, by "Holistic (from Drive)") through the usual write path, with an opId per file version so a file is written once. Without the model, or when a reply fails the checks, a plain note says a file arrived. The `_Drive` tab remembers each file; a file that fails is tried again the next week; at most six files a run | Krish (the ask), Claude (the route) | `lib/digest.js`, `api/digest.js`, Code.gs `pullDrive`, `setupDrivePull`; tested in `test/drive.test.js` through the emulator. Medicine changes a doctor made stay in the note ("Not changed in your list until you confirm"); results read from a report are not added to TestResults ("check against the report"). The Record shows these as "From your appointment" or "From a report"; Ellie reads the last six in full. Rows by the pull do not count towards the North Star. Next: a way for her to confirm a change or a result in one tap (needs a mock) |
+
 ## 2026-12-18 (later): the Map (D84)
 
 Mock m1 (start with how you feel, one feeling as a dot matrix, a row told in a sheet) approved by Krish ("Approve the mock"); it holds real record facts, so it is kept outside this public repo. Built on the board's primitives and checked on the invented record.

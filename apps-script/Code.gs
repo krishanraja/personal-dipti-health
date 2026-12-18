@@ -43,11 +43,14 @@ var TABS = {
   _Chats:        { mode: 'append', cols: [['Rid', 'rid'], ['TimestampUTC', 'ts'], ['By', 'by'], ['ThreadId', 'threadId'], ['Data', 'data']] },
   _Ops:          { mode: 'append', cols: [['OpId', 'opId'], ['TimestampUTC', 'ts'], ['Action', 'action'], ['Result', 'result']] },
   // _Journal holds each long note in full; Notes keeps its opening lines.
-  _Journal:      { mode: 'append', cols: [['Jid', 'jid'], ['TimestampUTC', 'ts'], ['By', 'by'], ['Text', 'text']] }
+  _Journal:      { mode: 'append', cols: [['Jid', 'jid'], ['TimestampUTC', 'ts'], ['By', 'by'], ['Text', 'text']] },
+  // _Drive remembers each file the weekly Drive pull has read (D85), so a
+  // file is read once, and once more only if it changes.
+  _Drive:        { mode: 'append', cols: [['FileId', 'fileId'], ['Folder', 'folder'], ['Name', 'name'], ['Modified', 'modified'], ['PulledAt', 'ts'], ['Status', 'status'], ['Chars', 'chars'], ['Detail', 'detail']] }
 };
 var OPS_KEEP = 2000;
 // Shown in the app's settings, so it is easy to see this script is current.
-var VERSION = '2026-12-06';
+var VERSION = '2026-12-18';
 var JOURNAL_PREVIEW = 400;
 
 var APPT_STATUS = ['booked', 'done', 'moved', 'cancelled'];
@@ -817,6 +820,107 @@ function setupReminder() {
   var hour = h >= 0 && h <= 23 && Math.round(h) === h ? h : REMINDER_HOUR;
   ScriptApp.newTrigger('dailyReminder').timeBased().everyDays(1).atHour(hour).inTimezone(TZ).create();
   Logger.log('Daily reminder is on: about ' + hour + ':00 India time to ' + reminderTo() + ', only on days without a check-in.');
+}
+
+/* ---------- the weekly Drive pull (D85) ---------- */
+// Every Monday morning (India time) the files that are new or changed in her
+// Transcripts and Results folders are read and sent to the app, which writes
+// one note for each. The folder ids live in Script properties (TRANSCRIPTS_FOLDER,
+// RESULTS_FOLDER), never in the code: the code is public.
+var DIGEST_URL = 'https://www.xrds.au/api/digest';
+var DRIVE_PER_RUN = 6;          // files per run; the rest wait for the next one
+var DRIVE_BUDGET_MS = 270000;   // stop starting new files after 4.5 minutes
+var DRIVE_MAX_CHARS = 60000;
+
+function driveFolders_() {
+  var p = PropertiesService.getScriptProperties();
+  return [['transcripts', p.getProperty('TRANSCRIPTS_FOLDER')], ['results', p.getProperty('RESULTS_FOLDER')]]
+    .filter(function (f) { return f[1]; });
+}
+
+// The text of one file: Google Docs and plain text directly; PDFs, Word files
+// and photos through a temporary Google Doc copy (Drive reads the text, with
+// OCR for scans), which is deleted straight after.
+function driveText_(file) {
+  var mime = file.getMimeType();
+  if (mime === MimeType.GOOGLE_DOCS) return DocumentApp.openById(file.getId()).getBody().getText();
+  if (/^text\//.test(mime) || /\.(txt|vtt|srt|md)$/i.test(file.getName())) return file.getBlob().getDataAsString();
+  var copy = Drive.Files.copy({ name: 'Holistic temporary copy', mimeType: MimeType.GOOGLE_DOCS }, file.getId(), { ocrLanguage: 'en' });
+  try { return DocumentApp.openById(copy.id).getBody().getText(); }
+  finally { try { Drive.Files.remove(copy.id); } catch (ex) { /* already gone */ } }
+}
+
+function driveSeen_() {
+  var seen = {};
+  if (!sh('_Drive')) return seen;
+  rowObjects('_Drive').forEach(function (r) { if (r.status === 'done' || r.status === 'empty') seen[r.fileId + '|' + r.modified] = true; });
+  return seen;
+}
+
+// Has a note for this file version already been written (a reply the script
+// gave up waiting for, which the app still finished)?
+function driveNoted_(fileId, modified) {
+  var needle = '"fileId":"' + fileId + '"';
+  var notes = rowObjects('Notes');
+  for (var i = notes.length - 1; i >= 0 && i >= notes.length - 400; i--) {
+    var n = notes[i];
+    if (n.tag === 'drive' && String(n.text).indexOf(needle) >= 0 && String(n.text).indexOf('"modified":"' + modified + '"') >= 0) return true;
+  }
+  return false;
+}
+
+function driveLog_(f, folder, modified, status, chars, detail) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { appendObj('_Drive', { fileId: f.getId(), folder: folder, name: f.getName(), modified: modified, ts: nowUTC(), status: status, chars: chars, detail: String(detail || '').slice(0, 300) }); }
+  finally { lock.releaseLock(); }
+}
+
+function pullDrive() {
+  var folders = driveFolders_();
+  if (!folders.length) return { ok: false, why: 'no TRANSCRIPTS_FOLDER or RESULTS_FOLDER in Script properties' };
+  var url = PropertiesService.getScriptProperties().getProperty('DIGEST_URL') || DIGEST_URL;
+  var seen = driveSeen_(), started = Date.now(), done = [], waiting = 0;
+  folders.forEach(function (pair) {
+    var it = DriveApp.getFolderById(pair[1]).getFiles();
+    while (it.hasNext()) {
+      var f = it.next();
+      if (f.isTrashed && f.isTrashed()) continue;
+      var modified = f.getLastUpdated().toISOString();
+      if (seen[f.getId() + '|' + modified]) continue;
+      if (done.length >= DRIVE_PER_RUN || Date.now() - started > DRIVE_BUDGET_MS) { waiting++; continue; }
+      if (driveNoted_(f.getId(), modified)) { driveLog_(f, pair[0], modified, 'done', '', 'note already written'); done.push(f.getName()); continue; }
+      var text = '';
+      try { text = String(driveText_(f) || '').slice(0, DRIVE_MAX_CHARS); }
+      catch (ex) { driveLog_(f, pair[0], modified, 'failed', 0, 'could not read: ' + ex.message); continue; }
+      // No lock is held here: the app writes the note through doPost, which takes it.
+      var res = null;
+      try {
+        var r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+          headers: { 'x-holistic-secret': appSecret() },
+          payload: JSON.stringify({ folder: pair[0], name: f.getName(), fileId: f.getId(), modified: modified, text: text }) });
+        res = JSON.parse(r.getContentText());
+      } catch (ex2) { res = { ok: false, error: ex2.message }; }
+      if (res && res.ok) { driveLog_(f, pair[0], modified, text.trim() ? 'done' : 'empty', text.length, res.source || ''); done.push(f.getName()); }
+      else driveLog_(f, pair[0], modified, 'failed', text.length, (res && res.error) || 'no answer');
+    }
+  });
+  Logger.log('Drive pull: ' + done.length + ' read' + (waiting ? ', ' + waiting + ' waiting for the next run' : '') + '.');
+  return { ok: true, read: done.length, waiting: waiting };
+}
+
+function stopDrivePull() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'pullDrive') ScriptApp.deleteTrigger(t);
+  });
+  Logger.log('Weekly Drive pull is off.');
+}
+
+function setupDrivePull() {
+  if (!driveFolders_().length) throw new Error('Add TRANSCRIPTS_FOLDER and RESULTS_FOLDER (folder ids) in Project Settings > Script properties first.');
+  stopDrivePull(); // never two
+  ScriptApp.newTrigger('pullDrive').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).inTimezone(TZ).create();
+  Logger.log('Weekly Drive pull is on: Mondays about 7:00 India time.');
 }
 
 /* ---------- entry points ---------- */

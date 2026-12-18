@@ -17,6 +17,9 @@
     },
     "api/hear.js": {
       "maxDuration": 60
+    },
+    "api/digest.js": {
+      "maxDuration": 120
     }
   },
   "headers": [
