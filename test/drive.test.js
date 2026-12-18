@@ -148,3 +148,27 @@ test('list items keep one full stop, and Ellie sees every result a report held',
   const ctx = patientContext({ notes: [{ tsUTC: '2026-12-18T10:00:00Z', by: 'Holistic (from Drive)', tag: 'drive', text: n.text }] });
   assert.equal((ctx.match(/Sodium 133 mmol\/L/g) || []).length, 14);
 });
+
+test('reports by email: a trusted sender\'s attachment is filed and read; a stranger\'s is left alone', () => {
+  const gmail = [
+    { messages: [{ from: 'Dipti <her@example.com>', to: 'inbox+reports@example.com', date: '2026-12-19T08:00:00Z', subject: 'Fwd: report', attachments: [{ name: 'Report.pdf', type: 'application/pdf', text: 'Example Labs Sodium 140 mmol/L' }, { name: 'logo.png', type: 'image/png', size: 900, text: '' }] }] },
+    { messages: [{ from: 'Someone <spam@example.net>', to: 'inbox+reports@example.com', subject: 'Win', body: 'Click here to claim a prize that is waiting for you now.' }] },
+    { messages: [{ from: 'krish@example.com', to: 'inbox+reports@example.com', subject: 'Results in the email', body: 'Dear patient, your HbA1c is 5.8 percent, done on 15 Dec 2026.' }] },
+  ];
+  const drive = { R1: [] };
+  const a = createSheetApi({ secret: 's3', drive, gmail });
+  a.setup();
+  assert.equal(a.call('pullMail').ok, false, 'needs the Results folder');
+  a.props.RESULTS_FOLDER = 'R1'; a.props.MAIL_TO = 'inbox+reports@example.com'; a.props.REMINDER_TO = 'her@example.com'; a.props.SHARE_TO = 'krish@example.com';
+  const out = a.call('pullMail');
+  assert.equal(out.filed, 2);
+  assert.equal(out.ignored, 1);
+  assert.deepEqual(drive.R1.map(f => f.name), ['2026-12-19 Report.pdf', '2026-12-19 Results in the email.txt']);
+  assert.match(drive.R1[1].text, /HbA1c is 5\.8/);
+  assert.deepEqual(a.fetches.map(f => f.body.name), ['2026-12-19 Report.pdf', '2026-12-19 Results in the email.txt'], 'both read straight away');
+  assert.deepEqual(gmail.map(t => t.labels), [['Holistic/filed'], ['Holistic/ignored'], ['Holistic/filed']]);
+  // Next run: nothing new.
+  assert.equal(a.call('pullMail').filed, 0);
+  a.run('setupMailPull'); a.run('setupMailPull');
+  assert.deepEqual(a.triggers.filter(t => t.fn === 'pullMail').map(t => t.minutes), [15]);
+});

@@ -68,7 +68,7 @@ class Sheet {
   appendRow(values) { this.rows.push(values.map(coerce)); this.width = Math.max(this.width, values.length); return this; }
 }
 
-export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null, drive = {}, fetch = null } = {}) {
+export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null, drive = {}, fetch = null, gmail = [] } = {}) {
   const tabs = {}, props = { APP_SECRET: secret }, logs = [], locks = { released: 0 }, mail = [], triggers = [], cache = new Map();
   // Drive in memory: drive = { folderId: [{ id, name, mime, text, updated }] }.
   // A file's text stands in for what Drive reads from it (OCR included);
@@ -86,8 +86,27 @@ export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null
     // The script cache, in memory (expiry is not modelled).
     CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, getAll: ks => Object.fromEntries(ks.filter(k => cache.has(k)).map(k => [k, cache.get(k)])), put: (k, v) => { cache.set(k, v); }, putAll: o => { for (const [k, v] of Object.entries(o)) cache.set(k, v); }, remove: k => { cache.delete(k); } }) },
     MailApp: { sendEmail: o => { mail.push(o); } },
-    MimeType: { GOOGLE_DOCS: 'application/vnd.google-apps.document' },
-    DriveApp: { getFolderById: id => { const list = (drive[id] || []).map(fileObj); let i = 0; return { getFiles: () => ({ hasNext: () => i < list.length, next: () => list[i++] }) }; } },
+    MimeType: { GOOGLE_DOCS: 'application/vnd.google-apps.document', PLAIN_TEXT: 'text/plain' },
+    DriveApp: { getFolderById: id => {
+      const list = (drive[id] || []).map(fileObj); let i = 0;
+      const add = f => { (drive[id] ||= []).push(f); const o = fileObj(f); o.setName = n => { f.name = n; }; return o; };
+      return {
+        getFiles: () => ({ hasNext: () => i < list.length, next: () => list[i++] }),
+        createFile: (a, text, mime) => typeof a === 'string'
+          ? add({ id: 'mail-' + (allFiles().length + 1), name: a, mime: mime || 'text/plain', text, updated: '2026-12-19T10:00:00Z' })
+          : add({ id: 'mail-' + (allFiles().length + 1), name: a.name, mime: a.type, text: a.text, updated: '2026-12-19T10:00:00Z' }),
+      };
+    } },
+    // Gmail in memory: gmail = [{ labels: [], messages: [{ from, to, date, subject, body, attachments: [{ name, type, size, text }] }] }].
+    GmailApp: {
+      search: q => gmail.filter(t => !(t.labels || []).some(l => q.includes('-label:' + l.replace('/', '-')))).map(t => ({
+        getMessages: () => t.messages.map(m => ({ getTo: () => m.to, getCc: () => '', getFrom: () => m.from, getDate: () => new Date(m.date || '2026-12-19T09:00:00Z'), getSubject: () => m.subject || '', getPlainBody: () => m.body || '',
+          getAttachments: () => (m.attachments || []).map(a => ({ getContentType: () => a.type, getSize: () => a.size ?? 5000, getName: () => a.name, copyBlob: () => ({ name: a.name, type: a.type, text: a.text }) })) })),
+        addLabel: l => { (t.labels ||= []).push(l.name); },
+      })),
+      getUserLabelByName: n => null,
+      createLabel: n => ({ name: n }),
+    },
     DocumentApp: { openById: id => ({ getBody: () => ({ getText: () => docText(id) }) }) },
     Drive: { Files: {
       copy: (meta, id) => { const f = allFiles().find(x => x.id === id); if (!f || f.text == null) throw new Error('Drive could not convert ' + id); const c = { id: 'copy-' + id, text: f.text }; copies.push(c); return { id: c.id }; },
@@ -98,7 +117,7 @@ export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null
       getProjectTriggers: () => triggers.slice(),
       deleteTrigger: t => { triggers.splice(triggers.indexOf(t), 1); },
       WeekDay: { MONDAY: 'MONDAY' },
-      newTrigger: fn => { const t = { fn, getHandlerFunction: () => fn }; const b = { timeBased: () => b, everyDays: n => { t.days = n; return b; }, onWeekDay: d => { t.weekDay = d; return b; }, atHour: h => { t.hour = h; return b; }, inTimezone: z => { t.tz = z; return b; }, create: () => { triggers.push(t); return t; } }; return b; },
+      newTrigger: fn => { const t = { fn, getHandlerFunction: () => fn }; const b = { timeBased: () => b, everyDays: n => { t.days = n; return b; }, everyMinutes: n => { t.minutes = n; return b; }, onWeekDay: d => { t.weekDay = d; return b; }, atHour: h => { t.hour = h; return b; }, inTimezone: z => { t.tz = z; return b; }, create: () => { triggers.push(t); return t; } }; return b; },
     },
     ContentService: {
       MimeType: { JSON: 'application/json' },

@@ -2,6 +2,14 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-19: reports by email (D91)
+
+Krish: "She should just be able to forward email reports to [an address of his inbox] and it shows in the app".
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D91 | Every 15 minutes `pullMail()` in Code.gs looks for new mail to the forwarding address (`MAIL_TO`, a Script property). From a trusted sender (her `REMINDER_TO`, Krish's `SHARE_TO`, any in `MAIL_FROM`), each attachment (PDF, photo, Word) is saved into her Results folder with the date in front, or the email's own words as a text file when it has none, and the Drive pull (D85) reads it at once: a note, then "New in your folder" on Today with the one-tap confirm (D86). Threads are labelled "Holistic/filed"; mail from anyone else is labelled "Holistic/ignored" and never read into her record. Nothing is deleted or archived | Krish (the ask), Claude (the route) | Code.gs `pullMail`, `setupMailPull`, `stopMailPull`; the manifest adds Gmail. Tested through the emulator with a fake inbox. The address and senders stay out of this public repo. Small images (under 2 KB, such as logos) are skipped |
+
 ## 2026-12-18 (later): nothing to press while it opens (D90)
 
 Krish: "I don't think the loading screen should have a button that says 'Show my saved copy.' It looks like she's meant to press that button, in which case she would misdirect the entire experience."

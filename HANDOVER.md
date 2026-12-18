@@ -1,5 +1,11 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-19: reports by email (D91)
+
+- [x] Code.gs `2026-12-19`: `pullMail`, `setupMailPull`, `stopMailPull`; manifest adds `gmail.modify`. `npm test` 228/228.
+- [ ] **Krish:** paste the manifest and Code.gs, run `setup()`, set `MAIL_TO` (and `SHARE_TO` or `MAIL_FROM` for your own address if you will forward too), run `pullMail()` once (approve Gmail), run `setupMailPull()`, then Deploy › Manage deployments › edit › New version. README step 8.
+- [ ] Then forward one report and check Today shows "New in your folder" within about 15 minutes. Only then add a What's New line telling her (held back so she is not told before it works).
+
 ## 2026-12-18 (later): nothing to press while it opens (D90)
 
 - [x] The opening screen's "Show my saved copy" button is gone; a very slow Sheet opens the saved copy by itself at 12 s. `npm test` 227/227; `noscroll --core` at 412x700 clean.
