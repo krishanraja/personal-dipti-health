@@ -88,6 +88,11 @@ phone / laptop ──► Vercel (public/ static app + api/ functions)
    3. Run `pullDrive()` once and approve the new permissions (Drive, Docs, calling the app). It reads what is there now. The `_Drive` tab lists each file read and whether it worked.
    4. Run `setupDrivePull()` to turn the weekly run on. `stopDrivePull()` turns it off.
 
+8. **Reports by email (D91).** She forwards a report to a + address of the inbox the script runs as; every 15 minutes it is filed into her Results folder and read (step 7).
+   1. Paste `apps-script/appsscript.json` and `apps-script/Code.gs` (Gmail permission added), then run `setup()`.
+   2. Script properties: `MAIL_TO` = the address she forwards to; `REMINDER_TO` (her address) is trusted already; add `SHARE_TO` or `MAIL_FROM` (comma separated) for anyone else who may forward. Mail from anyone else is labelled "Holistic/ignored" and left alone. Never put these addresses in the code: this repo is public.
+   3. Run `pullMail()` once and approve the Gmail permission, then `setupMailPull()`. `stopMailPull()` turns it off. Filed threads get the label "Holistic/filed"; nothing is deleted or archived.
+
 **After a Code.gs update:** paste the new `apps-script/Code.gs`, run `setup()` (it adds any new columns), then Deploy › Manage deployments › edit › Version: New version › Deploy. The `/exec` URL stays the same. The app finds columns by their header text, so columns can be moved in the Sheet without breaking anything; do not rename a header.
 
 ## Develop

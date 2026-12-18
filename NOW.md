@@ -46,7 +46,8 @@ Results (8 Nov, invented fixture): `npm test` 111/111 (also under TZ=Asia/Kolkat
 
 ## What changed recently
 
-- 18 Dec 2026 (branch, not merged): nothing to press on the opening screen (D90). The first real voice note went through end to end.
+- 19 Dec 2026 (branch, not merged): reports by email. She forwards a report to one address and it arrives in her record within about 15 minutes (D91); waits on Krish's Apps Script setup.
+- 18 Dec 2026 (PR #33, merged): nothing to press on the opening screen (D90). The first real voice note went through end to end.
 - 18 Dec 2026 (PR #32, merged): a recording is never lost; a failed transcription offers Try again with the same recording (D89).
 - 18 Dec 2026 (PR #31, merged): a recent result speaks for its clue; her 12 Dec sodium moves the salt clue down, her cortisol shows on the steroid clue (D88).
 - 18 Dec 2026 (PR #30, merged): one thing at a time. Today shows a single card and says when the day is done; four tabs; Doctors opens on three things to take; desktop matches (D87).

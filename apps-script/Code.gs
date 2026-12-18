@@ -50,7 +50,7 @@ var TABS = {
 };
 var OPS_KEEP = 2000;
 // Shown in the app's settings, so it is easy to see this script is current.
-var VERSION = '2026-12-18';
+var VERSION = '2026-12-19';
 var JOURNAL_PREVIEW = 400;
 
 var APPT_STATUS = ['booked', 'done', 'moved', 'cancelled'];
@@ -921,6 +921,84 @@ function setupDrivePull() {
   stopDrivePull(); // never two
   ScriptApp.newTrigger('pullDrive').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).inTimezone(TZ).create();
   Logger.log('Weekly Drive pull is on: Mondays about 7:00 India time.');
+}
+
+/* ---------- reports by email (D91) ---------- */
+// She (or Krish) forwards a report to the address in MAIL_TO (a + address
+// of the inbox this script runs as; kept in Script properties, never in the
+// code, which is public). Every 15
+// minutes each new email there from a trusted sender is filed into her
+// Results folder (each attachment as it came; the email's own words when it
+// has none), and the Drive pull reads it straight away. Only her address
+// (REMINDER_TO), Krish's (SHARE_TO) and any in MAIL_FROM (comma separated)
+// are trusted; anything else is labelled and left alone. Nothing is deleted.
+var MAIL_FILED = 'Holistic/filed', MAIL_IGNORED = 'Holistic/ignored';
+var MAIL_KEEP = /^(application\/pdf|image\/|application\/vnd\.openxmlformats-officedocument|application\/msword|text\/)/;
+
+function mailTo_() { return String(PropertiesService.getScriptProperties().getProperty('MAIL_TO') || '').trim(); }
+function mailTrusted_() {
+  var p = PropertiesService.getScriptProperties();
+  return [reminderTo(), shareTo(), p.getProperty('MAIL_FROM') || '']
+    .join(',').split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean);
+}
+function mailFrom_(from) {
+  var m = String(from || '').match(/<([^>]+)>/);
+  return (m ? m[1] : String(from || '')).trim().toLowerCase();
+}
+function mailLabel_(name) { return GmailApp.getUserLabelByName(name) || GmailApp.createLabel(name); }
+function mailStamp_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+
+function pullMail() {
+  var props = PropertiesService.getScriptProperties();
+  var folderId = props.getProperty('RESULTS_FOLDER');
+  if (!folderId) return { ok: false, why: 'no RESULTS_FOLDER in Script properties' };
+  if (!mailTo_()) return { ok: false, why: 'no MAIL_TO in Script properties' };
+  var trusted = mailTrusted_();
+  if (!trusted.length) return { ok: false, why: 'no trusted sender (REMINDER_TO, SHARE_TO or MAIL_FROM)' };
+  var folder = DriveApp.getFolderById(folderId);
+  var filed = mailLabel_(MAIL_FILED), ignored = mailLabel_(MAIL_IGNORED);
+  var threads = GmailApp.search('to:' + mailTo_() + ' newer_than:60d -label:' + MAIL_FILED.replace('/', '-') + ' -label:' + MAIL_IGNORED.replace('/', '-'), 0, 20);
+  var saved = 0, skipped = 0;
+  threads.forEach(function (th) {
+    var ok = false, bad = false;
+    th.getMessages().forEach(function (m) {
+      var to = String(m.getTo() || '') + ',' + String(m.getCc() || '');
+      if (to.toLowerCase().indexOf(mailTo_().toLowerCase()) < 0) return;
+      if (trusted.indexOf(mailFrom_(m.getFrom())) < 0) { bad = true; return; }
+      var day = mailStamp_(m.getDate());
+      var files = (m.getAttachments({ includeInlineImages: false }) || []).filter(function (a) { return MAIL_KEEP.test(a.getContentType()) && a.getSize() > 2000; });
+      files.forEach(function (a) {
+        var f = folder.createFile(a.copyBlob());
+        f.setName(day + ' ' + a.getName());
+        saved++;
+      });
+      if (!files.length) {
+        var text = String(m.getPlainBody() || '').trim();
+        if (text.length > 40) { folder.createFile(day + ' ' + String(m.getSubject() || 'Email').slice(0, 80) + '.txt', 'Subject: ' + m.getSubject() + '\nFrom: ' + m.getFrom() + '\nDate: ' + day + '\n\n' + text, MimeType.PLAIN_TEXT); saved++; }
+      }
+      ok = true;
+    });
+    if (ok) th.addLabel(filed); else if (bad) { th.addLabel(ignored); skipped++; }
+  });
+  var read = saved ? pullDrive() : null;
+  Logger.log('Mail: ' + saved + ' filed, ' + skipped + ' from an unknown sender left alone.');
+  return { ok: true, filed: saved, ignored: skipped, read: read };
+}
+
+function stopMailPull() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'pullMail') ScriptApp.deleteTrigger(t);
+  });
+  Logger.log('Reports by email are off.');
+}
+
+function setupMailPull() {
+  if (!PropertiesService.getScriptProperties().getProperty('RESULTS_FOLDER')) throw new Error('Add RESULTS_FOLDER in Project Settings > Script properties first.');
+  if (!mailTo_()) throw new Error('Add MAIL_TO (the address she forwards to) in Script properties first.');
+  if (!mailTrusted_().length) throw new Error('Add REMINDER_TO (her address) or MAIL_FROM in Script properties first.');
+  stopMailPull(); // never two
+  ScriptApp.newTrigger('pullMail').timeBased().everyMinutes(15).create();
+  Logger.log('Reports by email are on: every 15 minutes, from ' + mailTrusted_().join(', ') + ' to ' + mailTo_() + '.');
 }
 
 /* ---------- entry points ---------- */
