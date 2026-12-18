@@ -323,6 +323,25 @@ async function phoneRun(p, vp) {
     await wait(p, 250); await pages(p, vp, 'clues: appointment', '.view:not([hidden]) .cl-stack');
     await visibleClick(p, '.view:not([hidden]) [data-back]'); await wait(p, 200);
   }
+  // Map (D84): feelings, one feeling's matrix, a row's sheet, then tablets.
+  if (await visibleClick(p, '.view:not([hidden]) [data-mode="map"]')) {
+    await wait(p, 250); await pages(p, vp, 'map', '.view:not([hidden]) .mp-deck');
+    if (await visibleClick(p, '.view:not([hidden]) .mp-cell')) {
+      await wait(p, 300); await pages(p, vp, 'map: one feeling', '.view:not([hidden]) .mp-rows');
+      if (await visibleClick(p, '.view:not([hidden]) .mp-row')) {
+        await wait(p, 400); await check(p, vp, 'map: a row');
+        if (await visibleClick(p, '.mp-sheet [data-next]')) { await wait(p, 250); await check(p, vp, 'map: the next row'); }
+        await closeLayer(p);
+      } else failures.push(`${vp.join('x')} could not open a map row`);
+      await visibleClick(p, '.view:not([hidden]) [data-back]'); await wait(p, 200);
+    } else failures.push(`${vp.join('x')} could not open a feeling on the map`);
+    if (await visibleClick(p, '.view:not([hidden]) [data-alt]')) {
+      await wait(p, 250); await pages(p, vp, 'map: tablets', '.view:not([hidden]) .mp-deck');
+      if (await visibleClick(p, '.view:not([hidden]) .mp-cell')) { await wait(p, 300); await pages(p, vp, 'map: one tablet', '.view:not([hidden]) .mp-rows'); await visibleClick(p, '.view:not([hidden]) [data-back]'); await wait(p, 200); }
+      await visibleClick(p, '.view:not([hidden]) [data-alt]'); await wait(p, 150);
+    }
+    await visibleClick(p, '.view:not([hidden]) [data-mode="list"]'); await wait(p, 150);
+  } else failures.push(`${vp.join('x')} no way to open the map`);
   await nav('conditions');
   if (await visibleClick(p, '.view:not([hidden]) .back[data-home]')) await wait(p, 150);
   await pages(p, vp, 'conditions list');
