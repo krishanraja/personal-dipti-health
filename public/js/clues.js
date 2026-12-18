@@ -71,9 +71,10 @@ function clueScreen(canon, c) {
     `<div class="hcell"><p class="bd-kick">Your last two weeks</p><div class="cl-days" role="img" aria-label="${esc(signs(c.count))}">${c.days.map(d => `<i class="${d}"></i>`).join('')}</div><div class="cl-dl"><span>${esc(short(c.window[0]))}</span><span>Today</span></div></div>`,
     `<div class="hcell"><p class="bd-kick">What fits</p>${c.fits.length ? c.fits.map(f => `<div class="hrr"><span>${esc(f.label)}</span><small><b>${f.days}</b> ${f.days === 1 ? 'day' : 'days'}</small></div>`).join('') : '<p class="bd-p13 cl-none">Nothing yet. The one-tap questions on Today and your voice notes count here.</p>'}</div>`,
     ...(c.test ? [`<div class="hcell"><p class="bd-kick">What would settle it</p><div class="hrr"><span>${esc(c.test)}</span><small>${esc(c.owner)}</small></div></div>`] : []),
+    ...(c.latest ? [`<div class="hcell"><p class="bd-kick">Your latest</p><p class="cl-latest">${esc(c.latest.line)}.</p></div>`] : []),
   ];
   root.innerHTML = `<div class="cl6 cl-one">
-    <div class="talk-top"><button class="bd-round" data-back aria-label="Back to clues">${BACK}</button>${c.owner ? `<span class="bd-chip"><i></i>Owner: your ${esc(/^[A-Z][a-z]/.test(c.owner) ? c.owner.charAt(0).toLowerCase() + c.owner.slice(1) : c.owner)}</span>` : ''}</div>
+    <div class="talk-top"><button class="bd-round" data-back aria-label="Back to clues">${BACK}</button>${c.owner ? `<span class="bd-chip cl-own"><i></i><span class="cl-own-pre">Owner: your </span>${esc(/^[A-Z][a-z]/.test(c.owner) ? c.owner.charAt(0).toLowerCase() + c.owner.slice(1) : c.owner)}</span>` : ''}</div>
     <p class="bd-kick cl-k">Clue</p>
     <h1 class="bd-h1 cl-h">${esc(c.title)}</h1>
     ${c.plain ? `<p class="bd-p cl-sub">${esc(c.plain)}</p>` : ''}

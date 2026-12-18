@@ -566,3 +566,5 @@ body:not([data-view="record"]) :is(#addTop, #addBtn) { display: none !important;
 
 /* Four tabs now (mock s1). */
 .nav { grid-template-columns: repeat(4, 1fr) !important; }
+.cl-latest { margin: 6px 0 0; font: 500 14px/1.4 var(--sans); color: var(--ink); }
+@media (max-width: 360px) { .cl-own-pre { display: none; } .cl-own { white-space: normal; min-width: 0; } }

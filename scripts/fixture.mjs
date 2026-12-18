@@ -31,6 +31,8 @@ export function fixture() {
       { name: 'Old medicine E', generic: 'epsilonol', dose: '5 mg', timing: 'night', rx: '', purpose: 'Example', status: 'stopped', source: 'mock', updated: '' },
     ],
     testResults: [
+      // A recent result that speaks for a clue (invented).
+      { date: iso(6).slice(0, 10), test: 'Sodium', result: '138 mmol/L', range: '136-146', lab: 'Example Labs', notes: '', source: 'mock' },
       { date: '2026-04-10', test: 'GGT', result: '80 U/L', range: '5-38', lab: 'Example Labs', notes: '', source: 'mock' },
       { date: '2026-06-10', test: 'GGT', result: '90 U/L', range: '5-38', lab: 'Example Labs', notes: '', source: 'mock' },
       { date: '2026-10-05', test: 'GGT', result: '100 U/L', range: '5-38', lab: 'Example Labs', notes: '', source: 'mock' },

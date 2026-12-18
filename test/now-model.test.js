@@ -42,7 +42,8 @@ test('three things to take: the result that moved, then her clues', () => {
   assert.deepEqual(things.map(t => t.kind), ['result', 'clue', 'clue']);
   assert.equal(things[0].title, 'Your liver tests went up again');
   assert.equal(things[0].sub, 'GGT 100 on 5 Oct, up at each of 3 tests · Dr\u00a0Sample');
-  assert.equal(things[1].sub, 'A sodium blood test · GP');
+  // The fixture's sodium came back in range, so that clue waits behind the steroid one.
+  assert.equal(things[1].key, 'HYP_ADRENAL');
   const m = movedMost(fixture(), today);
   assert.equal(m.line, '80 in April, 90 in June, and 100 in October.');
   assert.match(visitText(things, { date: '2026-12-30', with: 'Dr Sample' }), /^For my visit on 2026-12-30 with Dr Sample:\n1\. Can we look at my liver tests\?/);

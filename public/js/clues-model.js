@@ -144,6 +144,43 @@ const SIGNAL_LABEL = {
   dizzy_standing: 'Dizzy on standing', morning_fog: 'Groggy in the morning', afternoon_dip: 'Afternoon energy drop', headache: 'Headache',
   jaw_tight: 'Tight jaw on waking', tooth_trigger: 'Tooth pain that never stops', leg_urge: 'Restless legs', hair_pull: 'Hair pulling',
 };
+// The result that speaks to a clue, when one comes back: its test, matched
+// by name in her results, and the short word to show it by.
+export const CLUE_RESULT = {
+  HYP_SODIUM: { re: /sodium/i, label: 'Sodium' },
+  HYP_ADRENAL: { re: /cortisol/i, label: 'Cortisol' },
+  HYP_RLS: { re: /ferritin/i, label: 'Ferritin' },
+  HYP_MYOPATHY: { re: /\bCK\b|creatine kinase/i, label: 'CK' },
+  HYP_INSULIN: { re: /hba1c/i, label: 'HbA1c' },
+};
+export const RESULT_DAYS = 60;
+const num = s => { const m = String(s ?? '').replace(/,/g, '').match(/-?\d+(?:\.\d+)?/); return m ? +m[0] : null; };
+function rangeOf(s) {
+  const t = String(s || '').replace(/,/g, '');
+  let m = t.match(/(-?\d+(?:\.\d+)?)\s*(?:-|to|–)\s*(-?\d+(?:\.\d+)?)/);
+  if (m) return { low: +m[1], high: +m[2] };
+  m = t.match(/<\s*=?\s*(\d+(?:\.\d+)?)/); if (m) return { low: null, high: +m[1] };
+  m = t.match(/>\s*=?\s*(\d+(?:\.\d+)?)/); if (m) return { low: +m[1], high: null };
+  return null;
+}
+const dayMon = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+// Her latest result for a clue's test in the last two months, told plainly:
+// { label, result, date, where: 'in range' | 'above range' | 'below range' | '', line }.
+// Where the range is not given, nothing is said about it.
+export function latestFor(canon, key, today = localDay(Date.now())) {
+  const t = CLUE_RESULT[key];
+  if (!t) return null;
+  const from = localDay(Date.parse(`${today}T12:00:00Z`) - RESULT_DAYS * DAY);
+  const rows = (canon?.testResults || []).filter(r => t.re.test(r.test || '') && /^\d{4}-\d{2}-\d{2}$/.test(r.date || '') && r.date >= from && r.date <= today)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const r = rows[0];
+  if (!r) return null;
+  const v = num(r.result), g = rangeOf(r.range);
+  const where = /^[<>]/.test(String(r.result).trim()) || v == null || !g ? '' : g.high != null && v > g.high ? 'above range' : g.low != null && v < g.low ? 'below range' : 'in range';
+  return { label: t.label, result: String(r.result).trim(), date: r.date, where, line: `${t.label} ${String(r.result).trim()} on ${dayMon(r.date)}${where ? `, ${where}` : ''}` };
+}
+
 const STRONG = new Set(['yes', 'very', 'lot', 'constant']);
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -165,6 +202,9 @@ export function cluesList(canon, today = localDay(Date.now())) {
     for (const s of fitting) (byId[s.id] ||= new Set()).add(s.day);
     const fits = Object.entries(byId).map(([id, set]) => ({ id, label: SIGNAL_LABEL[id] || id, days: set.size })).sort((a, b) => b.days - a.days);
     const ask = row.askPlain || row.ask || '';
-    return { key, id: row.id, row, ...meta, plain: row.plain || '', ask, onList: !!ask && asked.has(norm(ask)), count: support(canon, key, today), days, window, fits, rank: i };
-  }).sort((a, b) => b.count - a.count || a.rank - b.rank);
+    const latest = latestFor(canon, key, today);
+    return { key, id: row.id, row, ...meta, plain: row.plain || '', ask, onList: !!ask && asked.has(norm(ask)), count: support(canon, key, today), days, window, fits, rank: i, latest };
+  // A clue whose test has come back in range goes after the others; it stays
+  // on the list, as one result does not close a question.
+  }).sort((a, b) => b.count - a.count || (a.latest?.where === 'in range') - (b.latest?.where === 'in range') || a.rank - b.rank);
 }

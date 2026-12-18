@@ -72,3 +72,23 @@ test('the clue list: plain titles, most signs first, the two-week strip, what fi
   assert.equal(list.find(x => x.key === 'HYP_BRUXISM').onList, true);
   assert.equal(s.onList, false);
 });
+
+test('a recent result speaks for its clue, and an in-range one moves the clue down', async () => {
+  const { cluesList, latestFor } = await import('../public/js/clues-model.js');
+  const { visitThings } = await import('../public/js/visit-model.js');
+  const c = withNotes([]);
+  c.testResults = c.testResults.filter(r => !/sodium/i.test(r.test));
+  const today = '2026-12-18';
+  assert.equal(latestFor(c, 'HYP_SODIUM', today), null);
+  c.testResults.push({ date: '2026-12-12', test: 'Sodium', result: '141 mmol/L', range: '136-146' },
+    { date: '2026-08-01', test: 'Sodium', result: '130 mmol/L', range: '136-146' },
+    { date: '2026-12-12', test: 'Cortisol (time of draw not stated)', result: '4.04 µg/dL', range: '6.6-22.6' });
+  assert.deepEqual(latestFor(c, 'HYP_SODIUM', today), { label: 'Sodium', result: '141 mmol/L', date: '2026-12-12', where: 'in range', line: 'Sodium 141 mmol/L on 12 Dec, in range' });
+  assert.equal(latestFor(c, 'HYP_ADRENAL', today).line, 'Cortisol 4.04 µg/dL on 12 Dec, below range');
+  assert.equal(latestFor(c, 'HYP_SODIUM', '2027-03-01'), null, 'older than two months says nothing');
+  const keys = cluesList(c, today).map(x => x.key);
+  assert.ok(keys.indexOf('HYP_SODIUM') > keys.indexOf('HYP_ADRENAL'), 'the in-range clue goes after');
+  const things = visitThings(c, today);
+  const adrenal = things.find(t => t.key === 'HYP_ADRENAL');
+  assert.match(adrenal.sub, /^Cortisol 4\.04 µg\/dL on 12 Dec, below range · /);
+});
