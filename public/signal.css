@@ -430,3 +430,46 @@ body.talking #app, body.talking .fab { visibility: hidden; }
   .mp-one .mp-mx { grid-column: 2; grid-row: 1 / span 5; margin-top: 0; }
 }
 .mp-sheet .bd-btn:not(.ink) { background: var(--bg); }
+
+/* New in her folder (mock k1, D86): a sand card leading the Today deck, and
+   one file at a time over the screen, on the board's primitives. */
+.fo-card { background: var(--sand); color: #171715; }
+.fo-card .bd-kick { color: rgba(23, 23, 21, .62); }
+.fo-card .bd-p13 { color: rgba(23, 23, 21, .72); }
+.fo-in .fo-k { margin-top: 18px; }
+.fo-in .fo-h { font-size: 32px; max-width: 16ch; margin-top: 8px; }
+.fo-in .fo-sub { margin-top: 8px; }
+.fo-stack { margin-top: 14px; }
+.fo-stack .pg-body { flex: 0 1 auto !important; background: var(--card); border-radius: 30px; padding: 8px; gap: 0; }
+.fo-in .talk-foot .bd-btn.grow { flex: 1.6; }
+.fo-in .fo-mini { margin-top: auto; padding-top: 10px; }
+.fo-stack .pg-item:has(.fo-row) { background: var(--cell); padding: 0 16px; }
+.fo-stack .pg-item:has(.fo-row):first-child { border-radius: 24px 24px 0 0; padding-top: 4px; }
+.fo-stack .pg-item:has(.fo-row):last-child { border-radius: 0 0 24px 24px; padding-bottom: 4px; }
+.fo-stack .pg-item:has(.fo-row):only-child { border-radius: 24px; }
+.fo-stack .pg-item:has(.hcell) + .pg-item:has(.hcell) { margin-top: 8px; }
+.fo-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; padding: 10px 0; }
+.fo-stack .pg-item + .pg-item .fo-row { border-top: 1px solid var(--line); }
+.fo-row b { font: 500 13.5px/1.25 var(--sans); overflow-wrap: anywhere; }
+.fo-v { font: 500 16px/1.2 var(--head); letter-spacing: -.02em; text-align: right; white-space: nowrap; }
+.fo-v small { font: 400 12px var(--sans); color: var(--ink-2); margin-left: 3px; }
+.fo-r { font: 400 12px/1.3 var(--sans); color: var(--ink-2); overflow-wrap: anywhere; }
+.fo-f { font: 500 12px var(--sans); display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+.fo-f i { width: 7px; height: 7px; border-radius: 50%; background: #e0a86a; }
+.fo-p { font: 400 13.5px/1.5 var(--sans); color: var(--ink); margin: 6px 0 0; }
+.fo-med .fo-chg { display: grid; gap: 6px; margin-top: 10px; }
+.fo-chg div { display: flex; justify-content: space-between; gap: 12px; font: 400 13px/1.4 var(--sans); color: var(--ink-2); }
+.fo-chg b { font: 500 13.5px/1.35 var(--sans); color: var(--ink); text-align: right; }
+.fo-chg .now b { background: rgba(195, 221, 31, .45); border-radius: 4px; padding: 0 4px; }
+.fo-acts { display: flex; gap: 8px; margin-top: 12px; }
+.fo-acts .bd-btn { flex: 1; }
+.fo-acts .bd-btn:not(.ink) { background: var(--card); }
+.fo-mini { font: 400 12px/1.4 var(--sans); color: var(--ink-3); margin: 10px 0 0; flex: none; }
+.fo-in .talk-foot a.bd-btn { text-decoration: none; }
+@media (max-height: 700px) { .fo-card .bd-p13 { display: none; } .fo-in .fo-h { font-size: 26px; } .fo-in .fo-k { margin-top: 10px; } .fo-in .fo-sub { display: none; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .fo-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); grid-template-rows: auto auto auto 1fr auto; column-gap: 16px; }
+  .fo-in > .talk-top, .fo-in > .fo-k, .fo-in > .fo-h, .fo-in > .fo-sub, .fo-in > .fo-mini, .fo-in > .talk-foot { grid-column: 1; }
+  .fo-in .fo-h { font-size: 22px; } .fo-in > .fo-sub { display: none; }
+  .fo-in .fo-stack { grid-column: 2; grid-row: 1 / span 5; margin-top: 0; }
+}

@@ -1,5 +1,11 @@
 # HANDOVER: for the next AI taking over
 
+## 2026-12-18 (later): new in her folder (D86)
+
+- [x] Today card and one-file-at-a-time review: report results with "Looks right, add them", medicine changes with "Update my list" / "Not yet", anything else "Got it" (`public/js/folder.js`, `folder-model.js`). Her choices are `drive-done` notes.
+- [x] `npm test` 218/218; `noscroll --core` 1089 screens at 11 sizes clean, with a folder walk (writes answered locally so every size starts the same; `findIn` now turns up to 16 pages, as the Today deck can hold ten cards).
+- [ ] Not verified on her phone; no appointment transcript has arrived yet to try "Update my list" on real words.
+
 ## 2026-12-18 (later): the weekly Drive pull (D85)
 
 - [x] Code.gs `2026-12-18`: `_Drive` tab, `pullDrive`, `setupDrivePull`, `stopDrivePull`; manifest adds the Drive service and scopes. `lib/digest.js` and `api/digest.js` write one note per file. Record history and Ellie's context read the `drive` notes.
@@ -7,7 +13,7 @@
 - [x] **Krish:** pasted the manifest (with V8, PR #27) and Code.gs, set the folder ids, ran `pullDrive()` and the setup (18 Dec).
 - [ ] **Krish:** the Transcripts folder is shared as "anyone with the link"; Results and the parent folder are private. Worth setting Transcripts to restricted.
 - [x] Krish set it up (18 Dec): the first `pullDrive()` read the three files in Results (a lab report with 40 results, a scan report, and scan images with no written findings), all by the real model, and wrote three notes. Fixed after: doubled full stops in list lines, and Ellie now sees every result a report held, not the first twelve.
-- [ ] Results read from a report are not in TestResults yet, so trends, the due list and Clues do not see them; a one-tap confirm needs a mock.
+- [x] The 12 Dec report's 40 results added to TestResults (18 Dec, "Claude (for Krish)", Krish: "Merge and add results"). Later reports are confirmed in the app (D86).
 
 ## 2026-12-18 (later): the Map (D84)
 

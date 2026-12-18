@@ -42,7 +42,7 @@ export function patientContext(canon) {
     .filter(([k]) => !PII_KEYS.test(k))
     .map(([k, v]) => `${k}: ${v}`).join('\n');
   const rows = (arr, n, fn) => (arr || []).slice(-n).map(fn).join('\n') || '(none recorded)';
-  const routine = /^(meds-taken|fact|concern)$/;
+  const routine = /^(meds-taken|fact|concern|drive-done)$/;
   const today = dayOf();
   const meds = (canon.medications || []);
   const run = badRun(canon, new Date());

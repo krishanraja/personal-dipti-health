@@ -14,6 +14,7 @@ export const NEWS = [{
   items: [
     ['ask', 'Clues', 'A new tab shows the questions your doctors can test, with the signs from your own notes over the last two weeks.'],
     ['sparkle', 'Your map', 'In Clues, tap Map, then how you feel. It shows which of your tablets and results run through the same questions, and why.'],
+    ['check', 'New in your folder', 'When a report or appointment notes reach your folder, I read them. One tap adds the results, or updates your medicine list.'],
     ['check', 'Ready for your appointment', 'Pick the questions that matter most and copy them as one note for WhatsApp or email.'],
     ['tidy', 'Feedback has moved', 'Tell Krish how Holistic feels to use from the settings button at the top.'],
   ],
