@@ -56,6 +56,7 @@ Older changes are in `docs/DECISIONS.md` (D1 to D75) and `HANDOVER.md`.
 - Krish: confirm or replace the draft in `docs/NORTH_STAR.md`. Until then the number is a proposal.
 - Krish: in Apps Script, Deploy, Manage deployments, edit, New version. On 18 December the web app still served an older script than the editor. Settings in the app says whether it is up to date; whether this has been done since is unverified (2026-12-21).
 - Krish: finish the open Drive step in `HANDOVER.md` (D85). It is a minute's work in Drive; whether it is done is unverified (2026-12-21).
+- Krish: check in Drive that the Sheet is shared with Dipti as an editor. It was on this list from the first build and was never marked done. The optional re-import of the rebuilt workbook for one label fix is also still open.
 - Hold: "Update my list" has not run on a real appointment transcript. Clears when the first one lands in her Transcripts folder; Krish or Dipti adds it after her next visit.
 - Hold: Ellie's speed and research on real questions have not been read back since D76. Clears when Krish or Dipti asks three real questions and a session reads the `{ai, tools, searches, usage}` log lines.
 - Hold: Ellie's illustrated face (D7) may not fit the approved board style (D82). Krish decides; it stays until then.
