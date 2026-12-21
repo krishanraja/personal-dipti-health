@@ -1,5 +1,7 @@
 # HANDOVER: for the next AI taking over
 
+Start with `NOW.md` (state and the one next step), then `README.md`. This file is the dated build log, newest first: each section was true on its date. An open box in an older section is history unless `NOW.md` repeats it.
+
 ## 2026-12-19: reports by email (D91)
 
 - [x] Code.gs `2026-12-19`: `pullMail`, `setupMailPull`, `stopMailPull`; manifest adds `gmail.modify`. `npm test` 228/228.
@@ -73,7 +75,7 @@
 - [ ] Not seen with the real model, a real microphone or Hindi and Marathi speech. First after merge: Krish speaks one note in mixed Hindi and English and reads What I heard.
 - [ ] Not built yet (superseded 18 Dec: Clues D83 and Map D84 are built): weekly Drive pull of transcripts and results, Ellie reading the decoder rows, live words while she speaks.
 
-## 2026-12-08 (later): one answer, written once, and quick (branch `claude/app-advice-proactivity-3r732m`, D76)
+## 2026-12-08 (later): one answer, written once, and quick (merged, PR #19, D76)
 
 - [x] Research only when it adds something; at most 3 searches and 1 page read, all before any writing; plain web tools; effort medium (`lib/ai.js`, `api/ask.js`).
 - [x] A draft written before another search is withdrawn (`reset` event); the status no longer flips back to "Typing" between searches. `test/ask-stream.test.js` drives the real endpoint with a scripted model.
@@ -149,7 +151,7 @@
 - [x] `dailyReminder`, `setupReminder`, `stopReminder` in Code.gs; emulator has `MailApp` and `ScriptApp`; test in `test/sheet.test.js`.
 - [x] `?checkin=1` in `public/app.js` opens the check-in after the record loads, then clears the address.
 - [x] Merged to `claude/magical-mayer-ojpf7z`.
-- [x] Krish (8 Nov): pasted Code.gs 2026-11-08b, ran `setup()`, published; set `REMINDER_TO`, ran `setupReminder()` as krishanraja@gmail.com (the Sheet's owner).
+- [x] Krish (8 Nov): pasted Code.gs 2026-11-08b, ran `setup()`, published; set `REMINDER_TO`, ran `setupReminder()` as the Sheet's owner.
 - [ ] First reminder due 9 Nov about 19:00 India time: confirm a `reminder-2026-11-09` row in `_Ops` (none on 8 Nov; setup came after 19:00).
 - [x] `main` is the default branch and Vercel's production branch (switched 8 Nov).
 - [ ] Watch: does she check in on reminder days? Each email sent is a `reminder-YYYY-MM-DD` row in `_Ops`.
