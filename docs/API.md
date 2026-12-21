@@ -15,6 +15,11 @@
   - `answer` is `{urgency, reply, doNow[], worthKnowing, helps[], watchFor[], askTheDoctor[], detail, evidence[{point, ref, title, url, grade, host, trusted}], usedFromRecord[], replies[], learned[], results[], limits}`. `detail` is the fuller picture (paragraphs, each led by a short label and a colon), `helps` up to four everyday things, `worthKnowing` one proactive sentence; web citations carry `host` and `trusted` (D72 to D75).
 - `GET /api/answer?rid=` recovers a reply the device missed.
 - `POST /api/note {draft, parts}` returns `{text}`: a warmer wording of her note to a doctor, or the draft unchanged if the rewrite added anything (`lib/note.js`).
+- `POST /api/hear {text}` sorts a voice note into feelings, body, tablets, worries and one-tap signals (`lib/hear.js`). It saves nothing.
+- `POST /api/think` returns the "Think it through" write-up of her picture (`lib/think.js`). It saves nothing.
+- `POST /api/transcribe` turns a recording into text.
+- `POST /api/digest {folder, name, text, fileId, modified}`: the Apps Script's Drive pull only, checked against `SHEET_API_SECRET`. Writes one note per file, once per version of the file.
+- `GET /api/version` returns `{ok, v}`, the live commit. No login.
 - `GET /api/status` returns `{ok, version, current, missing[]}`: whether the Sheet's script is the one this app expects.
 - `POST /api/photo {image}` returns `{kind, summary, unreadable, results[{date, test, result, range, lab, notes, duplicate, dateGuessed}]}`. It saves nothing.
 
@@ -45,9 +50,10 @@ Endpoints:
   - `medication {name, generic?, dose?, timing?, rx?, purpose?, status current|stopped|check?}`
   - `journal {jid, text}`: a long note. Full text (up to 45,000 characters) to `_Journal` (`Jid, TimestampUTC, By, Text`); Notes gets the first 400 characters and `JID: …`, tag `journal`.
   - `feedback {chip, text?, screen?}`: one row in `Feedback` (`TimestampUTC, By, Chip, Text, Screen, Status`), status `new`.
+  - `share {title?, text, last, kind?}`: "Let Krish know". Emails `SHARE_TO` only when she taps it, then writes a `shared-with-krish` note.
   - `chat {rid, threadId?, text, data}`: server only (`/api/ask`). Full data to `_Chats` (`Rid, TimestampUTC, By, ThreadId, Data`); a short concern row to Notes.
 
-Hidden tabs: `_Ops` (`OpId, TimestampUTC, Action, Result`, last 2,000 kept), `_Chats` and `_Journal`. Neither is returned by `read`.
+Hidden tabs: `_Ops` (`OpId, TimestampUTC, Action, Result`, last 2,000 kept), `_Chats`, `_Journal`, and `_Drive` (each file the Drive pull read, and whether it worked). None is returned by `read`.
 
 Every edit to an overwrite tab is written to `Changelog` with who made it.
 
@@ -56,7 +62,7 @@ Columns are found by their header text in row 1, not by position. `setup()` adds
 ## Fact checker
 
 - `Appointments` tab: `ID, Date, Time, With, Where, For, Status, Notes, UpdatedAt, CheckedAt`.
-- `CheckedAt` on `Medications`, `Priorities` and `Appointments`: the last day she said the row is still right. A row comes up for checking again after 7 days (`public/js/facts-model.js`).
+- `CheckedAt` on `Medications`, `Priorities` and `Appointments`: the last day she said the row is still right. A row comes up for checking again after 30 days, at most three a day (`public/js/facts-model.js`).
 - `POST /api/ask` answers may carry `updates[{kind, action, say, payload}]`: changes Ellie heard in the message, already checked on the server (`lib/updates.js`). The app writes one only when she taps Yes.
 
 ## Tabs added for Conditions
