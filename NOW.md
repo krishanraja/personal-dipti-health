@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/personal-dipti-health
 product: Holistic
-as_of: 2026-12-21
+as_of: 2026-12-22
 head: see git log
 lifecycle: live
 production_url: https://www.xrds.au
@@ -22,7 +22,7 @@ Holistic is Dipti's personal health companion. It is a phone app with a fuller d
 
 Dipti, day to day. Krish signs in to help, and his entries are credited to him.
 
-## Where it is right now (as of 2026-12-21)
+## Where it is right now (as of 2026-12-22)
 
 <!-- north-star-state {"week_of":"2026-12-14","week_target":2,"current":0,"current_as_of":"2026-12-17","current_source":"Rows in her Sheet credited to Dipti, days counted, read 17 Dec 2026","urgency":4,"urgency_reason":"under 40% of the week's target at the last reading; North Star still a draft"} -->
 **North Star number: U4, far behind (draft North Star, not set).** 0 of 2, short by 2, at the last reading on 17 December (week of 14 December, Monday to Thursday). The week before had 3 days with an entry by Dipti against 2. The reading counts days; the draft metric counts times, so Krish's confirmation should settle which. Rows Claude writes are credited "Claude (for Krish)" and do not count. The urgency follows the harness contract's table and replaces the U3 written on 17 December.
@@ -31,10 +31,11 @@ Lifecycle: live. Production serves the latest merge to `main`, PR #35 (`/api/ver
 
 - On her phone and wide screens: Today with Talk to me and one card at a time, Doctors (next visit, clues, map), Record (with My care), and Ellie. The README lists what each does.
 - Coming in by themselves: the weekly Drive pull and reports by email, both set up by Krish and each proven on a real file on 18 December.
-- `npm test` 228 of 228 (21 December). Screen checks and simulation results are with each change in `HANDOVER.md`.
+- `npm test` 231 of 231 (22 December), now run on every pull request with the simulation. Screen checks and simulation results are with each change in `HANDOVER.md`.
 
 ## What changed recently
 
+- 22 Dec 2026: a second report sent in the same email conversation is filed once, instead of being lost or filed twice (D92). It takes effect when Krish pastes the new script. Tests now run on every pull request, because a merge deploys the live app.
 - 21 Dec 2026: documents brought back into line with the app. The README described the November screens, this file listed merged work as unmerged, and finished setup steps still sat on Krish's list.
 - 18 Dec 2026 (PRs #34 and #35, merged): reports by email. She forwards a report to one address and it arrives in her record within about 15 minutes. Krish set it up and the first one was filed and read; a loose summary no longer discards the checked results (D91).
 - 18 Dec 2026 (PR #33, merged): nothing to press on the opening screen (D90). The first real voice note went through end to end.
@@ -54,13 +55,13 @@ Older changes are in `docs/DECISIONS.md` (D1 to D75) and `HANDOVER.md`.
 
 - Next (2026-12-21): Krish asks Dipti to open Today, tap Talk to me, speak one real note mixing English, Hindi and Marathi, and tap "Looks right, save it". Proof: rows credited to Dipti that day in her Sheet, and a new dated reading here. If the words come out wrong, she says so in settings, Feedback, and that note becomes the next fix.
 - Krish: confirm or replace the draft in `docs/NORTH_STAR.md`. Until then the number is a proposal.
-- Krish: in Apps Script, Deploy, Manage deployments, edit, New version. On 18 December the web app still served an older script than the editor. Settings in the app says whether it is up to date; whether this has been done since is unverified (2026-12-21).
+- Krish: paste `apps-script/Code.gs` into Apps Script and save, then Deploy, Manage deployments, edit, New version. This turns on the email fix (D92) and clears the older step of 18 December, when the web app still served an older script. Proof: Settings in the app says the script is up to date.
 - Krish: finish the open Drive step in `HANDOVER.md` (D85). It is a minute's work in Drive; whether it is done is unverified (2026-12-21).
 - Krish: check in Drive that the Sheet is shared with Dipti as an editor. It was on this list from the first build and was never marked done. The optional re-import of the rebuilt workbook for one label fix is also still open.
 - Hold: "Update my list" has not run on a real appointment transcript. Clears when the first one lands in her Transcripts folder; Krish or Dipti adds it after her next visit.
 - Hold: Ellie's speed and research on real questions have not been read back since D76. Clears when Krish or Dipti asks three real questions and a session reads the `{ai, tools, searches, usage}` log lines.
 - Hold: Ellie's illustrated face (D7) may not fit the approved board style (D82). Krish decides; it stays until then.
-- North Star check (2026-12-21): recalibration proposed. The North Star is still a draft two months on, and its metric counts entries while the readings count days; Krish confirms it and picks one.
+- North Star check (2026-12-22): recalibration proposed. The North Star is still a draft two months on, and its metric counts entries while the readings count days; Krish confirms it and picks one.
 
 ## Read next
 
@@ -73,5 +74,5 @@ Older changes are in `docs/DECISIONS.md` (D1 to D75) and `HANDOVER.md`.
 ## Do not trust
 
 - Automated checks as proof of real AI answers: they use the emulator and a scripted model. Real use is noted by hand in `HANDOVER.md`.
-- "Next" lines and "not merged" statuses in `now-notes/`: all of that work has reached `main`.
+- "Next" lines and "not merged" statuses in `docs/history/now-notes/`: all of that work has reached `main`.
 - "Dashboard", "overview" and "Clues tab" in entries before 18 December: D87 replaced them with the wide Today and Doctors.

@@ -50,7 +50,7 @@ var TABS = {
 };
 var OPS_KEEP = 2000;
 // Shown in the app's settings, so it is easy to see this script is current.
-var VERSION = '2026-12-19';
+var VERSION = '2026-12-22';
 var JOURNAL_PREVIEW = 400;
 
 var APPT_STATUS = ['booked', 'done', 'moved', 'cancelled'];
@@ -932,6 +932,9 @@ function setupDrivePull() {
 // has none), and the Drive pull reads it straight away. Only her address
 // (REMINDER_TO), Krish's (SHARE_TO) and any in MAIL_FROM (comma separated)
 // are trusted; anything else is labelled and left alone. Nothing is deleted.
+// Each email is remembered by its own id in the MAIL_DONE property. The label
+// is only for people to see: it sits on the whole conversation, so a second
+// report sent in the same conversation was lost, or the first filed twice.
 var MAIL_FILED = 'Holistic/filed', MAIL_IGNORED = 'Holistic/ignored';
 var MAIL_KEEP = /^(application\/pdf|image\/|application\/vnd\.openxmlformats-officedocument|application\/msword|text\/)/;
 
@@ -946,6 +949,13 @@ function mailFrom_(from) {
   return (m ? m[1] : String(from || '')).trim().toLowerCase();
 }
 function mailLabel_(name) { return GmailApp.getUserLabelByName(name) || GmailApp.createLabel(name); }
+// The ids of the emails already dealt with, oldest first. null until the first
+// run that keeps them. A property holds 9 KB, about 500 ids.
+var MAIL_DONE = 'MAIL_DONE', MAIL_DONE_KEEP = 400;
+function mailDone_() {
+  var raw = PropertiesService.getScriptProperties().getProperty(MAIL_DONE);
+  return raw === null || raw === undefined ? null : String(raw).split(',').filter(Boolean);
+}
 function mailStamp_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
 
 function pullMail() {
@@ -957,29 +967,47 @@ function pullMail() {
   if (!trusted.length) return { ok: false, why: 'no trusted sender (REMINDER_TO, SHARE_TO or MAIL_FROM)' };
   var folder = DriveApp.getFolderById(folderId);
   var filed = mailLabel_(MAIL_FILED), ignored = mailLabel_(MAIL_IGNORED);
-  var threads = GmailApp.search('to:' + mailTo_() + ' newer_than:60d -label:' + MAIL_FILED.replace('/', '-') + ' -label:' + MAIL_IGNORED.replace('/', '-'), 0, 20);
+  var done = mailDone_(), had = {}, first = !done;
+  if (first) {
+    // The first run with ids: emails filed by an older script have none, so
+    // their files in the folder say which ones were dealt with. The ids are
+    // kept only when this run finishes, so a run that stops halfway starts
+    // again from the folder.
+    done = [];
+    var it = folder.getFiles();
+    while (it.hasNext()) had[it.next().getName()] = true;
+  }
   var saved = 0, skipped = 0;
-  threads.forEach(function (th) {
+  var remember = function (id) {
+    done.push(id);
+    done = done.slice(-MAIL_DONE_KEEP);
+    if (!first) props.setProperty(MAIL_DONE, done.join(','));
+  };
+  GmailApp.search('to:' + mailTo_() + ' newer_than:60d', 0, 20).forEach(function (th) {
     var ok = false, bad = false;
     th.getMessages().forEach(function (m) {
+      if (done.indexOf(m.getId()) >= 0) return;
       var to = String(m.getTo() || '') + ',' + String(m.getCc() || '');
       if (to.toLowerCase().indexOf(mailTo_().toLowerCase()) < 0) return;
-      if (trusted.indexOf(mailFrom_(m.getFrom())) < 0) { bad = true; return; }
+      if (trusted.indexOf(mailFrom_(m.getFrom())) < 0) { bad = true; remember(m.getId()); return; }
       var day = mailStamp_(m.getDate());
       var files = (m.getAttachments({ includeInlineImages: false }) || []).filter(function (a) { return MAIL_KEEP.test(a.getContentType()) && a.getSize() > 2000; });
       files.forEach(function (a) {
-        var f = folder.createFile(a.copyBlob());
-        f.setName(day + ' ' + a.getName());
+        var name = day + ' ' + a.getName();
+        if (had[name]) return;
+        folder.createFile(a.copyBlob()).setName(name);
         saved++;
       });
       if (!files.length) {
-        var text = String(m.getPlainBody() || '').trim();
-        if (text.length > 40) { folder.createFile(day + ' ' + String(m.getSubject() || 'Email').slice(0, 80) + '.txt', 'Subject: ' + m.getSubject() + '\nFrom: ' + m.getFrom() + '\nDate: ' + day + '\n\n' + text, MimeType.PLAIN_TEXT); saved++; }
+        var text = String(m.getPlainBody() || '').trim(), title = day + ' ' + String(m.getSubject() || 'Email').slice(0, 80) + '.txt';
+        if (text.length > 40 && !had[title]) { folder.createFile(title, 'Subject: ' + m.getSubject() + '\nFrom: ' + m.getFrom() + '\nDate: ' + day + '\n\n' + text, MimeType.PLAIN_TEXT); saved++; }
       }
+      remember(m.getId());
       ok = true;
     });
     if (ok) th.addLabel(filed); else if (bad) { th.addLabel(ignored); skipped++; }
   });
+  if (first) props.setProperty(MAIL_DONE, done.join(','));
   var read = saved ? pullDrive() : null;
   Logger.log('Mail: ' + saved + ' filed, ' + skipped + ' from an unknown sender left alone.');
   return { ok: true, filed: saved, ignored: skipped, read: read };

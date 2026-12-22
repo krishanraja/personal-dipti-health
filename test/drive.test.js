@@ -175,3 +175,47 @@ test('reports by email: a trusted sender\'s attachment is filed and read; a stra
   a.run('setupMailPull'); a.run('setupMailPull');
   assert.deepEqual(a.triggers.filter(t => t.fn === 'pullMail').map(t => t.minutes), [15]);
 });
+
+const REPORT = (id, name, date) => ({ id, from: 'her@example.com', to: 'inbox+reports@example.com', date, subject: 'Fwd: report', attachments: [{ name, type: 'application/pdf', text: 'Example Labs Sodium 140 mmol/L' }] });
+const mailScript = (drive, gmail) => {
+  const a = createSheetApi({ secret: 's3', drive, gmail });
+  a.setup();
+  Object.assign(a.props, { RESULTS_FOLDER: 'R1', MAIL_TO: 'inbox+reports@example.com', REMINDER_TO: 'her@example.com' });
+  return a;
+};
+const names = drive => drive.R1.map(f => f.name);
+
+test('a second report in the same email conversation is filed, once', () => {
+  const thread = { messages: [REPORT('a', 'First.pdf', '2026-12-19T08:00:00Z')] };
+  const drive = { R1: [] };
+  const a = mailScript(drive, [thread]);
+  assert.equal(a.call('pullMail').filed, 1);
+  thread.messages.push(REPORT('b', 'Second.pdf', '2026-12-20T08:00:00Z'));
+  assert.equal(a.call('pullMail').filed, 1);
+  assert.equal(a.call('pullMail').filed, 0);
+  assert.deepEqual(names(drive), ['2026-12-19 First.pdf', '2026-12-20 Second.pdf']);
+  assert.deepEqual(a.fetches.map(f => f.body.name), names(drive), 'each report is read once');
+});
+
+test('the first run after the update keeps what the old script filed and finds what it missed', () => {
+  // Labelled by the old script, which kept no ids. The second email came later.
+  const thread = { labels: ['Holistic/filed'], messages: [REPORT('a', 'First.pdf', '2026-12-19T08:00:00Z'), REPORT('b', 'Second.pdf', '2026-12-20T08:00:00Z')] };
+  const drive = { R1: [{ id: 'old', name: '2026-12-19 First.pdf', text: 'Example Labs Sodium 140 mmol/L' }] };
+  const a = mailScript(drive, [thread]);
+  assert.equal(a.call('pullMail').filed, 1);
+  assert.deepEqual(names(drive), ['2026-12-19 First.pdf', '2026-12-20 Second.pdf']);
+  // From then on the id decides, so the same file name on the same day is a new report.
+  thread.messages.push(REPORT('c', 'Second.pdf', '2026-12-20T09:00:00Z'));
+  assert.equal(a.call('pullMail').filed, 1);
+  assert.equal(a.call('pullMail').filed, 0);
+});
+
+test('the list of emails already dealt with stays inside one script property', () => {
+  const a = mailScript({ R1: [] }, [{ messages: [REPORT('new', 'New.pdf', '2026-12-20T08:00:00Z')] }]);
+  a.props.MAIL_DONE = Array.from({ length: 400 }, (_, i) => String(i).padStart(16, '0')).join(',');
+  assert.equal(a.call('pullMail').filed, 1);
+  const ids = a.props.MAIL_DONE.split(',');
+  assert.equal(ids.length, 400);
+  assert.equal(ids.at(-1), 'new');
+  assert.ok(a.props.MAIL_DONE.length < 9000);
+});

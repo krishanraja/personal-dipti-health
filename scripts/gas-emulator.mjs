@@ -97,12 +97,13 @@ export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null
           : add({ id: 'mail-' + (allFiles().length + 1), name: a.name, mime: a.type, text: a.text, updated: '2026-12-19T10:00:00Z' }),
       };
     } },
+    // A message's id is its own `id`, or its place in the inbox.
     // Gmail in memory: gmail = [{ labels: [], messages: [{ from, to, date, subject, body, attachments: [{ name, type, size, text }] }] }].
     GmailApp: {
       search: q => gmail.filter(t => !(t.labels || []).some(l => q.includes('-label:' + l.replace('/', '-')))).map(t => ({
-        getMessages: () => t.messages.map(m => ({ getTo: () => m.to, getCc: () => '', getFrom: () => m.from, getDate: () => new Date(m.date || '2026-12-19T09:00:00Z'), getSubject: () => m.subject || '', getPlainBody: () => m.body || '',
+        getMessages: () => t.messages.map((m, i) => ({ getId: () => m.id || `m${gmail.indexOf(t)}-${i}`, getTo: () => m.to, getCc: () => '', getFrom: () => m.from, getDate: () => new Date(m.date || '2026-12-19T09:00:00Z'), getSubject: () => m.subject || '', getPlainBody: () => m.body || '',
           getAttachments: () => (m.attachments || []).map(a => ({ getContentType: () => a.type, getSize: () => a.size ?? 5000, getName: () => a.name, copyBlob: () => ({ name: a.name, type: a.type, text: a.text }) })) })),
-        addLabel: l => { (t.labels ||= []).push(l.name); },
+        addLabel: l => { if (!(t.labels ||= []).includes(l.name)) t.labels.push(l.name); },
       })),
       getUserLabelByName: n => null,
       createLabel: n => ({ name: n }),
