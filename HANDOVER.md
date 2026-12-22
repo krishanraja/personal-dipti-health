@@ -2,6 +2,11 @@
 
 Start with `NOW.md` (state and the one next step), then `README.md`. This file is the dated build log, newest first: each section was true on its date. An open box in an older section is history unless `NOW.md` repeats it.
 
+## 2026-12-22 (later still): a short look every run (D94)
+
+- [x] Code.gs `2026-12-22.3`: `pullMail` looks at the last 3 days on each run and at all 60 once a day, so a full mailbox cannot use up Gmail's daily allowance. The emulator can run on a set clock and then honours `newer_than`. `npm test` 240/240, `simulate` 32/32.
+- [ ] **Krish:** the same one paste, with the current file. It covers D92 to D94.
+
 ## 2026-12-22 (later): every page of conversations (D93)
 
 - [x] Code.gs `2026-12-22.2`: `pullMail` goes through every page of the search. D92 had stopped at the newest 20 conversations. Files the Drive pull leaves waiting are read by the next mail runs (`DRIVE_MORE`). The emulator's Gmail search now honours start and limit. `npm test` 236/236, `simulate` 32/32.

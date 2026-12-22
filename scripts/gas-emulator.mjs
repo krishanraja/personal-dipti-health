@@ -68,7 +68,12 @@ class Sheet {
   appendRow(values) { this.rows.push(values.map(coerce)); this.width = Math.max(this.width, values.length); return this; }
 }
 
-export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null, drive = {}, fetch = null, gmail = [] } = {}) {
+export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null, drive = {}, fetch = null, gmail = [], clock = null } = {}) {
+  // clock: () => milliseconds. Code.gs then reads the time from it, and a Gmail
+  // search honours newer_than. Without it, the real time is used and newer_than is not.
+  const Now = clock ? class extends Date { constructor(...a) { if (a.length) super(...a); else super(clock()); } static now() { return clock(); } } : Date;
+  let threadsOpened = 0;
+  const recent = (t, q) => { const d = clock && q.match(/newer_than:(\d+)d/); return !d || t.messages.some(m => clock() - new Date(m.date || '2026-12-19T09:00:00Z') < d[1] * 864e5); };
   const tabs = {}, props = { APP_SECRET: secret }, logs = [], locks = { released: 0 }, mail = [], triggers = [], cache = new Map();
   // Drive in memory: drive = { folderId: [{ id, name, mime, text, updated }] }.
   // A file's text stands in for what Drive reads from it (OCR included);
@@ -101,9 +106,9 @@ export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null
     // Gmail in memory: gmail = [{ labels: [], messages: [{ from, to, date, subject, body, attachments: [{ name, type, size, text }] }] }].
     GmailApp: {
       // As in Gmail, one call returns `max` conversations from `start`, never the rest.
-      search: (q, start, max) => gmail.filter(t => !(t.labels || []).some(l => q.includes('-label:' + l.replace('/', '-')))).slice(start, start + max).map(t => ({
+      search: (q, start, max) => gmail.filter(t => !(t.labels || []).some(l => q.includes('-label:' + l.replace('/', '-')))).filter(t => recent(t, q)).slice(start, start + max).map(t => ({
         getLabels: () => (t.labels || []).map(name => ({ getName: () => name })),
-        getMessages: () => t.messages.map((m, i) => ({ getId: () => m.id || `m${gmail.indexOf(t)}-${i}`, getTo: () => m.to, getCc: () => '', getFrom: () => m.from, getDate: () => new Date(m.date || '2026-12-19T09:00:00Z'), getSubject: () => m.subject || '', getPlainBody: () => m.body || '',
+        getMessages: () => (threadsOpened++, t.messages).map((m, i) => ({ getId: () => m.id || `m${gmail.indexOf(t)}-${i}`, getTo: () => m.to, getCc: () => '', getFrom: () => m.from, getDate: () => new Date(m.date || '2026-12-19T09:00:00Z'), getSubject: () => m.subject || '', getPlainBody: () => m.body || '',
           getAttachments: () => (m.attachments || []).map(a => ({ getContentType: () => a.type, getSize: () => a.size ?? 5000, getName: () => a.name, copyBlob: () => ({ name: a.name, type: a.type, text: a.text }) })) })),
         addLabel: l => { if (!(t.labels ||= []).includes(l.name)) t.labels.push(l.name); },
       })),
@@ -134,7 +139,7 @@ export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null
       },
       getUuid: () => crypto.randomUUID(),
     },
-    JSON, Date, String, Number, Math, parseInt, Error,
+    JSON, Date: Now, String, Number, Math, parseInt, Error,
   };
   const code = fs.readFileSync(path.join(root, 'apps-script', 'Code.gs'), 'utf8').replace("'__APP_SECRET__'", JSON.stringify(secret));
   vm.createContext(ctx);
@@ -147,6 +152,7 @@ export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null
   if (seed) seedTabs(tabs, seed, vm.runInContext('TABS', ctx));
 
   return {
+    get threadsOpened() { return threadsOpened; },
     tabs, logs, locks, mail, triggers, props, fetches, copies,
     setup: () => ctx.setup(),
     run: name => ctx[name](),
