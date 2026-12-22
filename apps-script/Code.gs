@@ -50,7 +50,7 @@ var TABS = {
 };
 var OPS_KEEP = 2000;
 // Shown in the app's settings, so it is easy to see this script is current.
-var VERSION = '2026-12-22';
+var VERSION = '2026-12-22.2';
 var JOURNAL_PREVIEW = 400;
 
 var APPT_STATUS = ['booked', 'done', 'moved', 'cancelled'];
@@ -831,6 +831,9 @@ var DIGEST_URL = 'https://www.xrds.au/api/digest';
 var DRIVE_PER_RUN = 6;          // files per run; the rest wait for the next one
 var DRIVE_BUDGET_MS = 270000;   // stop starting new files after 4.5 minutes
 var DRIVE_MAX_CHARS = 60000;
+// Set while files wait to be read, so the next mail run (every 15 minutes)
+// carries on instead of leaving them for Monday.
+var DRIVE_MORE = 'DRIVE_MORE';
 
 function driveFolders_() {
   var p = PropertiesService.getScriptProperties();
@@ -905,6 +908,9 @@ function pullDrive() {
       else driveLog_(f, pair[0], modified, 'failed', text.length, (res && res.error) || 'no answer');
     }
   });
+  // A run that read nothing does not ask for another: the app may be down, and
+  // Monday's run tries again.
+  PropertiesService.getScriptProperties().setProperty(DRIVE_MORE, waiting && done.length ? 'yes' : 'no');
   Logger.log('Drive pull: ' + done.length + ' read' + (waiting ? ', ' + waiting + ' waiting for the next run' : '') + '.');
   return { ok: true, read: done.length, waiting: waiting };
 }
@@ -949,12 +955,25 @@ function mailFrom_(from) {
   return (m ? m[1] : String(from || '')).trim().toLowerCase();
 }
 function mailLabel_(name) { return GmailApp.getUserLabelByName(name) || GmailApp.createLabel(name); }
-// The ids of the emails already dealt with, oldest first. null until the first
-// run that keeps them. A property holds 9 KB, about 500 ids.
-var MAIL_DONE = 'MAIL_DONE', MAIL_DONE_KEEP = 400;
+// The ids of the trusted emails already filed, oldest first. null until the
+// first run that keeps them. A property holds 9 KB, about 500 ids. A stranger's
+// email is not in the list, so junk cannot push a filed report out of it.
+var MAIL_DONE = 'MAIL_DONE', MAIL_DONE_KEEP = 400, MAIL_PAGE = 20;
 function mailDone_() {
   var raw = PropertiesService.getScriptProperties().getProperty(MAIL_DONE);
   return raw === null || raw === undefined ? null : String(raw).split(',').filter(Boolean);
+}
+// Every conversation of the last 60 days, a page at a time: a search returns
+// only the newest ones, so a longer backlog would never be reached.
+function eachMailThread_(fn) {
+  var q = 'to:' + mailTo_() + ' newer_than:60d', page, start = 0;
+  while ((page = GmailApp.search(q, start, MAIL_PAGE)).length) {
+    page.forEach(fn);
+    start += page.length;
+  }
+}
+function mailLabelled_(th) {
+  return th.getLabels().some(function (l) { var n = l.getName(); return n === MAIL_FILED || n === MAIL_IGNORED; });
 }
 function mailStamp_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
 
@@ -978,37 +997,39 @@ function pullMail() {
     while (it.hasNext()) had[it.next().getName()] = true;
   }
   var saved = 0, skipped = 0;
+  // Noted at the first file, so a run cut short is still read by the next one.
+  var count = function () { if (!saved++) props.setProperty(DRIVE_MORE, 'yes'); };
   var remember = function (id) {
     done.push(id);
     done = done.slice(-MAIL_DONE_KEEP);
     if (!first) props.setProperty(MAIL_DONE, done.join(','));
   };
-  GmailApp.search('to:' + mailTo_() + ' newer_than:60d', 0, 20).forEach(function (th) {
+  eachMailThread_(function (th) {
     var ok = false, bad = false;
     th.getMessages().forEach(function (m) {
       if (done.indexOf(m.getId()) >= 0) return;
       var to = String(m.getTo() || '') + ',' + String(m.getCc() || '');
       if (to.toLowerCase().indexOf(mailTo_().toLowerCase()) < 0) return;
-      if (trusted.indexOf(mailFrom_(m.getFrom())) < 0) { bad = true; remember(m.getId()); return; }
+      if (trusted.indexOf(mailFrom_(m.getFrom())) < 0) { bad = true; return; }
       var day = mailStamp_(m.getDate());
       var files = (m.getAttachments({ includeInlineImages: false }) || []).filter(function (a) { return MAIL_KEEP.test(a.getContentType()) && a.getSize() > 2000; });
       files.forEach(function (a) {
         var name = day + ' ' + a.getName();
         if (had[name]) return;
         folder.createFile(a.copyBlob()).setName(name);
-        saved++;
+        count();
       });
       if (!files.length) {
         var text = String(m.getPlainBody() || '').trim(), title = day + ' ' + String(m.getSubject() || 'Email').slice(0, 80) + '.txt';
-        if (text.length > 40 && !had[title]) { folder.createFile(title, 'Subject: ' + m.getSubject() + '\nFrom: ' + m.getFrom() + '\nDate: ' + day + '\n\n' + text, MimeType.PLAIN_TEXT); saved++; }
+        if (text.length > 40 && !had[title]) { folder.createFile(title, 'Subject: ' + m.getSubject() + '\nFrom: ' + m.getFrom() + '\nDate: ' + day + '\n\n' + text, MimeType.PLAIN_TEXT); count(); }
       }
       remember(m.getId());
       ok = true;
     });
-    if (ok) th.addLabel(filed); else if (bad) { th.addLabel(ignored); skipped++; }
+    if (ok) th.addLabel(filed); else if (bad && !mailLabelled_(th)) { th.addLabel(ignored); skipped++; }
   });
   if (first) props.setProperty(MAIL_DONE, done.join(','));
-  var read = saved ? pullDrive() : null;
+  var read = props.getProperty(DRIVE_MORE) === 'yes' ? pullDrive() : null;
   Logger.log('Mail: ' + saved + ' filed, ' + skipped + ' from an unknown sender left alone.');
   return { ok: true, filed: saved, ignored: skipped, read: read };
 }

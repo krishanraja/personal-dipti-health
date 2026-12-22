@@ -2,6 +2,11 @@
 
 Start with `NOW.md` (state and the one next step), then `README.md`. This file is the dated build log, newest first: each section was true on its date. An open box in an older section is history unless `NOW.md` repeats it.
 
+## 2026-12-22 (later): every page of conversations (D93)
+
+- [x] Code.gs `2026-12-22.2`: `pullMail` goes through every page of the search. D92 had stopped at the newest 20 conversations. Files the Drive pull leaves waiting are read by the next mail runs (`DRIVE_MORE`). The emulator's Gmail search now honours start and limit. `npm test` 236/236, `simulate` 32/32.
+- [ ] **Krish:** the paste below, once, with the current file. It covers both.
+
 ## 2026-12-22: every report in a conversation (D92)
 
 - [x] Code.gs `2026-12-22`: `pullMail` keeps email ids, so a second report in the same conversation is filed once. `npm test` 231/231, `simulate` 32/32. Both now run on every pull request (`ci.yml`).

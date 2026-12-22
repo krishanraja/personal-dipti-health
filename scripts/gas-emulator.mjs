@@ -79,7 +79,7 @@ export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null
   const docText = id => { const f = allFiles().find(x => x.id === id) || copies.find(x => x.id === id); if (!f || f.text == null) throw new Error('cannot open ' + id); return f.text; };
   const ctx = {
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => tabs[n] || null, insertSheet: n => (tabs[n] = new Sheet(n, null)), getUrl: () => 'https://docs.google.com/spreadsheets/d/mock-sheet/edit', getSpreadsheetTimeZone: () => SHEET_TZ }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
     Logger: { log: m => logs.push(String(m)) },
     // Writes are serial in the emulator; the lock only has to exist.
     LockService: { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() { locks.released++; } }) },
@@ -100,7 +100,9 @@ export function createSheetApi({ secret = 'mock', seed = null, oldHeaders = null
     // A message's id is its own `id`, or its place in the inbox.
     // Gmail in memory: gmail = [{ labels: [], messages: [{ from, to, date, subject, body, attachments: [{ name, type, size, text }] }] }].
     GmailApp: {
-      search: q => gmail.filter(t => !(t.labels || []).some(l => q.includes('-label:' + l.replace('/', '-')))).map(t => ({
+      // As in Gmail, one call returns `max` conversations from `start`, never the rest.
+      search: (q, start, max) => gmail.filter(t => !(t.labels || []).some(l => q.includes('-label:' + l.replace('/', '-')))).slice(start, start + max).map(t => ({
+        getLabels: () => (t.labels || []).map(name => ({ getName: () => name })),
         getMessages: () => t.messages.map((m, i) => ({ getId: () => m.id || `m${gmail.indexOf(t)}-${i}`, getTo: () => m.to, getCc: () => '', getFrom: () => m.from, getDate: () => new Date(m.date || '2026-12-19T09:00:00Z'), getSubject: () => m.subject || '', getPlainBody: () => m.body || '',
           getAttachments: () => (m.attachments || []).map(a => ({ getContentType: () => a.type, getSize: () => a.size ?? 5000, getName: () => a.name, copyBlob: () => ({ name: a.name, type: a.type, text: a.text }) })) })),
         addLabel: l => { if (!(t.labels ||= []).includes(l.name)) t.labels.push(l.name); },
