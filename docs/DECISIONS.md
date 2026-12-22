@@ -2,6 +2,12 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-22 (later): every page of conversations (D93)
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D93 | `pullMail()` reads the search a page at a time until a page comes back empty. Only trusted emails go in `MAIL_DONE`; a stranger's conversation is known by its label. When the Drive pull leaves files waiting it sets `DRIVE_MORE`, and the next mail run carries on; a run that read nothing does not ask for another | Claude, from an independent check of D92 | The old search left out labelled conversations, so a backlog drained 20 at a time. D92 removed that filter and kept the limit of 20, so anything older was never reached: 25 waiting reports gave 20, then none. The tests missed it because the emulator ignored the limit; it now honours it. Going through every page made two older limits matter: junk mail could have pushed filed reports out of the 400 ids, and the Drive pull reads 6 files a run, so the rest would have waited for Monday. Known limit: more than 400 trusted emails in 60 days would be filed again. Tested through the emulator, not in real Gmail |
+
 ## 2026-12-22: every report in a conversation (D92)
 
 | # | Decision | By | Why / carry-forward |

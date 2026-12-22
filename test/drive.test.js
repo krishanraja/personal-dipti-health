@@ -210,6 +210,59 @@ test('the first run after the update keeps what the old script filed and finds w
   assert.equal(a.call('pullMail').filed, 0);
 });
 
+// Newest first, as Gmail returns them.
+const inbox = n => Array.from({ length: n }, (_, i) => ({ messages: [REPORT(`r${n - i}`, `Report ${n - i}.pdf`, '2026-12-19T08:00:00Z')] }));
+
+test('every report is filed when more than one page of conversations is waiting', () => {
+  for (const n of [20, 25, 40, 45]) {
+    const drive = { R1: [] };
+    const a = mailScript(drive, inbox(n));
+    assert.equal(a.call('pullMail').filed, n);
+    assert.equal(a.call('pullMail').filed, 0);
+    assert.equal(new Set(names(drive)).size, n);
+  }
+});
+
+test('a late reply in a conversation beyond the first page is filed', () => {
+  const gmail = inbox(30), drive = { R1: [] };
+  const a = mailScript(drive, gmail);
+  a.call('pullMail');
+  gmail[28].messages.push(REPORT('late', 'Late.pdf', '2026-12-20T08:00:00Z'));
+  assert.equal(a.call('pullMail').filed, 1);
+  assert.equal(names(drive).at(-1), '2026-12-20 Late.pdf');
+});
+
+test('a backlog is read over the next mail runs, each file once, and then the runs stop', () => {
+  const a = mailScript({ R1: [] }, inbox(25));
+  const read = [];
+  for (let i = 0; i < 7; i++) read.push(a.call('pullMail').read?.read ?? null);
+  assert.deepEqual(read, [6, 6, 6, 6, 1, null, null]);
+  assert.equal(new Set(a.fetches.map(f => f.body.name)).size, 25);
+  assert.equal(a.fetches.length, 25);
+});
+
+test('when the app is down, the mail run does not keep asking it', () => {
+  const a = createSheetApi({ secret: 's3', drive: { R1: [] }, gmail: inbox(9), fetch: () => ({ ok: false, error: 'down' }) });
+  a.setup();
+  Object.assign(a.props, { RESULTS_FOLDER: 'R1', MAIL_TO: 'inbox+reports@example.com', REMINDER_TO: 'her@example.com' });
+  a.call('pullMail');
+  assert.equal(a.fetches.length, 9);
+  assert.equal(a.call('pullMail').read, null);
+  assert.equal(a.fetches.length, 9);
+});
+
+test('junk mail never pushes a filed report out of the list, and is labelled once', () => {
+  const junk = Array.from({ length: 450 }, (_, i) => ({ messages: [{ id: `junk${i}`, from: 'spam@example.net', to: 'inbox+reports@example.com', subject: 'Win', body: 'Click here to claim a prize that is waiting for you now.' }] }));
+  const drive = { R1: [] };
+  // A stranger also wrote into the conversation that holds the report.
+  const gmail = [{ messages: [REPORT('a', 'First.pdf', '2026-12-19T08:00:00Z'), junk[0].messages[0]] }, ...junk];
+  const a = mailScript(drive, gmail);
+  assert.deepEqual([a.call('pullMail')].map(o => [o.filed, o.ignored]), [[1, 450]]);
+  assert.deepEqual([a.call('pullMail')].map(o => [o.filed, o.ignored]), [[0, 0]]);
+  assert.equal(a.props.MAIL_DONE, 'a');
+  assert.deepEqual(gmail[0].labels, ['Holistic/filed']);
+});
+
 test('the list of emails already dealt with stays inside one script property', () => {
   const a = mailScript({ R1: [] }, [{ messages: [REPORT('new', 'New.pdf', '2026-12-20T08:00:00Z')] }]);
   a.props.MAIL_DONE = Array.from({ length: 400 }, (_, i) => String(i).padStart(16, '0')).join(',');
