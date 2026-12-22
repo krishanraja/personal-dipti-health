@@ -272,3 +272,57 @@ test('the list of emails already dealt with stays inside one script property', (
   assert.equal(ids.at(-1), 'new');
   assert.ok(a.props.MAIL_DONE.length < 9000);
 });
+
+// The clock moves by hand, so the search's "last 3 days" and "last 60 days" are real.
+const clocked = gmail => {
+  const at = { ms: Date.parse('2026-12-22T00:05:00+05:30') };
+  const drive = { R1: [] };
+  const a = createSheetApi({ secret: 's3', drive, gmail, clock: () => at.ms });
+  a.setup();
+  Object.assign(a.props, { RESULTS_FOLDER: 'R1', MAIL_TO: 'inbox+reports@example.com', REMINDER_TO: 'her@example.com' });
+  return { a, drive, wait: minutes => { at.ms += minutes * 60e3; }, date: () => new Date(at.ms).toISOString() };
+};
+
+test('a day of mail runs stays far inside Gmail\'s daily allowance', () => {
+  const junk = Array.from({ length: 450 }, (_, i) => ({ messages: [{ id: `junk${i}`, from: 'spam@example.net', to: 'inbox+reports@example.com', date: new Date(Date.parse('2026-12-21T12:00:00Z') - (i * 59 / 450) * 864e5).toISOString(), subject: 'Win', body: 'Click here to claim a prize that is waiting for you now.' }] }));
+  const { a, wait } = clocked(junk);
+  for (let i = 0; i < 96; i++) { a.call('pullMail'); wait(15); }
+  // Opening all 60 days on every run came to 43,200; a personal account allows 20,000 reads.
+  assert.ok(a.threadsOpened < 4000, `${a.threadsOpened} conversations opened in a day`);
+  assert.ok(junk.every(t => t.labels.length === 1));
+});
+
+test('a new report, and a late reply in an old conversation, are filed on the next ordinary run', () => {
+  const gmail = [{ messages: [REPORT('a', 'First.pdf', '2026-11-20T08:00:00Z')] }];
+  const { a, drive, wait, date } = clocked(gmail);
+  assert.equal(a.call('pullMail').filed, 1);
+  wait(15);
+  gmail[0].messages.push(REPORT('b', 'Late.pdf', date()));
+  gmail.unshift({ messages: [REPORT('c', 'New.pdf', date())] });
+  assert.equal(a.call('pullMail').filed, 2);
+  assert.equal(names(drive).length, 3);
+  wait(15);
+  assert.equal(a.call('pullMail').filed, 0);
+});
+
+test('a report the ordinary runs missed is filed by the next day\'s long look', () => {
+  const gmail = [];
+  const { a, wait } = clocked(gmail);
+  a.call('pullMail');
+  gmail.push({ messages: [REPORT('old', 'Old.pdf', '2026-12-01T08:00:00Z')] });
+  wait(15);
+  assert.equal(a.call('pullMail').filed, 0);
+  wait(24 * 60);
+  assert.equal(a.call('pullMail').filed, 1);
+});
+
+test('a long look cut short is tried again the next hour, not on every run', () => {
+  const cut = { messages: [{ ...REPORT('b', 'Cut.pdf', '2026-12-01T08:00:00Z'), get attachments() { throw new Error('time is up'); } }] };
+  const stuck = clocked([cut]);
+  stuck.a.props.MAIL_DONE = 'x';
+  assert.throws(() => stuck.a.call('pullMail'), /time is up/);
+  stuck.wait(15);
+  assert.equal(stuck.a.call('pullMail').filed, 0, 'the ordinary run still works');
+  stuck.wait(60);
+  assert.throws(() => stuck.a.call('pullMail'), /time is up/);
+});

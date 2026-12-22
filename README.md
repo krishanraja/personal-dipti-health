@@ -93,7 +93,7 @@ Done and live. Use these steps to rebuild it, or to redo one part.
    3. Run `pullDrive()` once and approve the new permissions (Drive, Docs, calling the app). It reads what is there now. The `_Drive` tab lists each file read and whether it worked.
    4. Run `setupDrivePull()` to turn the weekly run on. `stopDrivePull()` turns it off.
 
-9. **Reports by email (D91).** She forwards a report to a + address of the inbox the script runs as; every 15 minutes it is filed into her Results folder and read (step 8).
+9. **Reports by email (D91).** She forwards a report to a + address of the inbox the script runs as; every 15 minutes it is filed into her Results folder and read (step 8). Each run looks at the last 3 days of mail, and once a day at the last 60, to stay inside Gmail's daily allowance (D94).
    1. Paste `apps-script/appsscript.json` and `apps-script/Code.gs` (Gmail permission added), then run `setup()`.
    2. Script properties: `MAIL_TO` = the address she forwards to; `REMINDER_TO` (her address) is trusted already; add `SHARE_TO` or `MAIL_FROM` (comma separated) for anyone else who may forward. Mail from anyone else is labelled "Holistic/ignored" and left alone. Never put these addresses in the code: this repo is public.
    3. Run `pullMail()` once and approve the Gmail permission, then `setupMailPull()`. `stopMailPull()` turns it off. Filed threads get the label "Holistic/filed" so people can see them; the script itself remembers each email by its id in the `MAIL_DONE` property, and keeps `DRIVE_MORE` for files still waiting to be read. It creates both. Nothing is deleted or archived. The 15-minute run uses the saved code, so for this step pasting and saving is enough.

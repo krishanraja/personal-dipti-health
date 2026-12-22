@@ -50,7 +50,7 @@ var TABS = {
 };
 var OPS_KEEP = 2000;
 // Shown in the app's settings, so it is easy to see this script is current.
-var VERSION = '2026-12-22.2';
+var VERSION = '2026-12-22.3';
 var JOURNAL_PREVIEW = 400;
 
 var APPT_STATUS = ['booked', 'done', 'moved', 'cancelled'];
@@ -963,10 +963,10 @@ function mailDone_() {
   var raw = PropertiesService.getScriptProperties().getProperty(MAIL_DONE);
   return raw === null || raw === undefined ? null : String(raw).split(',').filter(Boolean);
 }
-// Every conversation of the last 60 days, a page at a time: a search returns
-// only the newest ones, so a longer backlog would never be reached.
-function eachMailThread_(fn) {
-  var q = 'to:' + mailTo_() + ' newer_than:60d', page, start = 0;
+// Every conversation with an email in the last `days`, a page at a time: a
+// search returns only the newest ones, so a longer backlog would never be reached.
+function eachMailThread_(days, fn) {
+  var q = 'to:' + mailTo_() + ' newer_than:' + days + 'd', page, start = 0;
   while ((page = GmailApp.search(q, start, MAIL_PAGE)).length) {
     page.forEach(fn);
     start += page.length;
@@ -975,6 +975,12 @@ function eachMailThread_(fn) {
 function mailLabelled_(th) {
   return th.getLabels().some(function (l) { var n = l.getName(); return n === MAIL_FILED || n === MAIL_IGNORED; });
 }
+// Gmail allows an account so many reads a day (20,000 on a personal one), and
+// opening 60 days of mail 96 times a day could spend them all and stop the job.
+// So a run looks at the last 3 days, and once a day at all 60, for anything an
+// earlier run missed. MAIL_FULL holds the day the long look finished, or the
+// hour it began: one cut short is tried again the next hour, not every run.
+var MAIL_FULL = 'MAIL_FULL', MAIL_DAYS = 60, MAIL_DAYS_RECENT = 3;
 function mailStamp_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
 
 function pullMail() {
@@ -996,6 +1002,9 @@ function pullMail() {
     var it = folder.getFiles();
     while (it.hasNext()) had[it.next().getName()] = true;
   }
+  var hour = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH'), today = hour.slice(0, 10);
+  var looked = props.getProperty(MAIL_FULL), full = first || (looked !== today && looked !== hour);
+  if (full) props.setProperty(MAIL_FULL, hour);
   var saved = 0, skipped = 0;
   // Noted at the first file, so a run cut short is still read by the next one.
   var count = function () { if (!saved++) props.setProperty(DRIVE_MORE, 'yes'); };
@@ -1004,7 +1013,7 @@ function pullMail() {
     done = done.slice(-MAIL_DONE_KEEP);
     if (!first) props.setProperty(MAIL_DONE, done.join(','));
   };
-  eachMailThread_(function (th) {
+  eachMailThread_(full ? MAIL_DAYS : MAIL_DAYS_RECENT, function (th) {
     var ok = false, bad = false;
     th.getMessages().forEach(function (m) {
       if (done.indexOf(m.getId()) >= 0) return;
@@ -1029,6 +1038,7 @@ function pullMail() {
     if (ok) th.addLabel(filed); else if (bad && !mailLabelled_(th)) { th.addLabel(ignored); skipped++; }
   });
   if (first) props.setProperty(MAIL_DONE, done.join(','));
+  if (full) props.setProperty(MAIL_FULL, today);
   var read = props.getProperty(DRIVE_MORE) === 'yes' ? pullDrive() : null;
   Logger.log('Mail: ' + saved + ' filed, ' + skipped + ' from an unknown sender left alone.');
   return { ok: true, filed: saved, ignored: skipped, read: read };

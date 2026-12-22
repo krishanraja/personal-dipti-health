@@ -31,10 +31,11 @@ Lifecycle: live. Production serves the latest merge to `main`; `/api/version` gi
 
 - On her phone and wide screens: Today with Talk to me and one card at a time, Doctors (next visit, clues, map), Record (with My care), and Ellie. The README lists what each does.
 - Coming in by themselves: the weekly Drive pull and reports by email, both set up by Krish and each proven on a real file on 18 December.
-- `npm test` 236 of 236 (22 December), now run on every pull request with the simulation. Screen checks and simulation results are with each change in `HANDOVER.md`.
+- `npm test` 240 of 240 (22 December), now run on every pull request with the simulation. Screen checks and simulation results are with each change in `HANDOVER.md`.
 
 ## What changed recently
 
+- 22 Dec 2026: the email script no longer opens 60 days of mail every 15 minutes (D94). A full mailbox could have used up Gmail's daily allowance and stopped the job. It now looks at the last 3 days, and at all 60 once a day. It is in the same script Krish has yet to paste.
 - 22 Dec 2026: no report waits unseen behind newer mail (D93). The email fix of the same day (D92) looked only at the newest 20 conversations, so a longer backlog was never filed. The script now goes through every page. A backlog is read six files at a time over the next runs instead of waiting for Monday. It is in the same script Krish has yet to paste.
 - 22 Dec 2026: a second report sent in the same email conversation is filed once, instead of being lost or filed twice (D92). It takes effect when Krish pastes the new script. Tests now run on every pull request, because a merge deploys the live app.
 - 21 Dec 2026: documents brought back into line with the app. The README described the November screens, this file listed merged work as unmerged, and finished setup steps still sat on Krish's list.
@@ -56,7 +57,7 @@ Older changes are in `docs/DECISIONS.md` (D1 to D75) and `HANDOVER.md`.
 
 - Next (2026-12-21): Krish asks Dipti to open Today, tap Talk to me, speak one real note mixing English, Hindi and Marathi, and tap "Looks right, save it". Proof: rows credited to Dipti that day in her Sheet, and a new dated reading here. If the words come out wrong, she says so in settings, Feedback, and that note becomes the next fix.
 - Krish: confirm or replace the draft in `docs/NORTH_STAR.md`. Until then the number is a proposal.
-- Krish: paste `apps-script/Code.gs` into Apps Script and save, then Deploy, Manage deployments, edit, New version. This turns on the email fixes (D92, D93) and clears the older step of 18 December, when the web app still served an older script. Proof: Settings in the app says the script is up to date.
+- Krish: paste `apps-script/Code.gs` into Apps Script and save, then Deploy, Manage deployments, edit, New version. This turns on the email fixes (D92 to D94) and clears the older step of 18 December, when the web app still served an older script. Proof: Settings in the app says the script is up to date.
 - Krish: finish the open Drive step in `HANDOVER.md` (D85). It is a minute's work in Drive; whether it is done is unverified (2026-12-21).
 - Krish: check in Drive that the Sheet is shared with Dipti as an editor. It was on this list from the first build and was never marked done. The optional re-import of the rebuilt workbook for one label fix is also still open.
 - Hold: "Update my list" has not run on a real appointment transcript. Clears when the first one lands in her Transcripts folder; Krish or Dipti adds it after her next visit.

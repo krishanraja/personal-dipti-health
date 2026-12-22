@@ -2,6 +2,12 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-22 (later still): a short look every run, a long look once a day (D94)
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D94 | `pullMail()` looks at the last 3 days on an ordinary run and at all 60 once a day. `MAIL_FULL` records the long look: the day it finished, or the hour it began, so one cut short is tried again the next hour | Claude, from an independent check of D93 | After D93 every 15-minute run opened every conversation of 60 days, even with nothing new. Google lets a personal account make 20,000 Gmail reads and writes a day (50,000 on Workspace), so a mailbox with 450 conversations would have opened 43,200 and stopped the job for the day. The same mailbox now opens under 4,000. A late reply in an old conversation still counts as recent, because Gmail finds the conversation by its newest email. Tested through the emulator, not in real Gmail; how Google counts each call is not known |
+
 ## 2026-12-22 (later): every page of conversations (D93)
 
 | # | Decision | By | Why / carry-forward |
