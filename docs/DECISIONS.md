@@ -2,6 +2,12 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-22: every report in a conversation (D92)
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D92 | `pullMail()` remembers each email by its own id (`MAIL_DONE`, a Script property, the last 400), not by the label on the conversation. The labels stay, for people to see | Claude, from an audit | A label covers the whole conversation, so a second report sent as a reply was either never filed or caused the first to be filed and read again. The first run after the update has no ids, so it treats a file already in the Results folder as filed and picks up anything missed. If a filed report was renamed or moved out of the folder, that run files it once more. Tested through the emulator, not in real Gmail |
+
 ## 2026-12-19: reports by email (D91)
 
 Krish: "She should just be able to forward email reports to [an address of his inbox] and it shows in the app".

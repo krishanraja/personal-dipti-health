@@ -96,7 +96,7 @@ Done and live. Use these steps to rebuild it, or to redo one part.
 9. **Reports by email (D91).** She forwards a report to a + address of the inbox the script runs as; every 15 minutes it is filed into her Results folder and read (step 8).
    1. Paste `apps-script/appsscript.json` and `apps-script/Code.gs` (Gmail permission added), then run `setup()`.
    2. Script properties: `MAIL_TO` = the address she forwards to; `REMINDER_TO` (her address) is trusted already; add `SHARE_TO` or `MAIL_FROM` (comma separated) for anyone else who may forward. Mail from anyone else is labelled "Holistic/ignored" and left alone. Never put these addresses in the code: this repo is public.
-   3. Run `pullMail()` once and approve the Gmail permission, then `setupMailPull()`. `stopMailPull()` turns it off. Filed threads get the label "Holistic/filed"; nothing is deleted or archived.
+   3. Run `pullMail()` once and approve the Gmail permission, then `setupMailPull()`. `stopMailPull()` turns it off. Filed threads get the label "Holistic/filed" so people can see them; the script itself remembers each email by its id in the `MAIL_DONE` property, which it creates. Nothing is deleted or archived. The 15-minute run uses the saved code, so for this step pasting and saving is enough.
 
 **After a Code.gs update:** paste the new `apps-script/Code.gs`, run `setup()` (it adds any new columns), then Deploy › Manage deployments › edit › Version: New version › Deploy. The `/exec` URL stays the same. The app finds columns by their header text, so columns can be moved in the Sheet without breaking anything; do not rename a header.
 

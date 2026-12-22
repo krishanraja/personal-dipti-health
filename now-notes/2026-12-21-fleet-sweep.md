@@ -1,0 +1,3 @@
+Status: A second report forwarded in the same email conversation is now filed, once, instead of being lost or filed twice. Tests and the simulation run on every pull request (231 tests, 32 simulation checks). The 15 older notes were checked against NOW.md, which already held every open item, and moved to docs/history/now-notes.
+Next: Krish pastes apps-script/Code.gs into Apps Script, saves, and publishes a new version of the deployment. The email fix does nothing until then.
+North Star check (2026-12-22): recalibration proposed. The North Star is still a draft, and its metric counts entries while the readings count days; Krish confirms it and picks one.

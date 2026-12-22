@@ -2,6 +2,11 @@
 
 Start with `NOW.md` (state and the one next step), then `README.md`. This file is the dated build log, newest first: each section was true on its date. An open box in an older section is history unless `NOW.md` repeats it.
 
+## 2026-12-22: every report in a conversation (D92)
+
+- [x] Code.gs `2026-12-22`: `pullMail` keeps email ids, so a second report in the same conversation is filed once. `npm test` 231/231, `simulate` 32/32. Both now run on every pull request (`ci.yml`).
+- [ ] **Krish:** paste Code.gs, save, then Deploy, Manage deployments, edit, New version. Settings says the script needs updating until this is done.
+
 ## 2026-12-19: reports by email (D91)
 
 - [x] Code.gs `2026-12-19`: `pullMail`, `setupMailPull`, `stopMailPull`; manifest adds `gmail.modify`. `npm test` 228/228.
