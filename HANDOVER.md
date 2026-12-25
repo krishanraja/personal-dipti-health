@@ -2,6 +2,10 @@
 
 Start with `NOW.md` (state and the one next step), then `README.md`. This file is the dated build log, newest first: each section was true on its date. An open box in an older section is history unless `NOW.md` repeats it.
 
+## 2026-12-25 (last): condition names explained (D103)
+
+- [x] Same file, `public/js/test-names.js`, as a general glossary (public repository: never list her conditions). `npm test` 267/267, `simulate` 32/32, `noscroll` clean at the seven core sizes and four phones at text scale 1.3. Shown on Inside, in Doctors, in Ellie's pictures and on the My care link cards; My care's own lists already had a sentence each. Ellie is told to do the same.
+
 ## 2026-12-25 (later still): test names explained (D102)
 
 - [x] `public/js/test-names.js` explains every test in the record, used in Results, Inside, Doctors, Ellie's pictures, new reports, photos, My file and the desktop view. Ellie is told to do the same. `npm test` 266/266, `simulate` 32/32, `noscroll` clean at the seven core sizes and four phones at text scale 1.3.

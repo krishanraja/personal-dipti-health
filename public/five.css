@@ -85,12 +85,12 @@ svg text.d-num[font-size="26"] { font-size: 26px !important; } svg text.d-num[fo
 .in-nds { position: absolute; inset: 0; overflow: hidden; } .in-nd { position: absolute; left: 0; top: 0; width: max-content; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
 .in-nd span { display: block; max-width: 92px; padding: 3px 7px; border-radius: 10px; font: 500 13px/1.12 var(--sans); text-align: center; color: var(--ink-2); background: color-mix(in srgb, var(--bg) 62%, transparent); }
 .in-nd.fits span { background: rgba(250,250,247,.72); color: #171715; } .in-nd.me span { max-width: none; padding: 6px 12px; border-radius: 14px; background: var(--ink); color: var(--bg); font-size: 15px; }
-.in-nd.missing span { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); background: var(--bg); } .in-nd.against span { text-decoration: line-through; }
+.in-nd.missing span { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); background: var(--bg); } .in-nd u { text-decoration: none; } .in-nd.against u { text-decoration: line-through; }
 .in-nd span { transition: background-color .35s, color .35s, font-size .45s cubic-bezier(.16,1,.3,1), padding .45s cubic-bezier(.16,1,.3,1); } .in-nd { transition: opacity .3s .22s; } .in-nd.wait, .in-nd.bye { opacity: 0; pointer-events: none; } .in-nd.bye { transition: opacity .18s; } .in-nd.me { z-index: 1; }
 .in-why { position: absolute; left: 0; top: 0; z-index: 2; width: max-content; max-width: 150px; margin: 0; padding: 5px 10px; border-radius: 12px; background: var(--acid); color: #171715; font: 500 13px/1.15 var(--sans); text-align: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; } .in-why.on { opacity: 1; visibility: visible; transition: opacity .3s .15s; }
 .in5 .in-top { min-height: 96px; }
 .in-box[data-mode="trail"] .in-nd span { max-width: 128px; font-size: 14px; }
-.in-rows { flex: none; display: grid; padding-bottom: 8px; } .in-row { display: grid; grid-template-columns: 20px minmax(76px, .8fr) minmax(0, 1.2fr); gap: 8px; align-items: center; min-height: 44px; padding: 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; }
+.in-rows { flex: none; display: grid; padding-bottom: 8px; } .in-row { display: grid; grid-template-columns: 20px minmax(76px, 1fr) minmax(0, 1.12fr); gap: 8px; align-items: center; min-height: 44px; padding: 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; }
 .in-row b { font: 500 14px/1.1 var(--sans); } .in-row small { font: 400 13px/1.2 var(--sans); color: var(--ink-2); text-align: right; } .in-row em { font-style: normal; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .in-st { width: 12px; height: 12px; margin: 0 auto; border-radius: 50%; background: var(--ink); } .in-st.missing { background: none; box-shadow: inset 0 0 0 2px var(--ink); } .in-st.quiet { background: var(--f-dot); } .in-st.against { border-radius: 2px; height: 2.5px; background: var(--ink-2); }
 .in-ln { height: 8px; border-radius: 4px; background: #c9788a; } .in-ln.effect { height: 4px; } .in-ln.linked { height: 2px; background: var(--f-dot); }
@@ -136,5 +136,9 @@ svg text.d-num[font-size="26"] { font-size: 26px !important; } svg text.d-num[fo
 
 /* What a test is, under its name, wherever one is shown (test-names.js). */
 .wh { display: block; margin-top: 1px; font: 400 12px/1.15 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
-.in-nd .wh { color: inherit; opacity: .78; } .in-box .in-nd.off .wh { display: none; }
+.in-nd span { min-width: min-content; } .in-nd .wh { color: inherit; opacity: .78; } .in-box .in-nd.off .wh { display: none; }
 @media (max-height: 700px) { .in-nd:not(.me) .wh { display: none; } }
+.wh-line { margin: 0 0 4px; font: 400 13px/1.3 var(--sans); color: var(--ink-2); } .wh-line b { font-weight: 500; color: var(--ink); }
+/* Little room: what it is sits beside the name, not under it. */
+.no-facts .f5-crumbs .wh { display: inline; margin-left: 6px; }
+@media (max-width: 350px) { .in-nd.me .wh { max-width: 94px; margin-inline: auto; } }

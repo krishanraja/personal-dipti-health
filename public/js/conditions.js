@@ -2,6 +2,7 @@
 // to the rest of her record. Phone: the list, then one condition with two
 // views (On its own, How it connects). Wide screens: list, the condition and
 // its map side by side. Nothing scrolls: lists page, the map sizes to its box.
+import { whatOf, under } from './test-names.js';
 import { zoom, linkStory, KINDS, GROUPS } from './conditions-model.js';
 import { careAreas, areaOf, storyFor } from './care-model.js';
 import { questionsByDoctor } from './record-model.js';
@@ -327,7 +328,7 @@ const fitsAll = (n, h) => !h || (h - 16) / Math.ceil(n / 2) >= ROW_MIN;
 
 function storyHtml(l) {
   const s = linkStory(l);
-  return `<p class="kicker k-${l.kind}"><i class="kdot"></i>${esc(KINDS[l.kind])}</p><h3 class="sheet-title">${esc(l.label)}</h3>
+  return `<p class="kicker k-${l.kind}"><i class="kdot"></i>${esc(KINDS[l.kind])}</p><h3 class="sheet-title">${esc(l.label)}${under(whatOf(ctx.canon(), l.id, l.label))}</h3>
     ${s.plain ? `<p class="ls-plain">${esc(s.plain)}</p>` : ''}
     ${s.ask ? `<div class="answer-box"><p class="kicker">Worth asking</p><p>${esc(s.ask)}</p></div>` : ''}
     ${s.more ? `<p class="meta">Linked ${s.more + 1} ways in ${yours()} record.</p>` : ''}`;

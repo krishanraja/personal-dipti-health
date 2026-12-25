@@ -13,9 +13,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const NUM = ['Nothing to ask yet.', 'One thing to ask.', 'Two things to ask.', 'Three things to ask.'];
 export const apptLabel = a => [new Date(`${a.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }), a.with].filter(Boolean).join(', ');
-const crumbs = t => `<ol class="f5-crumbs">${t.steps.map(s => `<li class="${s.state}"><b>${esc(s.label)}${under(whatOf(s.id, s.label))}</b><small>${esc(s.fact)}</small></li>`).join('')}</ol>`;
+const crumbs = (t, canon) => `<ol class="f5-crumbs">${t.steps.map(s => `<li class="${s.state}"><b>${esc(s.label)}${under(whatOf(canon, s.id, s.label))}</b><small>${esc(s.fact)}</small></li>`).join('')}</ol>`;
 const mini = x => (x.trail ? `<span class="f5-mini" aria-hidden="true">${x.trail.steps.map(s => `<i class="${s.state}"></i>`).join('')}</span>` : '<svg class="f5-mini d" aria-hidden="true"></svg>');
-const pic = x => (x.trail ? crumbs(x.trail) : '<svg aria-hidden="true"></svg>');
+const pic = (x, canon) => (x.trail ? crumbs(x.trail, canon) : '<svg aria-hidden="true"></svg>');
 
 // The accordion: springs from vs-accordion-gallery (K 170, bounce .25).
 const HEAD = 62, K = 170, C = 2 * (1 - .62 * .25) * Math.sqrt(K);
@@ -24,7 +24,7 @@ export function mountThree(el, ctx, list = trails(ctx.canon())) {
   const things = visitThings(ctx.canon(), localDay(Date.now()), 3, list);
   if (!things.length) { el.innerHTML = '<p class="f5-s">Questions for your doctor will show here.</p>'; return things; }
   openAt = Math.min(openAt, things.length - 1);
-  el.innerHTML = things.map((x, i) => `<div class="f5-pan"><button type="button" aria-expanded="${i === openAt}" data-pan="${i}"><span>${esc(x.title)}</span>${mini(x)}</button><div class="f5-in"><div class="f5-pic">${pic(x)}</div>${x.ask ? `<p class="f5-ask">${esc(x.ask)}</p>` : ''}</div></div>`).join('');
+  el.innerHTML = things.map((x, i) => `<div class="f5-pan"><button type="button" aria-expanded="${i === openAt}" data-pan="${i}"><span>${esc(x.title)}</span>${mini(x)}</button><div class="f5-in"><div class="f5-pic">${pic(x, ctx.canon())}</div>${x.ask ? `<p class="f5-ask">${esc(x.ask)}</p>` : ''}</div></div>`).join('');
   const pans = [...el.querySelectorAll('.f5-pan')].map((p, i) => ({ el: p, x: +(i === openAt), v: 0, t: +(i === openAt), inn: p.querySelector('.f5-in'), mini: p.querySelector('.f5-mini') }));
   const size = () => {
     const h = el.clientHeight - 8 * (pans.length - 1); if (h <= 0) return;

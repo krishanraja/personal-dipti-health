@@ -6,7 +6,7 @@
 // thread she tapped, the reason written on it; what both things share stays,
 // the rest drains back, and each new thing grows out of what it is joined to.
 // The liquid is ink.js; without WebGL plain lines carry it.
-import { whatOf, plainTest, under } from './test-names.js';
+import { whatOf, under } from './test-names.js';
 import { mountInk } from './ink.js';
 import { graph, web, insideSay, hitFor, seenLine, firstFocus, choices, whyLine, ASK_BOTH, NOT_CAUSE, MAX_NODES, MAX_LINKS } from './inside-model.js';
 import { trails, trailsThrough } from './trails-model.js';
@@ -63,12 +63,12 @@ function draw() {
   let nodes, links, h, s;
   if (t) {
     h = t.title; s = t.say;
-    nodes = t.steps.map(x => ({ id: x.id, label: x.label, what: whatOf(x.id, x.label), state: x.state }));
+    nodes = t.steps.map(x => ({ id: x.id, label: x.label, what: what(x.id, x.label), state: x.state }));
     links = t.steps.slice(1).map((x, i) => { const p = t.steps[i], open = [p, x].some(y => y.state !== 'fits'); return { key: `${p.id}>${x.id}`, a: p.id, b: x.id, o: open ? 2 : 1, thick: open ? .0042 : .016, full: open ? .5 : 1, delay: i * .7 }; });
   } else if (focus) {
     const w = web(g, focus, from); ({ h, s } = insideSay(g, w, from));
     const on = new Set(w.ids), rest = [...g.nodes.keys()].filter(id => !on.has(id)).slice(0, Math.max(0, MAX_NODES - w.ids.length));
-    nodes = [...w.ids, ...(w.ids.length > 1 ? [] : rest.slice(0, 5))].map(id => ({ id, label: g.nodes.get(id).label.replace(/\s*\([^)]*\)\s*$/, ''), what: whatOf(id, g.nodes.get(id).label), part: g.nodes.get(id).part, state: id === focus ? 'me' : on.has(id) ? 'fits' : 'off', o: id === focus ? 0 : w.direct.includes(id) ? 1 : 2, through: w.via.find(v => v.id === id)?.through }));
+    nodes = [...w.ids, ...(w.ids.length > 1 ? [] : rest.slice(0, 5))].map(id => ({ id, label: g.nodes.get(id).label.replace(/\s*\([^)]*\)\s*$/, ''), what: id === focus || (w.direct.includes(id) && !/^COND_/.test(id)) ? what(id, g.nodes.get(id).label) : '', part: g.nodes.get(id).part, state: id === focus ? 'me' : on.has(id) ? 'fits' : 'off', o: id === focus ? 0 : w.direct.includes(id) ? 1 : 2, through: w.via.find(v => v.id === id)?.through }));
     links = w.lit.map(({ l, o }) => ({ key: `${l.a}>${l.b}`, a: l.a, b: l.b, o, thick: l.type === 'seen' ? (o === 1 ? .021 : .013) : l.type === 'effect' ? (o === 1 ? .0115 : .007) : .0042, full: l.type === 'linked' ? .6 : 1, delay: o === 2 ? 1.5 : 0 }));
   } else { nodes = []; links = []; h = 'No links yet.'; s = 'They show up here as you add more to your record.'; }
   const k = t ? `t:${t.id}` : `w:${focus}`, turn = k !== key && !!key && ready; key = k;
@@ -153,7 +153,7 @@ function labels(nodes) {
     if (!e) { e = document.createElement('button'); e.type = 'button'; e.dataset.n = n.id; e.innerHTML = '<span></span>'; box.append(e); }
     have.delete(n.id);
     e.className = `in-nd ${n.state}${buds.some(b => b.n.id === n.id) && buds[0].at > clk ? ' wait' : ''}`;
-    const html = esc(n.label) + under(n.what); if (e.said !== html) { e.said = html; e.firstChild.innerHTML = html; }
+    const html = `<u>${esc(n.label)}</u>${under(n.what)}`; if (e.said !== html) { e.said = html; e.firstChild.innerHTML = html; }
     e.setAttribute('aria-label', `${n.label}${n.what ? `, ${n.what}` : ''}${MARK[n.state] && trail() ? `. ${MARK[n.state]}` : ''}`);
     e.disabled = !g.nodes.has(n.id) && !trail();
   }
@@ -296,6 +296,7 @@ const paths = () => {
 const dots = h => { const n = Math.min(10, h.all), on = Math.round(h.n / h.all * n); return `<span class="in-dots" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i${i < on ? ' class="h"' : ''}></i>`).join('')}</span>`; };
 const linkText = (l) => (l.type === 'seen' ? `${dots(hitFor(l, focus))}<small>${hitFor(l, focus).n} of ${hitFor(l, focus).all} days</small>` : `<small>${esc(l.type === 'effect' ? l.row.plain : ASK_BOTH)}</small>`);
 const other = (l, id) => (l.a === id ? l.b : l.a);
+const what = (id, label) => whatOf(ctx.canon(), id, label);
 const room = () => (innerHeight < 620 ? 2 : innerHeight < 700 ? 3 : 4);
 
 function rows(t) {
@@ -303,12 +304,12 @@ function rows(t) {
   if (t) {
     const order = { missing: 0, against: 1 }, lead = t.steps.slice().sort((a, b) => (order[a.state] ?? (a.id === t.fresh?.id ? 0 : 2)) - (order[b.state] ?? (b.id === t.fresh?.id ? 0 : 2)));
     const pick = t.steps.length > room() ? t.steps.filter(x => lead.slice(0, room()).includes(x)) : t.steps;
-    box.innerHTML = pick.map(x => `<button type="button" class="in-row" data-step="${esc(x.id)}"><i class="in-st ${x.state}"></i><b>${esc(x.label)}${under(whatOf(x.id, x.label))}</b><small>${esc(x.fact)}</small></button>`).join('');
+    box.innerHTML = pick.map(x => `<button type="button" class="in-row" data-step="${esc(x.id)}"><i class="in-st ${x.state}"></i><b>${esc(x.label)}${under(what(x.id, x.label))}</b><small>${esc(x.fact)}</small></button>`).join('');
     return;
   }
   const w = focus ? web(g, focus, from) : { all: [] }, first = l => other(l, focus) === from;
   const n = w.all.length > room() ? room() - 1 : room();
-  box.innerHTML = [...w.all.filter(first), ...w.all.filter(l => !first(l))].slice(0, n).map(l => `<button type="button" class="in-row" data-link="${w.all.indexOf(l)}"><i class="in-ln ${l.type}"></i><b>${esc(g.nodes.get(other(l, focus)).label)}${under(whatOf(other(l, focus), g.nodes.get(other(l, focus)).label))}</b><em>${linkText(l)}</em></button>`).join('')
+  box.innerHTML = [...w.all.filter(first), ...w.all.filter(l => !first(l))].slice(0, n).map(l => `<button type="button" class="in-row" data-link="${w.all.indexOf(l)}"><i class="in-ln ${l.type}"></i><b>${esc(g.nodes.get(other(l, focus)).label)}${under(what(other(l, focus), g.nodes.get(other(l, focus)).label))}</b><em>${linkText(l)}</em></button>`).join('')
     + (w.all.length > n ? `<button type="button" class="in-row more" data-all><i></i><b>All ${w.all.length}</b><small>›</small></button>` : '');
 }
 
@@ -355,7 +356,7 @@ export function trailSheet(t, context = ctx) {
 function stepSheet(t, s) {
   if (!s) return;
   const more = trailsThrough(list, s.id).filter(x => x.id !== t.id).slice(0, 3);
-  ctx.openSheet(`<p class="kicker">${esc(MARK[s.state])}</p><h3>${esc(s.kind === 'lab' ? plainTest(s.label) : s.label)}</h3><p>${esc(s.fact)}.</p>
+  ctx.openSheet(`<p class="kicker">${esc(MARK[s.state])}</p><h3>${esc(s.label)}${under(what(s.id, s.label))}</h3><p>${esc(s.fact)}.</p>
     ${s.unsure ? '<p class="f5-note">Your medicine list and your last prescription say different things. Check the packet, or ask your doctor.</p>' : ''}
     ${s.state === 'missing' && t.settle ? `<div class="in-cell"><small>What would answer it</small><b>${esc(t.settle)}</b>${t.owner ? `<span>${esc(t.owner)}</span>` : ''}</div>` : ''}
     ${more.length ? `<div class="in-more"><small>Also part of</small>${more.map(x => `<button type="button" data-t="${esc(x.id)}">${esc(x.title)}<span>›</span></button>`).join('')}</div>` : ''}
@@ -370,7 +371,7 @@ function stepSheet(t, s) {
 function linkSheet(l) {
   const id = other(l, focus), n = g.nodes.get(id), m = g.nodes.get(focus);
   const ask = l.row?.askPlain || '';
-  ctx.openSheet(`<p class="kicker">${l.type === 'seen' ? 'From your check-ins' : l.type === 'effect' ? 'Known effect of this medicine' : ASK_BOTH}</p><h3>${esc(m.label)} and ${esc(/^[A-Z][a-z]/.test(n.label) && n.kind !== 'med' ? n.label.charAt(0).toLowerCase() + n.label.slice(1) : n.label)}</h3>
+  ctx.openSheet(`<p class="kicker">${l.type === 'seen' ? 'From your check-ins' : l.type === 'effect' ? 'Known effect of this medicine' : ASK_BOTH}</p><h3>${esc(m.label)} and ${esc(/^[A-Z][a-z]/.test(n.label) && n.kind !== 'med' ? n.label.charAt(0).toLowerCase() + n.label.slice(1) : n.label)}</h3>${[m, n].map(x => [x.label, what(x.id, x.label)]).filter(x => x[1]).map(x => `<p class="wh-line"><b>${esc(x[0])}</b>: ${esc(x[1])}</p>`).join('')}
     <p>${esc(l.type === 'seen' ? seenLine(g, l, focus) : l.row.plain)}</p><p class="f5-note">${NOT_CAUSE}</p>${l.row ? srcHtml(l.row) : ''}
     <div class="f5-two"><button class="f5-btn lite" data-f>See its links</button>${ask ? '<button class="f5-btn" data-add>Add to my next visit</button>' : ''}</div>`, (sheet, close) => {
     sheet.querySelector('[data-f]').onclick = () => { close(); follow(id); };
@@ -381,12 +382,12 @@ function linkSheet(l) {
 const pageRows = r => `<div class="in-list" data-pages="Things">${r.join('')}</div>`;
 function allSheet() {
   const all = web(g, focus).all;
-  ctx.openSheet(`<p class="kicker">Everything linked to it</p><h3>${esc(g.nodes.get(focus).label)}</h3>${pageRows(all.map((l, i) => `<button type="button" data-i="${i}"><span>${esc(g.nodes.get(other(l, focus)).label)}${under(whatOf(other(l, focus), g.nodes.get(other(l, focus)).label))}</span><small>${esc(l.type === 'seen' ? `${hitFor(l, focus).n} of ${hitFor(l, focus).all} days` : l.type === 'effect' ? l.row.plain : ASK_BOTH)}</small></button>`))}`, (sheet, close) => {
+  ctx.openSheet(`<p class="kicker">Everything linked to it</p><h3>${esc(g.nodes.get(focus).label)}${under(what(focus, g.nodes.get(focus).label))}</h3>${pageRows(all.map((l, i) => `<button type="button" data-i="${i}"><span>${esc(g.nodes.get(other(l, focus)).label)}${under(what(other(l, focus), g.nodes.get(other(l, focus)).label))}</span><small>${esc(l.type === 'seen' ? `${hitFor(l, focus).n} of ${hitFor(l, focus).all} days` : l.type === 'effect' ? l.row.plain : ASK_BOTH)}</small></button>`))}`, (sheet, close) => {
     sheet.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { close(); linkSheet(all[+b.dataset.i]); } });
   });
 }
 function chooseSheet() {
-  ctx.openSheet(`<p class="kicker">Your record</p><h3>What do you want to look at?</h3>${pageRows(choices(g).flatMap(([h, xs]) => xs.map(x => `<button type="button" data-id="${esc(x.id)}"><span>${esc(x.label)}${under(whatOf(x.id, x.label))}</span><small>${esc(x.n ? `${x.n} ${x.n === 1 ? 'link' : 'links'}` : h)}</small></button>`)))}`, (sheet, close) => {
+  ctx.openSheet(`<p class="kicker">Your record</p><h3>What do you want to look at?</h3>${pageRows(choices(g).flatMap(([h, xs]) => xs.map(x => `<button type="button" data-id="${esc(x.id)}"><span>${esc(x.label)}${under(what(x.id, x.label))}</span><small>${esc(x.n ? `${x.n} ${x.n === 1 ? 'link' : 'links'}` : h)}</small></button>`)))}`, (sheet, close) => {
     sheet.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { close(); follow(b.dataset.id); } });
   });
 }
