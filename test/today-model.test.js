@@ -23,9 +23,9 @@ test('a quiet fortnight never claims a pattern', () => {
 });
 test('the week line follows the numbers', () => {
   const mk = f => dayRows({ checkins: Array.from({ length: 13 }, (_, i) => ci(i + 1, String(f(i + 1)), '1', '1')) }, today);
-  assert.equal(todaySay(mk(n => (n > 6 ? 8 : 3))).h, 'An easier week.');
-  assert.equal(todaySay(mk(n => (n > 6 ? 3 : 8))).h, 'A harder week.');
-  assert.equal(todaySay(mk(() => 5)).h, 'A week much like the last.');
+  assert.equal(todaySay(mk(n => (n > 6 ? 8 : 3))).h, 'An easier week than last week.');
+  assert.equal(todaySay(mk(n => (n > 6 ? 3 : 8))).h, 'A harder week than last week.');
+  assert.equal(todaySay(mk(() => 5)).h, 'About the same as last week.');
 });
 test('bad nights are compared only with three on each side and a real gap', () => {
   const c = (n, bad, t) => ci(n, '1', '1', String(t), bad ? 'poor' : 'good');

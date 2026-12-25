@@ -155,10 +155,13 @@ const other = (l, id) => (l.a === id ? l.b : l.a);
 const ORDER = { effect: 0, seen: 1, linked: 2 };
 
 // What is lit when one thing is chosen: up to five things it touches, the
-// links among them, and one step further along seen and effect links.
-export function web(g, focus) {
+// links among them, and one step further along seen and effect links. `from` is
+// the thing she came from: if the two are joined it is always one of the five.
+export function web(g, focus, from = null) {
   const all = g.links.filter(l => l.a === focus || l.b === focus).sort((x, y) => ORDER[x.type] - ORDER[y.type] || x.rank - y.rank || g.nodes.get(other(x, focus)).label.localeCompare(g.nodes.get(other(y, focus)).label));
-  const direct = all.slice(0, MAX_DIRECT), near = direct.map(l => other(l, focus));
+  const direct = all.slice(0, MAX_DIRECT), back = from && all.find(l => other(l, focus) === from);
+  if (back && !direct.includes(back)) direct[MAX_DIRECT - 1] = back;
+  const near = direct.map(l => other(l, focus));
   const lit = direct.map(l => ({ l, o: 1 })), ids = [focus, ...near];
   const more = g.links.filter(l => l.type !== 'linked' && l.a !== focus && l.b !== focus && (near.includes(l.a) || near.includes(l.b))).sort((x, y) => ORDER[x.type] - ORDER[y.type]);
   const via = [];
@@ -166,33 +169,56 @@ export function web(g, focus) {
     if (lit.length >= MAX_LINKS) break;
     const far = [l.a, l.b].find(id => !ids.includes(id));
     if (far) {
-      if (ids.length >= MAX_NODES) continue;
-      ids.push(far); via.push({ id: far, through: near.includes(l.a) ? l.a : l.b });
+      // What only the last thing touches was seen there; it stays behind. Two
+      // second steps through any one thing are enough to follow.
+      const through = near.includes(l.a) ? l.a : l.b;
+      if (ids.length >= MAX_NODES || through === from || via.filter(v => v.through === through).length > 1) continue;
+      ids.push(far); via.push({ id: far, through });
     }
     lit.push({ l, o: 2 });
   }
   return { focus, all, direct: near, lit, ids, via };
 }
 
-const NUM = ['Nothing', 'One thing', 'Two things', 'Three things', 'Four things', 'Five things', 'Six things', 'Seven things', 'Eight things', 'Nine things'];
-const nOf = n => NUM[n] || `${n} things`;
+const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+const nOf = n => `${NUM[n] || n} ${n === 1 ? 'thing is' : 'things are'}`;
 const lower = s => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
-export function insideSay(g, w) {
+// What two things have in common: everything joined to both.
+export function shared(g, a, b) {
+  const near = id => new Set(g.links.filter(l => l.a === id || l.b === id).map(l => other(l, id))), B = near(b);
+  return [...near(a)].filter(id => B.has(id));
+}
+// What a test is, for someone who has never heard its name.
+const LAB_WHAT = { LAB_GGT: 'a liver test', LAB_ALT: 'a liver test', LAB_AST: 'a liver test', LAB_ALP: 'a liver and bone test', LAB_IGG: 'a blood protein', LAB_GLOB: 'a blood protein', LAB_CORT: 'your body’s own steroid', LAB_HBA1C: 'your average blood sugar', LAB_HCY: 'a blood test linked to B vitamins', LAB_FERR: 'your iron stores', LAB_TIBC: 'an iron test', LAB_DHEAS: 'a hormone', LAB_FSH: 'a hormone', LAB_T3: 'a thyroid test', LAB_CK: 'a muscle test', LAB_LYM: 'a type of white blood cell', LAB_NEU: 'a type of white blood cell', LAB_EOS: 'a type of white blood cell', LAB_RDW: 'a red blood cell test', LAB_RENAL: 'a kidney test', LAB_HOMA: 'an insulin test', LAB_RF: 'a joint disease test' };
+export const plainLab = (id, label) => (LAB_WHAT[id] ? `${label}, ${LAB_WHAT[id]}` : label);
+export const ASK_BOTH = 'Ask your doctor about both';
+export const NOT_CAUSE = 'A link does not mean one causes the other.';
+// Why two things are joined, in a few words, for the thread between them.
+export function whyLine(l, focus) {
+  if (!l) return '';
+  if (l.type === 'effect') return l.row.plain;
+  if (l.type === 'linked') return ASK_BOTH;
+  const h = l.hits[focus]; return `You had both on ${h.n} of ${h.all} days`;
+}
+
+export function insideSay(g, w, from = null) {
   const n = g.nodes.get(w.focus);
-  if (!n) return { h: 'Nothing to follow yet.', s: 'Links appear as your record grows.' };
+  if (!n) return { h: 'No links yet.', s: 'They show up here as you add more to your record.' };
   const name = n.kind === 'med' ? n.label : lower(n.label);
-  if (!w.all.length) return { h: `Nothing joins ${name} yet.`, s: 'A few more noted days may show something.' };
-  const out = w.all.filter(l => l.type === 'effect' && l.a === n.id).length;
-  const h = out === w.all.length ? `${n.label} reaches ${nOf(out).toLowerCase()}.` : `${nOf(w.all.length)} touch${w.all.length === 1 ? 'es' : ''} ${name}.`;
-  return { h, s: w.all.some(l => l.type === 'seen') ? 'Going together is not proof of cause.' : 'Tap anything to follow it.' };
+  if (!w.all.length) return { h: `Nothing is linked to ${name} yet.`, s: 'A few more check-ins may show a link.' };
+  const h = `${nOf(w.all.length)} linked to ${plainLab(n.id, name)}.`;
+  const both = from && g.nodes.has(from) && from !== w.focus ? shared(g, w.focus, from).length : 0;
+  // The caution always wins where the link is only two things on the same days.
+  if (w.all.some(l => l.type === 'seen')) return { h, s: NOT_CAUSE };
+  return { h, s: both ? `${NUM[both] || both} of them ${both === 1 ? 'is' : 'are'} also linked to ${g.nodes.get(from).kind === 'med' ? g.nodes.get(from).label : lower(g.nodes.get(from).label)}.` : 'Tap a name to see what it is linked to.' };
 }
 
 // "6 of 7 tired days": a seen link told from the chosen thing's side.
 export function hitFor(l, focus) { return l.hits ? l.hits[focus] : null; }
 export function seenLine(g, l, focus) {
   const h = hitFor(l, focus), of = lower(g.nodes.get(h.of).label), and = lower(g.nodes.get(other(l, h.of)).label);
-  return `On ${h.n} of the ${h.all} days with the most ${of}, you noted ${and} too. On your other ${h.rest} noted days it was ${h.other}. Counted from your last ${SEEN_WINDOW} days.`;
+  return `Look at your ${h.all} worst days for ${of}. You also had ${and} on ${h.n} of them. On your other ${h.rest} days, you had ${and} on ${h.other}. This counts the last ${SEEN_WINDOW} days.`;
 }
 
 // Where the tab opens: the feeling she noted most that has a link, tiredness

@@ -259,9 +259,11 @@ void main(){
  vars: { water: '#eceeea', ink: '#db7189', accent: '#e0a86a', speed: 1, rings: .8, stir: .6, fade: 1 },
  scale: () => .75,
  init(S) { if (!S.hf) { ok = false; root.classList.add('vs-ink-fluid-fallback'); return; } for (const [k, f] of Object.entries(SIM)) P[k] = S.program(f); P.view = S.program(VIEW); },
- resize(S) { if (!ok) return; S.free(vel, dye, prs, divT, curlT); const a = S.cssW / S.cssH, base = 96;
+ resize(S) { if (!ok) return; const had = dye; S.free(vel, prs, divT, curlT); const a = S.cssW / S.cssH, base = 96;
  sw = Math.round(a >= 1 ? base * a : base); sh = Math.round(a >= 1 ? base : base / a); const db = Math.min(640, Math.round(Math.max(S.cssW, S.cssH) * .8)); dw = Math.round(a >= 1 ? db : db * a); dh = Math.round(a >= 1 ? db / a : db);
- vel = S.pair(sw, sh); prs = S.pair(sw, sh); divT = S.target(sw, sh); curlT = S.target(sw, sh); dye = S.pair(dw, dh); queue.length = 0; },
+ vel = S.pair(sw, sh); prs = S.pair(sw, sh); divT = S.target(sw, sh); curlT = S.target(sw, sh); dye = S.pair(dw, dh); queue.length = 0;
+ // a taller or shorter box keeps its pigment and is drawn at once, so it never blinks
+ if (had) { S.draw(P.scale, dye.a, { uTexel: [1 / dw, 1 / dh], uK: 1 }, { uT: had.a }); S.free(had); if (S.frame && field().N) render(S); } },
  frame(S, dt) { if (!ok || S.cssW < 20) return; const Q = S.ptr, mx = Q.x - Q.px, my = Q.y - Q.py, k = S.css.stir;
  if (Q.inside && mx * mx + my * my > 1e-8) splat(Q.x, Q.y, Math.max(-600, Math.min(600, mx / dt * sw * .6 * k)), Math.max(-600, Math.min(600, my / dt * sh * .6 * k)), 0, 0, .0016);
  tick(dt, S.t); carry(S, dt); stir(S, dt); step(S, dt); render(S); },

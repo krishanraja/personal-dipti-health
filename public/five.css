@@ -86,6 +86,9 @@ svg text.d-num[font-size="26"] { font-size: 26px !important; } svg text.d-num[fo
 .in-nd span { display: block; max-width: 92px; padding: 3px 7px; border-radius: 10px; font: 500 13px/1.12 var(--sans); text-align: center; color: var(--ink-2); background: color-mix(in srgb, var(--bg) 62%, transparent); }
 .in-nd.fits span { background: rgba(250,250,247,.72); color: #171715; } .in-nd.me span { max-width: none; padding: 6px 12px; border-radius: 14px; background: var(--ink); color: var(--bg); font-size: 15px; }
 .in-nd.missing span { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); background: var(--bg); } .in-nd.against span { text-decoration: line-through; }
+.in-nd span { transition: background-color .35s, color .35s, font-size .45s cubic-bezier(.16,1,.3,1), padding .45s cubic-bezier(.16,1,.3,1); } .in-nd { transition: opacity .3s .22s; } .in-nd.wait, .in-nd.bye { opacity: 0; pointer-events: none; } .in-nd.bye { transition: opacity .18s; } .in-nd.me { z-index: 1; }
+.in-why { position: absolute; left: 0; top: 0; z-index: 2; width: max-content; max-width: 150px; margin: 0; padding: 5px 10px; border-radius: 12px; background: var(--acid); color: #171715; font: 500 13px/1.15 var(--sans); text-align: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; } .in-why.on { opacity: 1; visibility: visible; transition: opacity .3s .15s; }
+.in5 .in-top { min-height: 96px; }
 .in-box[data-mode="trail"] .in-nd span { max-width: 128px; font-size: 14px; }
 .in-rows { flex: none; display: grid; padding-bottom: 8px; } .in-row { display: grid; grid-template-columns: 20px minmax(76px, .8fr) minmax(0, 1.2fr); gap: 8px; align-items: center; min-height: 44px; padding: 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; }
 .in-row b { font: 500 14px/1.1 var(--sans); } .in-row small { font: 400 13px/1.2 var(--sans); color: var(--ink-2); text-align: right; } .in-row em { font-style: normal; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
@@ -117,16 +120,16 @@ svg text.d-num[font-size="26"] { font-size: 26px !important; } svg text.d-num[fo
 /* ---------- Ellie ---------- */
 .el-pic { margin: 0 0 8px; padding: 14px 16px 12px; border-radius: 22px; background: var(--card); width: min(100%, 460px); } .el-pic figcaption { margin-bottom: 8px; font: 500 14px/1.2 var(--sans); color: var(--ink-2); } .el-pic svg { display: block; width: 100%; height: 170px; overflow: visible; } .el-pic .f5-crumbs { height: auto; } .el-pic .f5-crumbs li { min-height: 44px; }
 
-@media (max-height: 700px) { .f5-h { font-size: 28px; } .f5-s { margin-top: 5px; } .f5 { padding-top: 2px; } .f5-tip { padding: 7px 14px; min-height: 48px; } .f5-tip b { font-size: 15px; } .f5-handin { padding-top: 12px; padding-bottom: 12px; } .f5-hands b { font-size: 16px; } .f5-hands span, .f5-hands em { font-size: 13px; line-height: 1.25; margin-top: 2px; } .f5-hands section { padding: 7px 0; } }
+@media (max-height: 700px) { .in5 .in-top { min-height: 82px; } .f5-h { font-size: 28px; } .f5-s { margin-top: 5px; } .f5 { padding-top: 2px; } .f5-tip { padding: 7px 14px; min-height: 48px; } .f5-tip b { font-size: 15px; } .f5-handin { padding-top: 12px; padding-bottom: 12px; } .f5-hands b { font-size: 16px; } .f5-hands span, .f5-hands em { font-size: 13px; line-height: 1.25; margin-top: 2px; } .f5-hands section { padding: 7px 0; } }
 @media (max-width: 350px) { .rs-head, .rs-row { grid-template-columns: 82px 1fr 40px; } .f5-links button { padding: 0 9px; } }
 .f5-in.tight .f5-ask { display: none; }
 /* A phone on its side: the picture beside the words. */
-@media (max-height: 500px) and (min-width: 600px) {
+@media (max-height: 500px) and (min-width: 600px) { .in5 .in-top { min-height: 0; }
   .f5:not(.wide) { max-width: 940px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 24px; align-content: center; } .td5 { container-type: normal; }
   .td-main { display: contents; } .td-ring, .in-box, .dr5 .f5-acc, .rs-river { grid-column: 2; grid-row: 1 / span 8; height: 100%; margin: 0; } .f5 > header, .td-main > header, .td-foot, .in-rows, .f5-foot, .f5 > .f5-links, .f5-tip { grid-column: 1; } .rs-head { display: none; } .f5-three { display: none; } .f5:not(.wide) { grid-template-rows: auto auto auto auto 1fr; }
 }
-@media (min-width: 1024px) { .f5 { padding-top: 18px; padding-bottom: 20px; max-width: 760px; } .f5-h { font-size: 40px; } }
-@media (prefers-reduced-motion: reduce) { .wire, .f5-hand { animation: none; } .nav-ind, .f5-btn { transition: none !important; } }
+@media (min-width: 1024px) { .in5 .in-top { min-height: 0; } .f5 { padding-top: 18px; padding-bottom: 20px; max-width: 760px; } .f5-h { font-size: 40px; } }
+@media (prefers-reduced-motion: reduce) { .in-nd, .in-nd span, .in-why { transition: none; } .wire, .f5-hand { animation: none; } .nav-ind, .f5-btn { transition: none !important; } }
 /* What goes first when large text leaves too little room (shed, draw.js). */
 .no-three .f5-three, .no-say .f5-s, .f5-in.no-facts .f5-crumbs small, .st-bare .in-more, .st-bare .f5-note { display: none; } .f5-in.no-facts .f5-crumbs li { grid-template-columns: 1fr; } .st-low .rs-story { height: 84px; }
 .sheet > .f5-btn { flex: none; }

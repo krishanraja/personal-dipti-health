@@ -129,7 +129,7 @@ export function renderDashboard(el, context) {
       <span class="tr-l"><b>${esc(c.def.short)}</b><small>${esc(fmtDate(c.last.date, { year: true }))}</small></span>
       ${spark(c.points, { band: c.last.range })}
       <span class="tr-v"><b>${c.last.below ? '<' : ''}${c.last.value}</b><small>${esc(c.def.unit)}</small></span>
-      <i class="ctag ${['ok', 'accent'].includes(cardLabel(c).tone) ? 'ok' : 'quiet'}">${esc(cardLabel(c).text || 'One reading')}</i>
+      <i class="ctag ${['ok', 'accent'].includes(cardLabel(c).tone) ? 'ok' : 'quiet'}">${esc(cardLabel(c).text || 'One result so far')}</i>
     </button>`),
   };
   lists.facts = facts.map((f, i) => `<button class="dq" data-fact="${i}"><span>${esc(f.question)}</span>${f.says ? `<small>${esc(f.says)}</small>` : ''}</button>`);
@@ -202,7 +202,7 @@ function evidenceSheet(id) {
   const r = (canon.evidence || []).find(x => x.id === id);
   if (!r) return;
   const src = sourcesFor(r, canon.sources || []).slice(0, 3);
-  openSheet(`<p class="kicker">From your research pack</p><h3 class="sheet-title">${esc(r.askPlain || r.ask || r.plain || 'Background')}</h3>
+  openSheet(`<p class="kicker">From the research on your health</p><h3 class="sheet-title">${esc(r.askPlain || r.ask || r.plain || 'Background')}</h3>
     <div data-pages="Detail">${String(r.text || '').split(/(?<=\.)\s+(?=[A-Z])/).reduce((a, x) => { const l = a[a.length - 1]; if (l && (l + x).length < 260) a[a.length - 1] = l + ' ' + x; else a.push(x); return a; }, []).map(x => `<p>${esc(x)}</p>`).join('')}
     ${src.length ? `<p class="meta">${src.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title.slice(0, 70))}</a>`).join(' · ')}</p>` : ''}</div>
     <p class="meta">${esc(WHEN_TO_RAISE[r.severity] || 'Background')}${r.grade ? ' · ' + esc(GRADE_LABEL[r.grade] || 'Grade ' + r.grade) : ''}</p>
@@ -215,7 +215,7 @@ function evidenceHtml(rows) {
   // Lists of possible causes are for the doctor's reasoning, not for this panel.
   rows = rows.filter(r => r.kind !== 'symptom_attribution' && r.kind !== 'name');
   if (!rows.length) return '';
-  return `<p class="kicker" data-keep>From your research pack</p>${rows.slice(0, 4).map(r => {
+  return `<p class="kicker" data-keep>From the research on your health</p>${rows.slice(0, 4).map(r => {
     const ask = r.askPlain || r.ask;
     return `<button class="evd" data-ev="${esc(r.id)}">${ask ? `<b>Worth asking: ${esc(ask)}</b>` : `<b>${esc(r.plain && r.kind === 'interaction' ? r.plain : r.kind === 'medication' || r.kind === 'lab' ? 'Notes on this from the research' : 'Background from the research')}</b>`}<small>${esc(WHEN_TO_RAISE[r.severity] || 'Background')}${r.grade ? ' · ' + esc(GRADE_LABEL[r.grade] || 'Grade ' + r.grade) : ''} · tap for the detail</small></button>`;
   }).join('')}`;
@@ -256,7 +256,7 @@ function questionsPanel(who) {
 function gapPanel(id) {
   const g = (ctx.canon()?.gaps || []).find(x => x.id === id);
   if (!g) return;
-  panel('To clear up', `<p>${esc(g.gap)}</p>${g.whatAnswersIt ? `<p class="meta">What settles it: ${esc(g.whatAnswersIt)}</p>` : ''}${g.stepToClose ? `<p class="answer-box">${esc(g.stepToClose)}</p>` : ''}`, (wrap, close) => {
+  panel('To clear up', `<p>${esc(g.gap)}</p>${g.whatAnswersIt ? `<p class="meta">What would answer it: ${esc(g.whatAnswersIt)}</p>` : ''}${g.stepToClose ? `<p class="answer-box">${esc(g.stepToClose)}</p>` : ''}`, (wrap, close) => {
     wrap.querySelector('[data-done]').onclick = async () => {
       close(); g.status = 'closed';
       const r = await ctx.save('gap', { id, status: 'closed' });

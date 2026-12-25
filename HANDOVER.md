@@ -2,6 +2,12 @@
 
 Start with `NOW.md` (state and the one next step), then `README.md`. This file is the dated build log, newest first: each section was true on its date. An open box in an older section is history unless `NOW.md` repeats it.
 
+## 2026-12-25 (later): plain words and smooth travel on Inside (D100, D101)
+
+- [x] Wording rewritten on Today, Inside, Doctors, Results and in Ellie's instructions, with a test that keeps rejected lines out. `npm test` 263/263, `simulate` 32/32. Screen checks: see the pull request.
+- [x] The same plain wording is in the trail and effect rows of her Sheet; the old wording is in its Changelog tab.
+- [x] My file, My care, the questions list and the check-in summary were read too, and their vague or clever labels changed (for example "To tidy up" is now "Details to check").
+
 ## 2026-12-25: five tabs and trails (D95 to D99)
 
 - [x] Today, Inside, Doctors, Results and Ellie, one job each; the Map is gone. `npm test` 261/261, `simulate` 32/32, `noscroll --self-test` passes, and `noscroll` clean at the seven core sizes and four phones at text scale 1.3.

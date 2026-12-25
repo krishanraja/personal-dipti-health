@@ -25,7 +25,7 @@ const areaOfTitle = t => AREAS.slice(0, -1).find(a => a.re.test(t)) || null;
 
 export const TAG = {
   waiting: { text: 'Waiting', tone: 'wait' },
-  now: { text: 'In hand', tone: 'hand' },
+  now: { text: 'Being looked into', tone: 'hand' },
   better: { text: 'Getting better', tone: 'ok' },
   known: { text: 'Looked after', tone: 'ok' },
   long: { text: 'Long-term', tone: 'ok' },
@@ -71,12 +71,12 @@ export function careAreas(canon = {}, today = new Date().toISOString().slice(0, 
   }).sort((x, y) => (y.now - x.now) || ((x.priority?.n ?? 99) - (y.priority?.n ?? 99)));
 }
 
-// "Three things are in hand this week. Everything else is known and looked after."
+// "Three things are being looked into this week. Everything else is known and looked after."
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five'];
 export function todayLine(canon = {}) {
   const n = (canon.priorities || []).filter(p => p.status !== 'done').length;
   if (!n) return 'Nothing needs you today. Everything in your record is known and looked after.';
-  return `${NUM[n] || n} thing${n === 1 ? ' is' : 's are'} in hand this week. Everything else is known and looked after.`;
+  return `${NUM[n] || n} thing${n === 1 ? ' is' : 's are'} being looked into this week. Everything else is known and looked after.`;
 }
 
 // The story so far for one area: what she, her family or her doctors have

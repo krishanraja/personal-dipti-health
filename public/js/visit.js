@@ -10,7 +10,7 @@ import { drawTest, keepDrawn, shed } from './draw.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const NUM = ['Nothing to take yet.', 'Take this one.', 'Take these two.', 'Take these three.'];
+const NUM = ['Nothing to ask yet.', 'One thing to ask.', 'Two things to ask.', 'Three things to ask.'];
 export const apptLabel = a => [new Date(`${a.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }), a.with].filter(Boolean).join(', ');
 const crumbs = t => `<ol class="f5-crumbs">${t.steps.map(s => `<li class="${s.state}"><b>${esc(s.label)}</b><small>${esc(s.fact)}</small></li>`).join('')}</ol>`;
 const mini = x => (x.trail ? `<span class="f5-mini" aria-hidden="true">${x.trail.steps.map(s => `<i class="${s.state}"></i>`).join('')}</span>` : '<svg class="f5-mini d" aria-hidden="true"></svg>');
@@ -21,7 +21,7 @@ const HEAD = 62, K = 170, C = 2 * (1 - .62 * .25) * Math.sqrt(K);
 let openAt = 0;
 export function mountThree(el, ctx, list = trails(ctx.canon())) {
   const things = visitThings(ctx.canon(), localDay(Date.now()), 3, list);
-  if (!things.length) { el.innerHTML = '<p class="f5-s">Trails and results gather here as they come in.</p>'; return things; }
+  if (!things.length) { el.innerHTML = '<p class="f5-s">Questions for your doctor will show here.</p>'; return things; }
   openAt = Math.min(openAt, things.length - 1);
   el.innerHTML = things.map((x, i) => `<div class="f5-pan"><button type="button" aria-expanded="${i === openAt}" data-pan="${i}"><span>${esc(x.title)}</span>${mini(x)}</button><div class="f5-in"><div class="f5-pic">${pic(x)}</div>${x.ask ? `<p class="f5-ask">${esc(x.ask)}</p>` : ''}</div></div>`).join('');
   const pans = [...el.querySelectorAll('.f5-pan')].map((p, i) => ({ el: p, x: +(i === openAt), v: 0, t: +(i === openAt), inn: p.querySelector('.f5-in'), mini: p.querySelector('.f5-mini') }));
@@ -59,7 +59,7 @@ export function doctorsScreen(root, ctx, nav) {
   const canon = ctx.canon(), appt = nextAppointment(canon);
   root.innerHTML = `<div class="f5 dr5"><header><h1 class="f5-h"></h1><button type="button" class="f5-sub" data-visit>${appt ? esc(apptLabel(appt)) : 'Add your next visit'} ›</button></header>
     <div class="f5-acc"></div><div class="f5-foot"><button type="button" class="f5-btn" data-show>Show my doctor</button></div>
-    <div class="f5-links"><button type="button" data-allclues>Every clue and question</button></div></div>`;
+    <div class="f5-links"><button type="button" data-allclues>See all my questions</button></div></div>`;
   const things = mountThree(root.querySelector('.f5-acc'), ctx);
   root.querySelector('.f5-h').textContent = NUM[things.length];
   root.querySelector('[data-show]').disabled = !things.length;

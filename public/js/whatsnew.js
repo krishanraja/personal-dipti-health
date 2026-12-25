@@ -13,7 +13,7 @@ export const NEWS = [{
   title: 'Five tabs, one job each',
   items: [
     ['sparkle', 'Today', 'Tap the orb and tell me how today is. Around it, each bar is one of your last 14 days.'],
-    ['ask', 'Inside', 'See how one thing in your record may touch another. Each trail ends with the piece that is missing.'],
+    ['ask', 'Inside', 'See how things in your record are linked, with one question at a time to ask your doctor. Tap a name to see what it is linked to.'],
     ['check', 'Doctors and Results', 'What to take to your next visit, as a page you can hand over. Every test sits on its normal range.'],
     ['tidy', 'My file', 'Your record, medicines and appointments are all still there, at the top of the screen.'],
   ],
@@ -28,9 +28,9 @@ export const NEWS = [{
   title: 'Calmer, one thing at a time',
   items: [
     ['sparkle', 'One thing today', 'Today shows one thing at a time, and tells you when you are done for the day.'],
-    ['ask', 'Doctors', 'A new tab with the three things to take to your next visit, your clues and your map.'],
+    ['ask', 'Doctors', 'A new tab with the three things to take to your next visit, and all your questions.'],
     ['check', 'New in your folder', 'When a report or appointment notes reach your folder, I read them. One tap adds the results, or updates your medicine list.'],
-    ['tidy', 'Things have moved', 'Add, a note for a doctor and feedback are in settings. My care is in Record.'],
+    ['tidy', 'Where to find things', 'Add, a note for a doctor and feedback are in settings. My care is in Record.'],
   ],
 }, {
   id: '2026-12-17',
@@ -39,7 +39,7 @@ export const NEWS = [{
     ['sparkle', 'Just talk', 'Tap the big button on Today and say how your day went, in any language. Take as long as you like.'],
     ['check', 'What I heard', 'You see what I picked out before anything is saved. Tap anything to leave it out.'],
     ['star', 'One tap a day', 'A quick question or two each day helps your doctors see the pattern.'],
-    ['ask', 'Clues for your doctors', 'When what you say fits a question your doctors can test, you can add it to your next appointment.'],
+    ['ask', 'Questions for your doctors', 'When what you say may help your doctors, you can add it to your next appointment.'],
   ],
 }, {
   id: '2026-12-08',
@@ -47,7 +47,7 @@ export const NEWS = [{
   items: [
     ['sparkle', 'Ellie looks things up', 'When it helps, Ellie now checks current guidance across the web, then checks it against your record and your medicines.'],
     ['tidy', 'More detail when you want it', 'Under an answer, tap More detail for the fuller picture, everyday things that help, and what to watch for.'],
-    ['star', 'A step ahead', 'Ellie may add one thing worth knowing that you did not ask about.'],
+    ['star', 'One more useful thing', 'Ellie may add one thing worth knowing that you did not ask about.'],
     ['ask', 'Anything new?', 'Ask Ellie "Anything new I should know?" for the latest on your medicines and your priorities.'],
   ],
 }, {

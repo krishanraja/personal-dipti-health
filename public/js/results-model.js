@@ -49,10 +49,10 @@ export function pos(p) {
 }
 
 export function resultsSay(list) {
-  if (!list.length) return { h: 'No numbers yet.', s: 'Add a report and each test lands against its normal range.' };
+  if (!list.length) return { h: 'No numbers yet.', s: 'Add a report to see each test next to its normal range.' };
   const ok = list.filter(t => t.flag === 'ok').length, first = list[0];
   // Which one to look at, never how many are out (D40).
-  return { h: ok === list.length ? (list.length === 1 ? 'Your test is normal.' : 'Every test is normal.') : `${first.name} stands out most.`, s: 'Tap a test for its story.' };
+  return { h: ok === list.length ? (list.length === 1 ? 'Your test is normal.' : 'Every test is normal.') : `Look at ${first.name.replace(/^([^,]+), (.+)$/, (_, a, b) => `${b} (${a.toLowerCase()})`)} first.`, s: 'Tap a test to see more.' };
 }
 
 const gap = p => { const { low, high } = p.range; return high != null && p.value > high ? p.value - high : low != null && p.value < low ? low - p.value : 0; };
