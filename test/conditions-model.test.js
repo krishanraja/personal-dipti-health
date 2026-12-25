@@ -29,8 +29,8 @@ test('links come from interaction rows that name the condition, with everyday la
 });
 
 test('lists of possible causes never become links', () => {
-  // MAP_SYM_TIRED names SYM_TIRED and MED_B, but it is a symptom_attribution row.
-  const l = linksFor(canon, 'SYM_TIRED');
+  // MAP_SYM_FATIGUE names SYM_FATIGUE and MED_B, but it is a symptom_attribution row.
+  const l = linksFor(canon, 'SYM_FATIGUE');
   assert.ok(!l.some(x => x.id === 'MED_B'));
   assert.deepEqual(l.map(x => x.id), ['MED_A', 'COND_EX1']);
 });

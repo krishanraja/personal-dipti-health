@@ -2,6 +2,13 @@
 
 Start with `NOW.md` (state and the one next step), then `README.md`. This file is the dated build log, newest first: each section was true on its date. An open box in an older section is history unless `NOW.md` repeats it.
 
+## 2026-12-25: five tabs and trails (D95 to D99)
+
+- [x] Today, Inside, Doctors, Results and Ellie, one job each; the Map is gone. `npm test` 261/261, `simulate` 32/32, `noscroll --self-test` passes, and `noscroll` clean at the seven core sizes and four phones at text scale 1.3.
+- [x] Trails run against her real record on a private local copy, never committed. That run found the faults in D99.
+- [x] Krish looked and said "Yes merge it all. Add all trails and effects" (25 Dec). The 8 trails and 20 effects go into her Sheet once this is live. Inside also joins a test when an approved effect names one.
+- [ ] **Krish:** the start date of one tablet is unclear in the record; ask Dipti.
+
 ## 2026-12-22 (later still): a short look every run (D94)
 
 - [x] Code.gs `2026-12-22.3`: `pullMail` looks at the last 3 days on each run and at all 60 once a day, so a full mailbox cannot use up Gmail's daily allowance. The emulator can run on a set clock and then honours `newer_than`. `npm test` 240/240, `simulate` 32/32.

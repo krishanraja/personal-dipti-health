@@ -6,13 +6,15 @@ It is built on the design system, architecture and mission of Beside (`krishanra
 
 **What it is here to achieve:** Dipti knows where each of her health priorities stands and what to do next, from her own record, and adds to it herself every week. That is the draft in [docs/NORTH_STAR.md](docs/NORTH_STAR.md); Krish has not confirmed it yet. The latest reading and the one next step are in [NOW.md](NOW.md). Live at https://www.xrds.au.
 
-The tabs are Today, Doctors, Record and Ellie.
+The tabs are Today, Inside, Doctors, Results and Ellie, one job each. Record is behind "My file" at the top of the screen.
 
 ## What it does
 
-- **Today.** A greeting, one large "Talk to me" button (or type instead), and one card at a time in a fixed order: new files in her folder, a run of bad days, a result moving away from its range, a one-tap question, her step, what is due, a detail to check, the check-in. "Not now" sets a card aside for the day, and when nothing is left it says "That's everything for today." On screens 1024 px and wider the same day sits beside "For your next visit".
+- **Today.** One thing to do: tap the orb and say how today is (or type, or tap a check-in). Around it is a ring of her last 14 days, the headline says what they add up to, and one line points at what may matter next. A run of bad days or a new file in her folder takes that line's place. The small things her record needs are in To do. On screens 1024 px and wider her three things for the doctor sit beside it.
+- **Inside.** Trails: an ordered path from one thing in her record to the next, drawn as living ink. Each piece is checked against her latest record: it fits, does not fit, is quiet, or is missing, and the missing one is named. A result that comes back the other way cools the trail. Any single thing can be followed to see what it may touch.
+- **Results.** Every test on its own normal range, furthest out first. A tap tells its story and names the trails it speaks to. The line on top is the test that would tell most.
 - **Talk to me.** She speaks for up to five minutes. What I heard sorts it into feelings, body, tablets and worries; nothing is saved until she taps "Looks right, save it". If the words do not come back, the recording is kept and can be sent again.
-- **Doctors.** Opens on three things to take to her next visit, with Copy for the visit. Behind it: every clue her doctors can test, each with who owns it and what would settle it, and the Map, which starts from how she feels and shows what runs through the same clues.
+- **Doctors.** Up to three things to take to her next visit, each a picture, and "Show my doctor" turns them into one page to hand over or copy. Behind it: every clue, with who owns it and what would settle it.
 - **New in your folder.** Reports and appointment transcripts from her Drive folders, or forwarded by email, are read and shown one file at a time. One tap adds a report's results or updates her list after a doctor's change.
 - **Record.** Priorities, medicines, results, questions, things to clear up, doctors and history. Each section links to its tab in the Sheet.
 - **My care** (from Record). Her conditions grouped into a few areas of the body, each with the person who looks after it and where it stands. What is being looked into now comes first; everything else is known and looked after. Open an area to see each condition in plain words, and open a condition for what it is and what it is linked to in her record (the research pack's map, medicines first).

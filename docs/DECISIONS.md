@@ -2,6 +2,18 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
+## 2026-12-25: five tabs, one job each, and trails (D95 to D99)
+
+Krish: "Dipti should be able to use each screen for one clear action and then have genuine insight", "bring clues and breadcrumb trails", and "Insight, not just data."
+
+| # | Decision | By | Why / carry-forward |
+|---|---|---|---|
+| D95 | Five tabs: Today, Inside, Doctors, Results, Ellie. Record, My care, feedback and Add stay, behind "My file" and settings. Today's card queue becomes To do. Replaces the four tabs and the Today queue (D77, D87) | Krish approved the mock | One tab does one job, and adding something herself is the largest thing on the first screen |
+| D96 | Inside replaces the Map (D84); `map.js`, `map-model.js` and their styles are gone. Its links come from interaction rows, her own days, or an approved effect. Lists of possible causes still never make links (D13) | Krish approved the mock | He asked for connection over bodily accuracy: ink for how things join, a body only where a part is involved |
+| D97 | Trails (`trails-model.js`) are the spine of Today, Inside, Doctors, Results and Ellie. Each piece is read from her record every time. The missing piece is named, what does not fit is shown, and a trail can cool. Pieces are counted, never scored as a risk (D79), and no trail says one thing caused another | Krish asked; Claude, the rules | A trail that can only get warmer is flattery. The feeling a clue names first always shows, noted or not |
+| D98 | Evidence rows of kind `trail` and `effect` are written only after Krish approves them. Until there are any, trails are read from the clue rows she already has | Krish | They are about her health, so he sees each before she does. The rows stay in her Sheet, never in this public repository |
+| D99 | A test the app cannot look up is left out of a trail; "No result in your record" is said only for one it can. A trail may carry its own line (`LAB_X:<75`) where the lab's normal range is not the question. A feeling is counted against the days she noted | Claude, from running the trails on her record | The invented record hid three false lines: a test called not done when it was, a result read as settled when it was not, and a count over 14 days when few were noted |
+
 ## 2026-12-22 (later still): a short look every run, a long look once a day (D94)
 
 | # | Decision | By | Why / carry-forward |

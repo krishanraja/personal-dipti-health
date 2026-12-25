@@ -3,6 +3,7 @@
 // sorted into "What I heard" (api/hear.js), and nothing is saved until she
 // taps "Looks right, save it". Red-flag rules run on her words first.
 // Her words are kept on the phone until they are saved, so they are never lost.
+import { mountOrb } from './orb.js';
 import { canRecord, startRecording, transcribeBlob } from './recorder.js';
 import { dotNumber, dotRow } from './dots.js';
 import { clueForNote } from './clues-model.js';
@@ -19,7 +20,6 @@ const CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M1
 const SMALL_TICK = '✓ ';
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>';
 const top = chip => `<div class="talk-top"><button class="bd-round" data-x aria-label="Close">${CLOSE}</button>${chip}</div>`;
-const COLS = 28, ROWS = 9;
 
 let ctx, layer;
 const fmt = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -48,18 +48,18 @@ export async function openTalk(context, { typed = false } = {}) {
 }
 
 function listenFlow() {
-  let rec = null, timer = 0, levels = Array(COLS).fill(0), last = 0;
+  let rec = null, timer = 0, last = 0;
   open(`<div class="talk-in">
       ${top('<span class="bd-chip"><i></i><span data-state>Getting ready</span></span>')}
       <div class="listen-head"><div><p class="bd-kick">Talk to me</p><p class="bd-t19">Take your time.</p></div><span data-t>${dotNumber('0:00', { d: 4, gap: 1.8, space: 6 })}</span></div>
-      <div class="eq" aria-hidden="true">${Array.from({ length: COLS }, () => `<span>${'<b></b>'.repeat(ROWS)}</span>`).join('')}</div>
+      <div class="talk-orb"><div class="vs-voice-orb" data-manual><button class="vs-voice-orb-orb" type="button" data-done aria-label="I'm done"><canvas class="vs-voice-orb-canvas" aria-hidden="true"></canvas><span class="vs-voice-orb-fallback"></span><span class="orbin">Done</span></button></div></div>
       <p class="listen-say">Tell me about today, however it comes out: how you feel, what hurts, what you did, what is on your mind.</p>
       <p class="bd-p13 listen-hint">Any language is fine. Nothing is saved until you check it.</p>
       <div class="talk-foot"><button class="bd-btn" data-pause>Pause</button><button class="bd-btn" data-type>Type</button><button class="bd-btn ink" data-done>I'm done</button></div>
     </div>`, l => {
-    const eq = [...l.querySelectorAll('.eq span')];
-    const draw = () => eq.forEach((c, i) => { const h = Math.round(levels[i] * ROWS); [...c.children].forEach((b, j) => b.classList.toggle('on', j < h)); });
-    const stop = () => { clearInterval(timer); rec?.stop?.(); };
+    const orb = mountOrb(l.querySelector('.vs-voice-orb'));
+    orb?.setState?.('listening');
+    const stop = () => { orb?.destroy?.(); clearInterval(timer); rec?.stop?.(); };
     l.querySelector('[data-x]').onclick = () => { stop(); close(); };
     l.querySelector('[data-type]').onclick = () => { stop(); typeFlow(); };
     l.querySelector('[data-pause]').onclick = () => {
@@ -72,15 +72,15 @@ function listenFlow() {
     const done = async () => {
       if (!rec) return;
       clearInterval(timer);
-      const r = rec; rec = null;
+      const r = rec; rec = null; orb?.destroy?.();
       const blob = await r.stop();
       if (r.silent()) { ctx.toast("I couldn't hear anything. Try again a little closer, or type it."); return listenFlow(); }
       sendFlow(blob);
     };
-    l.querySelector('[data-done]').onclick = done;
+    l.querySelectorAll('[data-done]').forEach(b => { b.onclick = done; });
     startRecording({
       maxMs: 300000,
-      onLevel: v => { const now = performance.now(); if (now - last > 90) { last = now; levels = [...levels.slice(1), Math.min(1, v * 1.4)]; draw(); } },
+      onLevel: v => { const now = performance.now(); if (now - last > 90) { last = now; orb?.setLevel?.(Math.min(1, v * 1.4)); } },
       onAutoStop: done,
     }).then(r => {
       rec = r;

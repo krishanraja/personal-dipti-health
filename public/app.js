@@ -13,6 +13,8 @@ import { mountFeedback, feedbackFrom } from '/js/feedback.js';
 import { mountConsole, openConsole } from '/js/console.js';
 import { openProgress } from '/js/progress.js';
 import { mountClues, refreshClues, cluesHome, cluesOpen } from '/js/clues.js';
+import { mountInside, refreshInside, showInside, insideHome, insideOpen } from '/js/inside.js';
+import { mountResults, refreshResults, showResults } from '/js/results.js';
 
 /* ---------------- tiny helpers ---------------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -90,7 +92,7 @@ const splash = (() => {
   return { hide };
 })();
 
-function refreshAll() { refreshToday(); refreshClues(); refreshRecord(); refreshConditions(); refreshChat(); sheetLink(); }
+function refreshAll() { refreshToday(); refreshClues(); refreshInside(); refreshResults(); refreshRecord(); refreshConditions(); refreshChat(); sheetLink(); }
 function sheetLink() {
   const a = $('#sheetLink'), url = canon?.sheetUrl;
   a.hidden = !url; if (url) a.href = url;
@@ -263,7 +265,7 @@ async function boot() {
   // The phone's tab says her name alone (five tabs fit at 320 px); wide screens keep "Ask".
   document.querySelectorAll('[data-ask-label]').forEach(s => { s.textContent = s.closest('.nav') ? DOCTOR.first : `Ask ${DOCTOR.first}`; });
   $('#login').hidden = true; $('#app').hidden = false;
-  buildToday(); mountClues($('#clues'), ctx()); buildRecord(); buildConditions(); buildChat(); mountFeedback($('#fb'), ctx()); mountConsole(ctx());
+  buildToday(); mountClues($('#clues'), ctx()); mountInside($('#inside'), ctx()); mountResults($('#results'), ctx()); buildRecord(); buildConditions(); buildChat(); mountFeedback($('#fb'), ctx()); mountConsole(ctx());
   // The evening reminder's link (?checkin=1) opens the check-in straight away.
   const wantsCheckin = new URLSearchParams(location.search).get('checkin') === '1';
   if (wantsCheckin) history.replaceState(null, '', location.pathname);
@@ -281,17 +283,33 @@ document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', 
   if (b.dataset.go === 'record' && b.hasAttribute('aria-current')) recordHome();
   if (b.dataset.go === 'conditions' && b.hasAttribute('aria-current')) conditionsHome();
   if (b.dataset.go === 'clues' && b.hasAttribute('aria-current')) cluesHome();
+  if (b.dataset.go === 'inside' && b.hasAttribute('aria-current')) insideHome();
   go(b.dataset.go);
 }));
 function go(name) {
-  if (!['today', 'clues', 'record', 'conditions', 'ask', 'feedback'].includes(name)) name = 'today';
+  if (!['today', 'inside', 'clues', 'results', 'record', 'conditions', 'ask', 'feedback'].includes(name)) name = 'today';
   if (name === 'feedback') feedbackFrom(store.get('view', 'today'));
   store.set('view', name);
   document.body.dataset.view = name;
   document.querySelectorAll('.view').forEach(v => { v.hidden = v.dataset.view !== name; });
   document.querySelectorAll('[data-go]').forEach(b => { if (b.dataset.go === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  // A view is measured when it is drawn, so these draw as they are shown.
+  if (name === 'inside') showInside();
+  if (name === 'results') showResults();
+  if (name === 'clues') refreshClues();
   if (name === 'ask') showChat();
+  moveNav();
   requestAnimationFrame(fitAll);
+}
+
+// The pill behind the current tab: each edge has its own pace, so it stretches
+// on the way (vs-tab-indicator).
+function moveNav() {
+  const nav = $('.nav'), on = nav?.querySelector('[aria-current]'), ind = nav?.querySelector('.nav-ind');
+  if (!ind) return;
+  ind.hidden = !on; if (!on) return;
+  const l = on.offsetLeft, r = nav.clientWidth - l - on.offsetWidth, was = parseFloat(ind.style.left);
+  ind.classList.toggle('fwd', l > was); ind.style.left = `${l}px`; ind.style.right = `${r}px`;
 }
 
 // Shrink text until a no-scroll box fits. Lists that are meant to scroll do not use this.
@@ -317,7 +335,7 @@ function fitAll() { document.querySelectorAll('.view:not([hidden]) .fit').forEac
 document.fonts?.ready.then(() => requestAnimationFrame(fitAll)); // text measures differently once fonts load
 let wasWide = isWide();
 addEventListener('resize', () => {
-  requestAnimationFrame(fitAll);
+  requestAnimationFrame(fitAll); requestAnimationFrame(moveNav);
   if (isWide() !== wasWide) { wasWide = isWide(); refreshToday(); refreshConditions(); }
 });
 
@@ -359,7 +377,7 @@ function listen(onText, onState) {
 
 /* ---------------- views ---------------- */
 function openAsk(text) { go('ask'); sendToChat(text); }
-const ctx = () => ({ think: () => api('/api/think', { method: 'POST', body: {}, timeout: 90000 }), hear: text => api('/api/hear', { method: 'POST', body: { text }, timeout: 60000 }), openConsole: k => openConsole(k), openProgress: () => openProgress(ctx()), share, canon: () => canon, session: () => session, me, who, save, addNote, toast, fit, listen, openSheet, openAsk, go, isWide, shareBrief, recordSpoke, factFlow, refresh: () => refreshAll(), openCondition: id => { go('conditions'); openCondition(id); }, doctors: sc => { go('clues'); cluesOpen(sc); }, reload: () => loadCanon(), addPhoto: () => { go('ask'); photoToChat(); } });
+const ctx = () => ({ think: () => api('/api/think', { method: 'POST', body: {}, timeout: 90000 }), hear: text => api('/api/hear', { method: 'POST', body: { text }, timeout: 60000 }), openConsole: k => openConsole(k), openProgress: () => openProgress(ctx()), share, canon: () => canon, session: () => session, me, who, save, addNote, toast, fit, listen, openSheet, openAsk, go, isWide, shareBrief, recordSpoke, factFlow, refresh: () => refreshAll(), openCondition: id => { go('conditions'); openCondition(id); }, doctors: sc => { go('clues'); cluesOpen(sc); }, inside: o => { insideOpen(o); go('inside'); }, reload: () => loadCanon(), addPhoto: () => { go('ask'); photoToChat(); } });
 function buildToday() { mountToday($('#today'), ctx()); }
 function buildRecord() { mountRecord($('#rec'), ctx()); }
 function buildConditions() { mountConditions($('#conds'), ctx()); }

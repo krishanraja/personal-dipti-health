@@ -9,6 +9,15 @@ const KEEP_DAYS = 14;
 
 // Newest first. Plain words, about what she will see.
 export const NEWS = [{
+  id: '2026-12-25',
+  title: 'Five tabs, one job each',
+  items: [
+    ['sparkle', 'Today', 'Tap the orb and tell me how today is. Around it, each bar is one of your last 14 days.'],
+    ['ask', 'Inside', 'See how one thing in your record may touch another. Each trail ends with the piece that is missing.'],
+    ['check', 'Doctors and Results', 'What to take to your next visit, as a page you can hand over. Every test sits on its normal range.'],
+    ['tidy', 'My file', 'Your record, medicines and appointments are all still there, at the top of the screen.'],
+  ],
+}, {
   id: '2026-12-19',
   title: 'Send a report by email',
   items: [

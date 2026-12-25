@@ -4,12 +4,11 @@
 // order she has felt them (the Sheet's order on a quiet fortnight). Shared
 // by the Doctors tab and the right column of Today on a wide screen. Pure.
 import { top } from './picture-model.js';
-import { cluesList } from './clues-model.js';
+import { trails } from './trails-model.js';
+import { rivers } from './results-model.js';
 import { resultThing } from './now-model.js';
 import { localDay } from './dipti-model.js';
 
-// Names and the parts of a line keep together: "Dr Sample" never splits.
-const keep = s => String(s || '').replace(/ /g, '\u00a0');
 const MONTH = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
 
 // The first result moving away from its range, with its points.
@@ -28,19 +27,21 @@ export function movedMost(canon, today = localDay(Date.now())) {
   };
 }
 
-// Up to three things to take: { kind, key, title, sub, ask, owner }.
-export function visitThings(canon, today = localDay(Date.now()), n = 3) {
+// Up to three things to take: { kind, key, title, fact, ask, owner, test, trail }.
+// A cooled trail stays home; one whose pieces already fit comes first.
+export function visitThings(canon, today = localDay(Date.now()), n = 3, list = trails(canon, today)) {
   const out = [];
   const m = movedMost(canon, today);
   const r = m ? resultThing(m.x) : null;
   if (r) {
-    const doctor = r.askWhom === 'her doctor' ? '' : r.askWhom;
+    const test = rivers(canon.testResults || []).find(t => t.key && r.id === `result:${t.key}`) || null;
     const how = String(m.x.title).replace(/^[^:]+:\s*/, '');
-    out.push({ kind: 'result', key: r.id, title: r.title.replace(/ on [^.]+\.$/, '').replace(/\.$/, ''), sub: [`${m.label} ${m.figure}${m.when ? ` on ${m.when}` : ''}, ${how}`, keep(doctor)].filter(Boolean).join(' · '), ask: r.ask, owner: r.askWhom });
+    out.push({ kind: 'result', key: r.id, title: r.title.replace(/ on [^.]+\.$/, '').replace(/\.$/, ''), fact: `${m.label} ${m.figure}${m.when ? ` on ${m.when}` : ''}, ${how}.`, ask: r.ask, owner: r.askWhom, test });
   }
-  for (const c of cluesList(canon, today)) {
+  for (const t of list) {
     if (out.length >= n) break;
-    out.push({ kind: 'clue', key: c.key, title: c.title, sub: [c.latest ? c.latest.line : c.test, keep(c.owner)].filter(Boolean).join(' · '), ask: c.ask, owner: c.owner });
+    if (t.heat === 'cooled') continue;
+    out.push({ kind: 'trail', key: t.id, title: t.title, fact: t.steps.filter(s => s.state !== 'quiet').map(s => `${s.label}: ${s.fact}`).join('. ') + '.', ask: t.ask, owner: t.owner, trail: t });
   }
   return out.slice(0, n);
 }
@@ -48,5 +49,5 @@ export function visitThings(canon, today = localDay(Date.now()), n = 3) {
 // The note she copies for the visit.
 export function visitText(things, appt) {
   const head = appt ? `For my visit on ${appt.date}${appt.with ? ' with ' + appt.with : ''}:` : 'For my next visit:';
-  return [head, ...things.map((t, i) => `${i + 1}. ${t.ask || t.title}`)].join('\n');
+  return [head, ...things.map((t, i) => `${i + 1}. ${[t.title, t.fact, t.ask].filter(Boolean).map(x => (/[.?!]$/.test(x) ? x : `${x}.`)).join(' ')}`)].join('\n');
 }
