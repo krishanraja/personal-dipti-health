@@ -1,6 +1,7 @@
 // Pure data shaping for the record and the dashboard: priorities, medicines
 // side by side with the prescription, questions grouped by doctor, and the
 // history timeline. No DOM; unit tested.
+import { plainTest } from './test-names.js';
 import { dateKey, fmtDate } from './metrics.js';
 import { noteData, noteSummary, SYMPTOMS, TAGS } from './dipti-model.js';
 
@@ -47,7 +48,7 @@ const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return
 // Timeline events, newest first. Test rows by an automated tester are hidden.
 export function historyEvents(canon) {
   const ev = [];
-  for (const r of canon?.testResults || []) ev.push({ key: dateKey(r.date), ts: '', kind: 'result', title: r.test, detail: clip(r.result, 60) });
+  for (const r of canon?.testResults || []) ev.push({ key: dateKey(r.date), ts: '', kind: 'result', title: plainTest(r.test), detail: clip(r.result, 60) });
   const concerns = new Map();
   for (const n of canon?.notes || []) {
     if (n.by === 'claude-test') continue;

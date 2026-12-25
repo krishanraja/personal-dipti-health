@@ -54,27 +54,27 @@ export function readRange(range) {
 // what it is, and why it is being watched. Never a diagnosis.
 export const MEASURES = {
   cortisol: {
-    re: /cortisol/i, label: 'Morning cortisol', short: 'Cortisol', unit: 'µg/dL', range: { low: 6.6, high: 22.6 },
+    re: /cortisol/i, label: 'Morning cortisol (your body’s own steroid)', short: 'Cortisol', unit: 'µg/dL', range: { low: 6.6, high: 22.6 },
     plain: 'The body\'s own steroid. Long-term steroid tablets switch it down, so a low result can be expected; it matters most during illness, or before any change to the steroid dose.',
   },
   ggt: {
-    re: /\bGGT\b|gamma/i, label: 'GGT (liver enzyme)', short: 'GGT', unit: 'U/L', range: { low: 5, high: 38 },
-    plain: 'A liver enzyme. The trend over several tests matters more than any one reading.',
+    re: /\bGGT\b|gamma/i, label: 'GGT (a liver test)', short: 'GGT', unit: 'U/L', range: { low: 5, high: 38 },
+    plain: 'A liver test. The trend over several tests matters more than any one reading.',
   },
   alt: {
-    re: /\bALT\b|SGPT/i, label: 'ALT (liver enzyme)', short: 'ALT', unit: 'U/L', range: null,
-    plain: 'Another liver enzyme. Read it alongside GGT and the other liver tests.',
+    re: /\bALT\b|SGPT/i, label: 'ALT (a liver test)', short: 'ALT', unit: 'U/L', range: null,
+    plain: 'Another liver test. Doctors look at it together with GGT.',
   },
   hba1c: {
-    re: /hba1c/i, label: 'HbA1c (3-month sugar)', short: 'HbA1c', unit: '%', range: { low: 4.2, high: 5.7 },
+    re: /hba1c/i, label: 'HbA1c (your average blood sugar)', short: 'HbA1c', unit: '%', range: { low: 4.2, high: 5.7 },
     plain: 'Average blood sugar over about three months.',
   },
   homocysteine: {
-    re: /homocyst/i, label: 'Homocysteine', short: 'Homocysteine', unit: 'µmol/L', range: { low: 3.7, high: 13.9 },
-    plain: 'A blood marker linked to B vitamins. If it stays high, it is a question for the doctor, not an emergency.',
+    re: /homocyst/i, label: 'Homocysteine (tied to B vitamins)', short: 'Homocysteine', unit: 'µmol/L', range: { low: 3.7, high: 13.9 },
+    plain: 'A blood test tied to B vitamins. If it stays high, it is a question for the doctor, not an emergency.',
   },
   ferritin: {
-    re: /ferritin/i, label: 'Ferritin (iron stores)', short: 'Ferritin', unit: 'ng/mL', range: { low: 10, high: 291 },
+    re: /ferritin/i, label: 'Ferritin (your iron stores)', short: 'Ferritin', unit: 'ng/mL', range: { low: 10, high: 291 },
     plain: 'Iron stores. Low iron can add to tiredness.',
   },
   vitd: {
@@ -82,7 +82,7 @@ export const MEASURES = {
     plain: 'Vitamin D level. Low levels are common and easy to treat.',
   },
   ldl: {
-    re: /\bLDL\b/i, label: 'LDL cholesterol', short: 'LDL', unit: 'mg/dL', range: null,
+    re: /\bLDL\b/i, label: 'LDL (the “bad” cholesterol)', short: 'LDL', unit: 'mg/dL', range: null,
     plain: 'The "bad" cholesterol. Lower is better for the heart.',
   },
 };

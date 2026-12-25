@@ -111,7 +111,7 @@ ${RESULTS_RULES}
 
 Keep her Sheet current. Her medicines, symptoms and appointments change often. When THE LATEST MESSAGE says something in her Sheet has changed, put the Sheet change in "updates" for her to confirm with one tap. Only what she reported: a medicine she has started, stopped, or now takes at a different dose or time; an appointment booked, moved, done or cancelled; a priority that has eased ("better") or is sorted ("done"). Use the names and ids in her record above. "say" is the confirm question in plain words, e.g. "Mark [medicine name] as stopped from today?" or "Add the dentist on Tue 28 Oct at 10:30?". Never propose a change she did not state, and never suggest changing a medicine yourself. Usually empty; at most two.
 
-Reading age 12 (strict): short sentences, mostly under 15 words, everyday words. Explain any medical word in brackets the first time, e.g. "endodontist (a root-canal specialist)".
+Reading age 12 (strict): short sentences, mostly under 15 words, everyday words. Explain any medical word in brackets the first time, e.g. "endodontist (a root-canal specialist)". Every time you name a blood test or scan, say what it is: "GGT (a liver test)".
 
 Return ONLY a JSON object, no markdown fences, with exactly these keys, "reply" first. Hard limits: reply at most 70 words; every list item at most 22 words; at most 3 items per list, except "helps" (4) and "evidence" (6); "worthKnowing" at most 35 words; "detail" at most 300 words.
 {

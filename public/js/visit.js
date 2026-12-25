@@ -2,6 +2,7 @@
 // take, each a picture, one open at a time; one button turns them into a page
 // to hand over. A thing is a trail (its pieces in order) or the result that
 // moved most (its line against the normal range). visit-model.js chooses.
+import { whatOf, under } from './test-names.js';
 import { visitThings, visitText } from './visit-model.js';
 import { nextAppointment } from './facts-model.js';
 import { localDay } from './dipti-model.js';
@@ -12,7 +13,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const NUM = ['Nothing to ask yet.', 'One thing to ask.', 'Two things to ask.', 'Three things to ask.'];
 export const apptLabel = a => [new Date(`${a.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }), a.with].filter(Boolean).join(', ');
-const crumbs = t => `<ol class="f5-crumbs">${t.steps.map(s => `<li class="${s.state}"><b>${esc(s.label)}</b><small>${esc(s.fact)}</small></li>`).join('')}</ol>`;
+const crumbs = t => `<ol class="f5-crumbs">${t.steps.map(s => `<li class="${s.state}"><b>${esc(s.label)}${under(whatOf(s.id, s.label))}</b><small>${esc(s.fact)}</small></li>`).join('')}</ol>`;
 const mini = x => (x.trail ? `<span class="f5-mini" aria-hidden="true">${x.trail.steps.map(s => `<i class="${s.state}"></i>`).join('')}</span>` : '<svg class="f5-mini d" aria-hidden="true"></svg>');
 const pic = x => (x.trail ? crumbs(x.trail) : '<svg aria-hidden="true"></svg>');
 

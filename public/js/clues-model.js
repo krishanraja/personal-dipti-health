@@ -129,12 +129,12 @@ export function clueForNote(canon, heard, today = localDay(Date.now())) {
 // that would. General wording only; her own facts stay in the Sheet row.
 export const CLUE_META = {
   HYP_SODIUM: { title: 'Is your blood salt low?', owner: 'GP', test: 'A sodium blood test' },
-  HYP_ADRENAL: { title: 'Is your steroid dose too low?', owner: 'Endocrinologist', test: 'A morning cortisol test, and a steroid card' },
+  HYP_ADRENAL: { title: 'Is your steroid dose too low?', owner: 'Endocrinologist', test: 'A morning blood test of your own steroid (cortisol), and a steroid card' },
   HYP_SEDATION: { title: 'Are your tablets together making you sleepy?', owner: 'Psychiatrist', test: 'One review of all your sleepy tablets' },
-  HYP_MYOPATHY: { title: 'Are steroids weakening your legs?', owner: 'Rheumatologist', test: 'A strength check and a CK blood test' },
+  HYP_MYOPATHY: { title: 'Are steroids weakening your legs?', owner: 'Rheumatologist', test: 'A strength check, and a muscle blood test (CK)' },
   HYP_SENSITISATION: { title: 'Are your nerves making the pain feel stronger?', owner: 'Orofacial pain specialist', test: 'A face-pain specialist exam' },
   HYP_BRUXISM: { title: 'Could teeth grinding be hurting your tooth?', owner: 'Dentist', test: 'A jaw check, and a night guard' },
-  HYP_RLS: { title: 'Are your legs restless at night?', owner: 'GP', test: 'Ferritin and iron saturation' },
+  HYP_RLS: { title: 'Are your legs restless at night?', owner: 'GP', test: 'A blood test of your iron stores (ferritin)' },
   HYP_OSA: { title: 'Is your breathing at night getting worse?', owner: 'Sleep physician', test: 'A home sleep test' },
   HYP_MOOD: { title: 'Is low mood part of the tiredness?', owner: 'Psychiatrist', test: 'A short mood check every two weeks' },
   HYP_HCQPIG: { title: 'Is a tablet darkening your skin?', owner: 'Dermatologist', test: 'A skin check' },

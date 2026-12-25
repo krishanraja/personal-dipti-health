@@ -1,6 +1,7 @@
 // Ellie's pictures (five tabs, 25 Dec 2026): when a question is about something
 // her days or tests can show, the picture comes first and the words after. Only
 // drawn from numbers in her record, and only when there are enough of them.
+import { whatOf, plainTest, under } from './test-names.js';
 import { dayRows, trendOf, ENOUGH } from './today-model.js';
 import { rivers, namedTest } from './results-model.js';
 import { trails } from './trails-model.js';
@@ -20,9 +21,9 @@ export function pictureFor(canon, ask) {
   }
   // A clue she asks about by name is drawn as its trail.
   const t = trails(canon).find(x => q.includes(x.title.toLowerCase().replace(/\?$/, '')));
-  if (t) return { kind: 'trail', title: t.say, html: `<ol class="f5-crumbs">${t.steps.map(s => `<li class="${s.state}"><b>${esc(s.label)}</b><small>${esc(s.fact)}</small></li>`).join('')}</ol>` };
+  if (t) return { kind: 'trail', title: t.say, html: `<ol class="f5-crumbs">${t.steps.map(s => `<li class="${s.state}"><b>${esc(s.label)}${under(whatOf(s.id, s.label))}</b><small>${esc(s.fact)}</small></li>`).join('')}</ol>` };
   const test = namedTest(rivers(canon.testResults || []), q);
-  if (test) return { kind: 'test', title: `${test.name}, against normal`, draw: s => drawTest(s, test) };
+  if (test) return { kind: 'test', title: `${plainTest(test.name)}, next to its normal range`, draw: s => drawTest(s, test) };
   if (/tired|fatigue|exhaust|energy/.test(q) && enough(rows, 'tired')) return { kind: 'nights', title: 'Tiredness, last 14 days', draw: s => nightBars(s, rows) };
   if (/tooth|teeth/.test(q) && enough(rows, 'tooth')) return { kind: 'line', title: 'Tooth, last 14 days', draw: s => dayLine(s, rows, 'tooth') };
   if (/tummy|stomach|belly/.test(q) && enough(rows, 'tummy')) return { kind: 'line', title: 'Tummy, last 14 days', draw: s => dayLine(s, rows, 'tummy') };

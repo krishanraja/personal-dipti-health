@@ -3,9 +3,10 @@
 // her lab's own; a test without one is never placed or called normal. Wording
 // stays with where a result is: closer to the range is still outside it, so
 // nothing out of range is ever called better (18 Dec). Pure.
+import { whatIs } from './test-names.js';
 import { MEASURES, measureOf, readValue, readRange, dateKey, flag, fmtDate } from './metrics.js';
 
-const EVERY = { ggt: 'Liver, GGT', alt: 'Liver, ALT', hba1c: 'Sugar', vitd: 'Vitamin D', ferritin: 'Iron stores', ldl: 'Cholesterol', cortisol: 'Cortisol', homocysteine: 'Homocysteine' };
+const EVERY = { ggt: 'GGT', alt: 'ALT', hba1c: 'HbA1c', vitd: 'Vitamin D', ferritin: 'Ferritin', ldl: 'LDL cholesterol', cortisol: 'Cortisol', homocysteine: 'Homocysteine' };
 const tidy = t => String(t || '').replace(/\s*\(.*?\)\s*/g, ' ').split(/[,;:]/)[0].replace(/\s+/g, ' ').trim();
 const isNumber = r => /^\s*[<>]?\s*=?\s*-?\d+(\.\d+)?\s*(?![\d.]*\s*(x|×|-|to)\s*\d)/i.test(String(r || ''));
 const unitOf = r => String(r || '').replace(/^\s*[<>]?\s*=?\s*-?[\d,.]+\s*/, '').split(/[(;,]/)[0].trim();
@@ -52,7 +53,7 @@ export function resultsSay(list) {
   if (!list.length) return { h: 'No numbers yet.', s: 'Add a report to see each test next to its normal range.' };
   const ok = list.filter(t => t.flag === 'ok').length, first = list[0];
   // Which one to look at, never how many are out (D40).
-  return { h: ok === list.length ? (list.length === 1 ? 'Your test is normal.' : 'Every test is normal.') : `Look at ${first.name.replace(/^([^,]+), (.+)$/, (_, a, b) => `${b} (${a.toLowerCase()})`)} first.`, s: 'Tap a test to see more.' };
+  return { h: ok === list.length ? (list.length === 1 ? 'Your test is normal.' : 'Every test is normal.') : `Look at ${first.name} first.`, s: ok === list.length || !whatIs(first.name) ? 'Tap a test to see more.' : `${first.name} is ${whatIs(first.name)}. Tap a test to see more.` };
 }
 
 const gap = p => { const { low, high } = p.range; return high != null && p.value > high ? p.value - high : low != null && p.value < low ? low - p.value : 0; };
@@ -62,7 +63,7 @@ export function storyLine(t) {
   const side = t.flag === 'high' ? 'Above the normal range' : 'Below the normal range';
   if (!prev) return `${side}.`;
   const m = gap(last) - gap(prev);
-  return m > 0 ? `${side}, further out than last time.` : m < 0 ? `${side}, closer than last time.` : `${side}, same as last time.`;
+  return m > 0 ? `${side}, further from normal than last time.` : m < 0 ? `${side}, closer to normal than last time.` : `${side}, same as last time.`;
 }
 export const rangeText = r => (r.low != null && r.high != null ? `${r.low} to ${r.high}` : r.high != null ? `below ${r.high}` : `above ${r.low}`);
 export const questionFor = t => `My ${/^[A-Z][a-z]/.test(t.name) ? t.name.charAt(0).toLowerCase() + t.name.slice(1) : t.name} test was ${t.last.text}${t.last.unit ? ' ' + t.last.unit : ''} on ${fmtDate(t.last.date)}. Normal is ${rangeText(t.last.range)}. What should we do about it?`;
