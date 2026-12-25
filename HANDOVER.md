@@ -4,7 +4,7 @@ Start with `NOW.md` (state and the one next step), then `README.md`. This file i
 
 ## 2026-12-25 (later): plain words and smooth travel on Inside (D100, D101)
 
-- [x] Wording rewritten on Today, Inside, Doctors, Results and in Ellie's instructions, with a test that keeps rejected lines out. `npm test` 263/263, `simulate` 32/32. Screen checks: see the pull request.
+- [x] Wording rewritten on Today, Inside, Doctors, Results and in Ellie's instructions, with a test that keeps rejected lines out. `npm test` 263/263, `simulate` 32/32. `noscroll` is clean at the seven core sizes and four phones at text scale 1.3.
 - [x] The same plain wording is in the trail and effect rows of her Sheet; the old wording is in its Changelog tab.
 - [x] My file, My care, the questions list and the check-in summary were read too, and their vague or clever labels changed (for example "To tidy up" is now "Details to check").
 

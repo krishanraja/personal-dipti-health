@@ -129,7 +129,7 @@ export function clueForNote(canon, heard, today = localDay(Date.now())) {
 // that would. General wording only; her own facts stay in the Sheet row.
 export const CLUE_META = {
   HYP_SODIUM: { title: 'Is your blood salt low?', owner: 'GP', test: 'A sodium blood test' },
-  HYP_ADRENAL: { title: 'Is your steroid dose too low now?', owner: 'Endocrinologist', test: 'A morning cortisol test, and a steroid card' },
+  HYP_ADRENAL: { title: 'Is your steroid dose too low?', owner: 'Endocrinologist', test: 'A morning cortisol test, and a steroid card' },
   HYP_SEDATION: { title: 'Are your tablets together making you sleepy?', owner: 'Psychiatrist', test: 'One review of all your sleepy tablets' },
   HYP_MYOPATHY: { title: 'Are steroids weakening your legs?', owner: 'Rheumatologist', test: 'A strength check and a CK blood test' },
   HYP_SENSITISATION: { title: 'Are your nerves making the pain feel stronger?', owner: 'Orofacial pain specialist', test: 'A face-pain specialist exam' },

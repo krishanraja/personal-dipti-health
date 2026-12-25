@@ -269,7 +269,11 @@ function paint(t) {
   const els = $('.in-nds').children;
   slots.forEach((n, i) => {
     F.N.set([where[i].x, where[i].y, Math.max(.004, n.r)], i * 3); F.K.set([n.rose, n.lit, n.me], i * 3);
-    if (n.id && !n.bye) for (const e of els) if (e.dataset.n === n.id && !e.classList.contains('bye')) e.style.transform = `translate(${w / 2 + where[i].x * h}px,${where[i].y * h}px) translate(-50%,-50%)`;
+    if (n.id && !n.bye) for (const e of els) if (e.dataset.n === n.id && !e.classList.contains('bye')) {
+      // A name stays whole inside the picture, however long it is or large the text.
+      const hw = e.offsetWidth / 2 + 3, hh = e.offsetHeight / 2 + 3, x = w / 2 + where[i].x * h, y = where[i].y * h;
+      e.style.transform = `translate(${hw * 2 > w ? w / 2 : Math.max(hw, Math.min(w - hw, x))}px,${Math.max(hh, Math.min(h - hh, y))}px) translate(-50%,-50%)`;
+    }
   });
   wires.forEach((x, i) => {
     if (!x.key || x.a < 0 || x.b < 0) { F.A.set([9, 9, 0], i * 3); F.B.set([9.1, 9, 0], i * 3); F.C.set([9.05, 9, .001], i * 3); return; }
@@ -310,7 +314,7 @@ function rows(t) {
 function foot(t) {
   const onList = t?.ask && (ctx.canon().questions || []).some(q => q.question === t.ask && q.status !== 'answered');
   $('.in-foot').innerHTML = t
-    ? `<button class="f5-btn lite" data-next ${list.length < 2 ? 'disabled' : ''} aria-label="Next question, ${at + 1} of ${list.length}">Next question</button><button class="f5-btn" data-why>${onList ? 'On your list ✓' : 'What to ask'}</button>`
+    ? `<button class="f5-btn lite" data-next ${list.length < 2 ? 'disabled' : ''} aria-label="Next question, ${at + 1} of ${list.length}">Next</button><button class="f5-btn" data-why>${onList ? 'On your list ✓' : 'What to ask'}</button>`
     : `${list.length ? '<button class="f5-btn lite" data-trails>Questions</button>' : ''}<button class="f5-btn" data-choose ${g.nodes.size ? '' : 'disabled'}>Choose another</button>`;
 }
 

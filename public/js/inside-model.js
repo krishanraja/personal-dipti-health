@@ -76,7 +76,7 @@ export function feltDays(canon, today = localDay(Date.now()), n = WINDOW) {
 // Everyday label; "(stopped)" and "(earlier)" are dropped.
 export function rowLabel(canon, id) {
   const l = labelFor(canon, id);
-  return l ? String(l).replace(/\s*\((stopped|earlier)\)\s*$/i, '') : null;
+  return l ? String(l).replace(/\s*\((stopped|earlier)\)\s*$/i, '').replace(/^(.+?)\s*\((.+)\)$/, (m, a, b) => (a.toLowerCase() === b.toLowerCase() ? a : m)) : null;
 }
 
 // Her current medicines that have an entity in the research pack.
