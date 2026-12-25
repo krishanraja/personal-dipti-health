@@ -9,8 +9,7 @@ import { nextAppointment } from './facts-model.js';
 import { medicines } from './record-model.js';
 import { localDay } from './dipti-model.js';
 import { pager } from './pager.js';
-import { mapHome, focusScreen } from './map.js';
-import { visitHtml, wireVisit } from './visit.js';
+import { doctorsScreen } from './visit.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ARROW = '<span class="bd-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></span>';
@@ -34,9 +33,7 @@ const nav = s => { screen = s; render(); };
 function render() {
   const canon = ctx.canon();
   if (!canon) { root.innerHTML = '<div class="cl6"><p class="bd-kick">Clues</p><h1 class="bd-h1">Loading your record.</h1></div>'; return; }
-  if (screen.name === 'doctors') return doctorsScreen();
-  if (screen.name === 'map') return mapHome(root, ctx, nav, screen.from);
-  if (screen.name === 'focus') return focusScreen(root, ctx, nav, screen.id, screen.from);
+  if (screen.name === 'doctors') return doctorsScreen(root, ctx, nav);
   const list = cluesList(canon, localDay(Date.now()));
   if (screen.name === 'clue') { const c = list.find(x => x.key === screen.key); if (c) return clueScreen(canon, c); }
   if (screen.name === 'appt') return apptScreen(canon, list);
@@ -92,14 +89,6 @@ function clueScreen(canon, c) {
       screen = { name: 'appt', from: screen.from || 'list' }; render();
     }
   };
-}
-
-// For your next visit (mock s1): the home of the Doctors tab.
-function doctorsScreen() {
-  const canon = ctx.canon();
-  root.innerHTML = `<div class="cl6 dr6">${visitHtml(canon)}</div>`;
-  wireVisit(root.querySelector('.dr6'), ctx, nav);
-  root.onclick = null;
 }
 
 async function addQuestion(canon, c) {

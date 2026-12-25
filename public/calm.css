@@ -264,7 +264,7 @@ button, .btn, a.btn, .link, .o, .opts .o, #addTop, #sheetLink, input:not([type="
 #sync { min-width: 44px; }
 .area-foot .btn.quiet, .dc-head .link { padding-top: 0; padding-bottom: 0; }
 .run-acts .btn, .dash .run-card .run-acts .btn { min-height: 44px !important; font-size: 14px; }
-small, .small, .chip, .tile-sub, .lbl, .tr small, .tr-v small, .tr-l small { font-size: max(12px, 1em * .8) !important; }
+small:not(:where(.f5 *, .f5-hand *, .el-pic *, .in-list *, .in-more *, .in-cells *)), .small, .chip, .tile-sub, .lbl, .tr small, .tr-v small, .tr-l small { font-size: max(12px, 1em * .8) !important; }
 .lbl, .chip { font-size: max(12px, .85em) !important; }
 .calm5 .t5-also { margin: 0 76px 0 0; gap: 0 16px; }
 @media (max-height: 760px) and (orientation: portrait) {

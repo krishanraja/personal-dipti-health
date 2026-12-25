@@ -5,12 +5,12 @@
 import { triage, CONTACTS, CONTACTS_SELF } from './triage.js';
 import { createAvatar } from './avatar.js';
 import { DOCTOR } from './persona.js';
-import { lastCheckin } from './dipti-model.js';
 import { priorities, newQuestions } from './record-model.js';
 import { canRecord, startRecording, transcribeBlob, fmtTime } from './recorder.js';
 import { pickPhoto, shrink } from './photo.js';
 import { bank, bankItems, bankSize, forgetNote } from './knowledge-bank.js';
 import { fmtDate } from './metrics.js';
+import { pictureFor, drawPicture } from './ellie-picture.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -176,10 +176,10 @@ function leffyBody(m) {
   }
   if (m.failed) return `<div class="bubble failed"><span class="btext">That didn't come through. Your words are kept.</span><button class="pill" data-retry="${esc(m.id)}">Try again</button></div>`;
   const a = m.answer || { reply: m.text };
-  const lvl = a.urgency;
+  const lvl = a.urgency, pic = lvl === 'emergency' || lvl === 'urgent' ? null : pictureFor(ctx.canon(), m.ask);
   const c = contacts()[lvl];
   const hot = lvl === 'emergency' || lvl === 'urgent';
-  return `<div class="bubble ${hot ? 'hot ' + lvl : ''}${m.fresh ? ' fresh' : ''}">
+  return `${pic ? `<figure class="el-pic ${pic.kind}"><figcaption>${esc(pic.title)}</figcaption>${pic.html || `<svg role="img" aria-label="${esc(pic.title)}"></svg>`}</figure>` : ''}<div class="bubble ${hot ? 'hot ' + lvl : ''}${m.fresh ? ' fresh' : ''}">
       ${LEVEL[lvl] ? `<span class="utag ${lvl}">${LEVEL[lvl]}</span>` : ''}
       <div class="breply">${replyParas(a.reply)}</div>
       ${a.doNow?.length ? `<div class="bsec"><p class="bk">Do this</p>${list(a.doNow)}</div>` : ''}
@@ -281,6 +281,8 @@ function scrollDown(force) {
 }
 
 function wireMsg(n) {
+  const fig = n.querySelector('.el-pic svg'), msg = fig && chat.msgs.find(x => x.id === n.dataset.id);
+  if (msg) drawPicture(fig, pictureFor(ctx.canon(), msg.ask));
   const m = chat.msgs.find(x => x.id === n.dataset.id);
   if (!m) return;
   n.querySelector('[data-retry]')?.addEventListener('click', () => retry(m));
@@ -321,11 +323,11 @@ function starters() {
   const canon = ctx.canon() || {};
   const mine = isDipti(), out = [];
   const pr = priorities(canon).filter(p => p.status !== 'done');
+  // These three answer with a picture from her own days.
+  out.push(mine ? 'Why am I tired?' : 'Why is Dipti tired?', mine ? 'Is my tooth better?' : 'Is her tooth better?', 'What changed?');
   if (pr[0]) out.push(`What's my next step for ${mine ? 'my' : "Dipti's"} ${pr[0].title.toLowerCase()}?`.replace(/my (my|her) /i, 'my '));
   // Ellie looks across the web for what has changed for her medicines and priorities.
   out.push(mine ? 'Anything new I should know?' : 'Anything new Dipti should know?');
-  const ci = lastCheckin(canon);
-  if (ci && Date.now() - new Date(ci.ts).getTime() < 2 * 86400000 && ci.fatigue >= 6) out.push(mine ? 'Why am I so tired?' : 'Why is Dipti so tired?');
   out.push(mine ? 'What should I ask at my next appointment?' : 'What should Dipti ask her doctors?');
   if (pr[1]) out.push(`Tell me about ${mine ? 'my' : "Dipti's"} ${pr[1].title.toLowerCase()}`);
   return out.slice(0, 4);

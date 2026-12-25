@@ -33,7 +33,7 @@ export function labelFor(canon, id) {
     const c = (canon.conditions || []).find(x => x.key === id);
     if (c) return shortName(c);
   }
-  const row = (canon.evidence || []).find(r => r.kind !== 'interaction' && r.kind !== 'recommendation' && ents(r)[0] === id);
+  const row = (canon.evidence || []).find(r => !['interaction', 'recommendation', 'effect'].includes(r.kind) && ents(r)[0] === id);
   if (row?.plain) return row.plain;
   if (row?.title) return String(row.title).replace(/^What can add to:\s*/i, '');
   return null;

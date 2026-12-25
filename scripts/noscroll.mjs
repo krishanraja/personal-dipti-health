@@ -67,7 +67,7 @@ function audit(ALLOW_CLAMP = false) {
   const se = document.scrollingElement;
   if (se.scrollHeight > innerHeight + 1 || se.scrollWidth > innerWidth + 1) out.push('page scrolls');
   // With a sheet, panel or flow open, only that layer is checked: it is what she sees.
-  const layer = [...document.querySelectorAll('.flow, .sheet-wrap, .panel-wrap')].pop();
+  const layer = [...document.querySelectorAll('.flow, .sheet-wrap, .panel-wrap, .f5-hand')].pop();
   const visible = el => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return false; } return true; };
   for (const el of (layer || document.body).querySelectorAll('*')) {
     if (el.closest('.thread, .sr, svg, template, .jbox')) continue;
@@ -278,45 +278,81 @@ async function pages(p, vp, label, scope = '.view:not([hidden])') {
 const closeLayer = async p => {
   await p.keyboard.press('Escape'); await wait(p, 120);
   // Whatever is still open is removed, so one failure does not block the rest.
-  await p.evaluate(() => document.querySelectorAll('.panel-wrap, .sheet-wrap, .flow').forEach(e => e.remove()));
+  await p.evaluate(() => document.querySelectorAll('.panel-wrap, .sheet-wrap, .flow, .f5-hand').forEach(e => e.remove()));
 };
+
+// Today's folder: a run of bad days comes first, then the files, walked in
+// place. Writes are answered here so the next size starts with the same record.
+const V = '.view:not([hidden])';
+async function folderWalk(p, vp) {
+  await p.route('**/api/write', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
+  if (await visibleClick(p, `${V} [data-run-ok]`)) { await wait(p, 300); await check(p, vp, 'today: after the run card'); }
+  if (await visibleClick(p, `${V} [data-folder-open]`)) {
+    await wait(p, 400); await pages(p, vp, 'folder: a report', '.fo-stack');
+    await visibleClick(p, '.fo-in [data-ok]');
+    await p.waitForSelector('.fo-med', { timeout: 20000 }).catch(() => {});
+    await wait(p, 300); await pages(p, vp, 'folder: an appointment', '.fo-stack');
+    await visibleClick(p, '.fo-in [data-x]'); await wait(p, 300);
+  } else failures.push(`${vp.join('x')} no folder card on Today`);
+  await p.unroute('**/api/write');
+  if (await visibleClick(p, `${V} [data-folder-later]`)) { await wait(p, 300); await check(p, vp, 'today: the insight'); }
+  if (!(await count(p, `${V} [data-tip]`))) failures.push(`${vp.join('x')} no insight on Today`);
+}
+// To do: one card at a time, each checked, then set aside, until it is empty.
+async function todoWalk(p, vp, nav) {
+  const one = '.sheet .one-card', seen = new Set();
+  if (!(await visibleClick(p, `${V} [data-todo]`))) { failures.push(`${vp.join('x')} no way to To do`); return; }
+  for (let i = 0; i < 12; i++) {
+    await wait(p, 300);
+    const id = await p.locator(one).first().getAttribute('data-one').catch(() => null);
+    if (!id || seen.has(id)) break;
+    seen.add(id);
+    await check(p, vp, `to do: ${id.replace(/:.*/, '')}`);
+    if (id === 'done') break;
+    if (/^signal:/.test(id)) { await visibleClick(p, `${one} [data-sig]`); await wait(p, 900); continue; }
+    if (!(await visibleClick(p, `${one} [data-skip]`))) { failures.push(`${vp.join('x')} to do: no way past ${id}`); break; }
+  }
+  if (!seen.has('done')) failures.push(`${vp.join('x')} To do never reached its end`);
+  await closeLayer(p);
+  await nav('today');
+  if (await visibleClick(p, `${V} [data-check]`)) { await flowWalk(p, vp, 'check-in'); await nav('today'); } else failures.push(`${vp.join('x')} no check-in on Today`);
+}
+// Inside, Doctors and Results (D95), every sheet each one opens.
+async function fiveWalk(p, vp, nav) {
+  const must = async (sel, what) => { const ok = await visibleClick(p, sel); if (!ok) failures.push(`${vp.join('x')} ${what}`); await wait(p, 350); return ok; };
+  await nav('inside'); await wait(p, 900);
+  if (await count(p, `${V} .in-nd.off`)) await check(p, vp, 'inside'); else await check(p, vp, 'inside: a trail');
+  if (await must(`${V} [data-step]`, 'no step to open on a trail')) { await pages(p, vp, 'inside: a step', '.sheet'); await closeLayer(p); }
+  if (await must(`${V} [data-why]`, 'no way to follow a trail up')) { await pages(p, vp, 'inside: a trail explained', '.sheet'); await closeLayer(p); }
+  if (await visibleClick(p, `${V} [data-next]:not([disabled])`)) { await wait(p, 900); await check(p, vp, 'inside: the next trail'); }
+  if (await must(`${V} [data-step]`, 'no step on the next trail') && await must('.sheet [data-f]', 'could not follow one thing')) {
+    await wait(p, 900); await check(p, vp, 'inside: one thing');
+    if (await visibleClick(p, `${V} [data-link]`)) { await wait(p, 300); await pages(p, vp, 'inside: a link', '.sheet'); await closeLayer(p); }
+    if (await visibleClick(p, `${V} [data-all]`)) { await wait(p, 300); await pages(p, vp, 'inside: everything that touches it', '.sheet'); await closeLayer(p); }
+    if (await must(`${V} [data-choose]`, 'no way to choose a thing')) { await pages(p, vp, 'inside: choose a thing', '.sheet'); await closeLayer(p); }
+  }
+  await nav('clues'); await wait(p, 600); await check(p, vp, 'doctors');
+  if (await visibleClick(p, `${V} [data-pan="1"]`)) { await wait(p, 1200); await check(p, vp, 'doctors: the second thing'); }
+  if (await must(`${V} [data-show]`, 'no page to hand over')) { await wait(p, 500); await check(p, vp, 'doctors: the page to hand over'); await closeLayer(p); }
+  if (await must(`${V} [data-allclues]`, 'no way to every clue')) {
+    await pages(p, vp, 'clues', `${V} .cl-deck`);
+    if (await findIn(p, `${V} .cl-card`, `${V} .cl-deck`) && await visibleClick(p, `${V} .cl-card`)) {
+      await wait(p, 250); await pages(p, vp, 'clue', `${V} .cl-stack`);
+      await visibleClick(p, `${V} [data-back]`); await wait(p, 200);
+    } else failures.push(`${vp.join('x')} could not open a clue`);
+    if (await visibleClick(p, `${V} [data-appt]`)) { await wait(p, 250); await pages(p, vp, 'clues: appointment', `${V} .cl-stack`); await visibleClick(p, `${V} [data-back]`); await wait(p, 200); }
+    await visibleClick(p, `${V} [data-home]`); await wait(p, 200);
+  }
+  await nav('results'); await wait(p, 300); await pages(p, vp, 'results', `${V} .rs5`);
+  if (await must(`${V} .rs-row`, 'no test to open')) { await wait(p, 300); await pages(p, vp, 'results: a story', '.sheet'); await closeLayer(p); }
+  if (await must(`${V} [data-every]`, 'no way to every result')) { await pages(p, vp, 'results: every result', '.sheet'); await closeLayer(p); }
+}
 
 async function phoneRun(p, vp) {
   const nav = name => visibleClick(p, `.nav-btn[data-go="${name}"]`);
   await nav('today'); await check(p, vp, 'today');
-  // Today (mock s1, D87): one card at a time. Each is checked, opened where
-  // it opens something, then set aside to reach the next, until the day is
-  // done. The folder's files are walked in place, with writes answered here
-  // so the next size starts with the same record.
-  const one = '.view:not([hidden]) .one-card';
-  const seen = new Set();
-  for (let i = 0; i < 12; i++) {
-    const id = await p.locator(one).first().getAttribute('data-one').catch(() => null);
-    if (!id || seen.has(id)) break;
-    seen.add(id);
-    await check(p, vp, `today: ${id.replace(/:.*/, '')}`);
-    if (id === 'done') break;
-    if (id === 'folder') {
-      await p.route('**/api/write', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
-      if (await visibleClick(p, `${one} [data-folder-open]`)) {
-        await wait(p, 400); await pages(p, vp, 'folder: a report', '.fo-stack');
-        await visibleClick(p, '.fo-in [data-ok]');
-        await p.waitForSelector('.fo-med', { timeout: 20000 }).catch(() => {});
-        await wait(p, 300); await pages(p, vp, 'folder: an appointment', '.fo-stack');
-        await visibleClick(p, '.fo-in [data-x]'); await wait(p, 300);
-      }
-      await p.unroute('**/api/write');
-      await visibleClick(p, `${one} [data-folder-later]`); await wait(p, 200); continue;
-    }
-    if (id === 'run') { await visibleClick(p, `${one} [data-run-ok]`); await wait(p, 200); continue; }
-    if (/^signal:/.test(id)) { await visibleClick(p, `${one} [data-sig]`); await wait(p, 900); continue; }
-    if (id === 'due' && await visibleClick(p, `${one} [data-due]`)) { await wait(p, 300); await pages(p, vp, 'what is due', '.sheet'); await closeLayer(p); }
-    if (id === 'checkin' && await visibleClick(p, `${one} [data-check]`)) { await flowWalk(p, vp, 'check-in'); await nav('today'); }
-    if (!(await visibleClick(p, `${one} [data-skip]`))) { failures.push(`${vp.join('x')} today: no way past ${id}`); break; }
-    await wait(p, 200);
-  }
-  if (!seen.has('done')) failures.push(`${vp.join('x')} today never reached "That's everything for today"`);
-  if (!seen.has('folder')) failures.push(`${vp.join('x')} no folder card on Today`);
+  await folderWalk(p, vp);
+  await todoWalk(p, vp, nav);
   // Talk to me, typed (no microphone here): the page, then What I heard.
   await nav('today');
   // With large text on a small phone the link folds away: Talk to me falls
@@ -331,43 +367,9 @@ async function phoneRun(p, vp) {
     await p.evaluate(() => localStorage.removeItem('dipti.talk.pending'));
   } else failures.push(`${vp.join('x')} no way to type a note on Today`);
   if (await findIn(p, '.rt6-home [data-go="appointments"]', '.view:not([hidden]) .rt6-home') && await visibleClick(p, '.rt6-home [data-go="appointments"]') && await visibleClick(p, '[data-add-appt]')) { await check(p, vp, 'add an appointment'); await closeLayer(p); }
-  // Clues (D83): the list, one clue, and the questions for the next appointment.
-  // Doctors (mock s1, D87): the next visit, then every clue, one clue and
-  // the appointment (D83), then the map (D84).
-  await nav('clues');
-  await pages(p, vp, 'doctors', '.view:not([hidden]) .vs-deck');
-  if (await visibleClick(p, '.view:not([hidden]) [data-allclues]')) {
-    await wait(p, 250); await pages(p, vp, 'clues', '.view:not([hidden]) .cl-deck');
-    if (await findIn(p, '.view:not([hidden]) .cl-card', '.view:not([hidden]) .cl-deck') && await visibleClick(p, '.view:not([hidden]) .cl-card')) {
-      await wait(p, 250); await pages(p, vp, 'clue', '.view:not([hidden]) .cl-stack');
-      await visibleClick(p, '.view:not([hidden]) [data-back]'); await wait(p, 200);
-    } else failures.push(`${vp.join('x')} could not open a clue`);
-    if (await visibleClick(p, '.view:not([hidden]) [data-appt]')) {
-      await wait(p, 250); await pages(p, vp, 'clues: appointment', '.view:not([hidden]) .cl-stack');
-      await visibleClick(p, '.view:not([hidden]) [data-back]'); await wait(p, 200);
-    }
-    await visibleClick(p, '.view:not([hidden]) [data-home]'); await wait(p, 200);
-  } else failures.push(`${vp.join('x')} no way to every clue`);
-  if (await visibleClick(p, '.view:not([hidden]) [data-map]')) {
-    await wait(p, 250); await pages(p, vp, 'map', '.view:not([hidden]) .mp-deck');
-    if (await visibleClick(p, '.view:not([hidden]) .mp-cell')) {
-      await wait(p, 300); await pages(p, vp, 'map: one feeling', '.view:not([hidden]) .mp-rows');
-      if (await visibleClick(p, '.view:not([hidden]) .mp-row')) {
-        await wait(p, 400); await check(p, vp, 'map: a row');
-        if (await visibleClick(p, '.mp-sheet [data-next]')) { await wait(p, 250); await check(p, vp, 'map: the next row'); }
-        await closeLayer(p);
-      } else failures.push(`${vp.join('x')} could not open a map row`);
-      await visibleClick(p, '.view:not([hidden]) [data-back]'); await wait(p, 200);
-    } else failures.push(`${vp.join('x')} could not open a feeling on the map`);
-    if (await visibleClick(p, '.view:not([hidden]) [data-alt]')) {
-      await wait(p, 250); await pages(p, vp, 'map: tablets', '.view:not([hidden]) .mp-deck');
-      if (await visibleClick(p, '.view:not([hidden]) .mp-cell')) { await wait(p, 300); await pages(p, vp, 'map: one tablet', '.view:not([hidden]) .mp-rows'); await visibleClick(p, '.view:not([hidden]) [data-back]'); await wait(p, 200); }
-      await visibleClick(p, '.view:not([hidden]) [data-alt]'); await wait(p, 150);
-    }
-    await visibleClick(p, '.view:not([hidden]) [data-home]'); await wait(p, 150);
-  } else failures.push(`${vp.join('x')} no way to open the map`);
+  await fiveWalk(p, vp, nav);
   // My care sits behind Record now (mock s1). A second tap on Record goes to its home.
-  await nav('record'); await nav('record'); await wait(p, 200);
+  await visibleClick(p, '.file-btn'); await visibleClick(p, '.view:not([hidden]) .back[data-home]'); await wait(p, 200);
   if (!(await findIn(p, '.rt6-home [data-go="conditions"]', '.view:not([hidden]) .rt6-home') && (await wait(p, 400), await visibleClick(p, '.rt6-home [data-go="conditions"]')))) failures.push(`${vp.join('x')} no way to My care from Record`);
   await wait(p, 200);
   if (await visibleClick(p, '.view:not([hidden]) .back[data-home]')) await wait(p, 150);
@@ -391,6 +393,11 @@ async function chatUpdate(p, vp) {
   await visibleClick(p, '#sendBtn');
   await p.waitForSelector('[data-upd-yes]', { timeout: 15000 }).catch(() => failures.push(`${vp.join('x')} no confirm card after a change was reported`));
   await check(p, vp, 'ask: confirm an update');
+  // The picture above an answer (D95), drawn from her own days.
+  await p.fill('#msg', 'Why am I tired?'); await visibleClick(p, '#sendBtn');
+  await p.waitForSelector('#thread .el-pic svg *', { timeout: 15000, state: 'attached' }).catch(() => failures.push(`${vp.join('x')} no picture with a tiredness answer`));
+  await p.waitForSelector('.cm.bot:last-child [data-more]', { timeout: 15000 }).catch(() => {});
+  await check(p, vp, 'ask: a picture');
   // A health question: the answer's fuller picture, what helps and its sources open below it.
   // Worded so it never counts as a repeat (one content word), so every size
   // gets the full answer: worth knowing, More detail and Sources.
@@ -562,24 +569,22 @@ async function layers(p, vp) {
 
 async function wideRun(p, vp) {
   const tab = name => visibleClick(p, `.tt[data-go="${name}"]`);
-  // Wide Today (mock s1, D87): the day beside "For your next visit".
   await tab('today'); await check(p, vp, 'today (wide)');
-  if (!(await p.locator('.h2-side .vs-item').count())) failures.push(`${vp.join('x')} no things to take beside Today`);
-  if (await visibleClick(p, '.view:not([hidden]) .one-card [data-check]')) await flowWalk(p, vp, 'check-in');
-  await tab('clues'); await pages(p, vp, 'doctors (wide)', '.view:not([hidden]) .vs-deck');
-  if (await visibleClick(p, '.view:not([hidden]) [data-map]')) { await wait(p, 300); await pages(p, vp, 'map (wide)', '.view:not([hidden]) .mp-deck'); }
-  await tab('today');
-  await tab('record'); await check(p, vp, 'record');
+  if (!(await count(p, '.td-side .f5-pan'))) failures.push(`${vp.join('x')} no things to take beside Today`);
+  await folderWalk(p, vp);
+  await todoWalk(p, vp, tab);
+  await fiveWalk(p, vp, tab);
+  await visibleClick(p, '.file-btn'); await check(p, vp, 'record');
   for (const s of ['priorities', 'medicines', 'results', 'questions', 'gaps', 'appointments', 'doctors', 'history']) {
-    await tab('record');
+    await visibleClick(p, '.file-btn');
     if (await visibleClick(p, '.back[data-home]')) await wait(p, 150);
     if (await visibleClick(p, `.rec-tiles [data-go="${s}"]`)) await pages(p, vp, `record ${s}`);
   }
-  await tab('record');
+  await visibleClick(p, '.file-btn');
   if (await visibleClick(p, '.rec-actions [data-care]')) { await wait(p, 300); await check(p, vp, 'conditions'); }
   else failures.push(`${vp.join('x')} no way to My care from Record`);
   await conditionsWalk(p, vp, true);
-  await tab('record');
+  await visibleClick(p, '.file-btn');
   await consoleWalk(p, vp, () => visibleClick(p, '#addTop'));
   await tab('ask'); await check(p, vp, 'ask');
   await feedbackWalk(p, vp, tab);

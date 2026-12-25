@@ -1,57 +1,89 @@
-// For your next visit (mock s1, approved by Krish 18 Dec 2026): the three
-// things to take, numbered, then the way to the map and to every clue, and
-// on a wide screen the result that moved most. The Doctors tab shows it on
-// its own (clues.js); wide Today shows it beside the day (home.js). The
-// rules are in visit-model.js.
-import { visitThings, movedMost, visitText } from './visit-model.js';
-import { cluesList } from './clues-model.js';
+// Doctors (five tabs, approved by Krish 25 Dec 2026): up to three things to
+// take, each a picture, one open at a time; one button turns them into a page
+// to hand over. A thing is a trail (its pieces in order) or the result that
+// moved most (its line against the normal range). visit-model.js chooses.
+import { visitThings, visitText } from './visit-model.js';
 import { nextAppointment } from './facts-model.js';
 import { localDay } from './dipti-model.js';
-import { sparkSvg } from './picture.js';
-import { pager } from './pager.js';
+import { trails } from './trails-model.js';
+import { drawTest, keepDrawn, shed } from './draw.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const NUM = ['Nothing', 'One thing', 'Two things', 'Three things'];
-const apptLabel = a => new Date(`${a.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-const item = (t, i) => `<button class="vs-item" data-thing="${esc(t.kind)}:${esc(t.key)}"><span class="vs-n" aria-hidden="true">${i + 1}</span><span class="vs-t">${esc(t.title)}</span><span class="vs-s">${esc(t.sub)}</span></button>`;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const NUM = ['Nothing to take yet.', 'Take this one.', 'Take these two.', 'Take these three.'];
+export const apptLabel = a => [new Date(`${a.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }), a.with].filter(Boolean).join(', ');
+const crumbs = t => `<ol class="f5-crumbs">${t.steps.map(s => `<li class="${s.state}"><b>${esc(s.label)}</b><small>${esc(s.fact)}</small></li>`).join('')}</ol>`;
+const mini = x => (x.trail ? `<span class="f5-mini" aria-hidden="true">${x.trail.steps.map(s => `<i class="${s.state}"></i>`).join('')}</span>` : '<svg class="f5-mini d" aria-hidden="true"></svg>');
+const pic = x => (x.trail ? crumbs(x.trail) : '<svg aria-hidden="true"></svg>');
 
-export function visitHtml(canon, { wide = false } = {}) {
-  const today = localDay(Date.now());
-  const things = visitThings(canon, today);
-  const appt = nextAppointment(canon);
-  const all = cluesList(canon, today).length + (canon.questions || []).filter(q => q.status !== 'answered').length;
-  const m = wide ? movedMost(canon, today) : null;
-  return `<div class="vs">
-    <p class="bd-kick vs-k">${appt ? `Your next visit · ${esc(apptLabel(appt))}` : 'For your next visit'}</p>
-    <h2 class="bd-h1 vs-h">${NUM[things.length] || `${things.length} things`} to take.</h2>
-    ${things.length ? `<div class="vs-deck" data-things="${esc(JSON.stringify(things.map((t, i) => item(t, i))))}"></div>` : '<p class="bd-p vs-none">Nothing yet. Your clues and results gather here as they come in.</p>'}
-    ${m ? `<section class="bd-card vs-moved"><p class="bd-kick">The result that moved most</p><div class="vs-mv"><b>${esc(m.figure)}</b><span>${esc([m.label + ', ' + m.unit, m.range].filter(Boolean).join(' · '))}</span>${sparkSvg(m.values, { w: 180, h: 44 })}</div>${m.line ? `<p class="bd-p13">${esc(m.line)}</p>` : ''}</section>` : ''}
-    <div class="vs-links"><button class="vs-link" data-map>How it all connects<span>Map ›</span></button>${wide ? '' : `<button class="vs-link" data-allclues>Every clue and question<span>${all} ›</span></button>`}</div>
-    ${wide ? '' : `<div class="talk-foot vs-foot"><button class="bd-btn" data-visit>${appt ? 'Questions' : 'Add a visit'}</button><button class="bd-btn ink grow" data-copyvisit ${things.length ? '' : 'disabled'}>Copy for the visit</button></div>`}
-  </div>`;
+// The accordion: springs from vs-accordion-gallery (K 170, bounce .25).
+const HEAD = 62, K = 170, C = 2 * (1 - .62 * .25) * Math.sqrt(K);
+let openAt = 0;
+export function mountThree(el, ctx, list = trails(ctx.canon())) {
+  const things = visitThings(ctx.canon(), localDay(Date.now()), 3, list);
+  if (!things.length) { el.innerHTML = '<p class="f5-s">Trails and results gather here as they come in.</p>'; return things; }
+  openAt = Math.min(openAt, things.length - 1);
+  el.innerHTML = things.map((x, i) => `<div class="f5-pan"><button type="button" aria-expanded="${i === openAt}" data-pan="${i}"><span>${esc(x.title)}</span>${mini(x)}</button><div class="f5-in"><div class="f5-pic">${pic(x)}</div>${x.ask ? `<p class="f5-ask">${esc(x.ask)}</p>` : ''}</div></div>`).join('');
+  const pans = [...el.querySelectorAll('.f5-pan')].map((p, i) => ({ el: p, x: +(i === openAt), v: 0, t: +(i === openAt), inn: p.querySelector('.f5-in'), mini: p.querySelector('.f5-mini') }));
+  const size = () => {
+    const h = el.clientHeight - 8 * (pans.length - 1); if (h <= 0) return;
+    const full = Math.max(HEAD, h - HEAD * (pans.length - 1));
+    for (const p of pans) {
+      const w = Math.max(0, p.x);
+      p.el.style.flexBasis = `${HEAD + w * (full - HEAD)}px`; p.inn.style.height = `${full - HEAD - 12}px`; if (full - HEAD < 150) p.inn.classList.add('tight');
+      p.inn.style.opacity = Math.min(1, Math.max(0, (p.x - .35) / .5)); p.inn.inert = !p.t; p.inn.style.visibility = p.x < .36 && !p.t ? 'hidden' : ''; p.mini.style.opacity = 1 - Math.min(1, Math.max(0, p.x * 2));
+    }
+  };
+  // A trail's pieces drop to their names, then the question goes, when the text is large.
+  const fit = () => pans.forEach(p => { const ol = p.inn.querySelector('.f5-crumbs'); if (ol && p.t) shed(p.inn, () => ol.scrollHeight > ol.clientHeight + 1 || [...ol.querySelectorAll('li')].some(li => li.firstElementChild.offsetHeight > li.clientHeight || (li.querySelector('small')?.offsetHeight || 0) > li.clientHeight), ['no-facts', 'tight']); });
+  let raf = 0, last = 0;
+  const tick = n => {
+    const dt = Math.min(.05, (n - last) / 1000); last = n;
+    for (let k = 0; k < 8; k++) for (const p of pans) { p.v += (-K * (p.x - p.t) - C * p.v) * dt / 8; p.x += p.v * dt / 8; }
+    if (pans.every(p => Math.abs(p.x - p.t) < .001 && Math.abs(p.v) < .01)) { for (const p of pans) { p.x = p.t; p.v = 0; } size(); return fit(); }
+    size(); raf = requestAnimationFrame(tick);
+  };
+  el.onclick = e => {
+    const b = e.target.closest('[data-pan]'); if (!b) return;
+    openAt = +b.dataset.pan;
+    pans.forEach((p, j) => { p.t = +(j === openAt); p.el.querySelector('button').setAttribute('aria-expanded', j === openAt); });
+    if (calm.matches) { pans.forEach(p => { p.x = p.t; }); size(); return fit(); }
+    last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+  };
+  things.forEach((x, i) => { if (!x.test) return; const p = pans[i].el, a = p.querySelector('.f5-pic svg'), m = p.querySelector('svg.f5-mini'); keepDrawn(a, () => drawTest(a, x.test)); keepDrawn(m, () => drawTest(m, x.test, true)); });
+  keepDrawn(el, () => { size(); if (pans.every(p => p.x === p.t)) fit(); });
+  return things;
 }
 
-// nav(screen) opens a screen in the Doctors tab; without it (wide Today) the
-// app switches to that tab first.
-export function wireVisit(box, ctx, nav = null) {
-  const canon = ctx.canon();
-  // The three things page on a short screen rather than push past the nav.
-  const deck = box.querySelector('.vs-deck');
-  if (deck) pager(deck, JSON.parse(deck.dataset.things).map(html => ({ html })), { label: 'To take' });
-  const open = s => { if (nav) return nav(s); ctx.go('clues'); ctx.doctors?.(s); };
-  box.onclick = async e => {
-    const t = e.target.closest('[data-thing]');
-    if (t) {
-      const [kind, key] = t.dataset.thing.split(/:(.+)/);
-      if (kind === 'clue') return open({ name: 'clue', key, from: 'doctors' });
-      ctx.go('record'); return ctx.recordSpoke('results');
-    }
-    if (e.target.closest('[data-map]')) return open({ name: 'map', from: 'doctors' });
-    if (e.target.closest('[data-allclues]')) return open({ name: 'list', from: 'doctors' });
-    if (e.target.closest('[data-visit]')) return nextAppointment(canon) ? open({ name: 'appt', from: 'doctors' }) : ctx.openConsole('appt');
-    if (e.target.closest('[data-copyvisit]')) {
-      const text = visitText(visitThings(canon, localDay(Date.now())), nextAppointment(canon));
-      try { await navigator.clipboard.writeText(text); ctx.toast('Copied. Paste it into WhatsApp or an email ✓'); } catch { ctx.toast('Could not copy on this phone'); }
-    }
+export function doctorsScreen(root, ctx, nav) {
+  const canon = ctx.canon(), appt = nextAppointment(canon);
+  root.innerHTML = `<div class="f5 dr5"><header><h1 class="f5-h"></h1><button type="button" class="f5-sub" data-visit>${appt ? esc(apptLabel(appt)) : 'Add your next visit'} ›</button></header>
+    <div class="f5-acc"></div><div class="f5-foot"><button type="button" class="f5-btn" data-show>Show my doctor</button></div>
+    <div class="f5-links"><button type="button" data-allclues>Every clue and question</button></div></div>`;
+  const things = mountThree(root.querySelector('.f5-acc'), ctx);
+  root.querySelector('.f5-h').textContent = NUM[things.length];
+  root.querySelector('[data-show]').disabled = !things.length;
+  root.onclick = e => {
+    if (e.target.closest('[data-visit]')) return appt ? nav({ name: 'appt', from: 'doctors' }) : ctx.openConsole('appt');
+    if (e.target.closest('[data-allclues]')) return nav({ name: 'list', from: 'doctors' });
+    if (e.target.closest('[data-show]')) return handOver(ctx, things, appt);
+  };
+}
+
+// The page her doctor reads: plain, dated, and only what is in her record.
+function handOver(ctx, things, appt) {
+  const back = document.activeElement, e = document.createElement('div');
+  e.className = 'f5-hand'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', 'For your doctor');
+  e.innerHTML = `<div class="f5-handin"><h2 class="f5-h">${appt?.with ? `For ${esc(appt.with)}` : 'For my doctor'}</h2><p class="f5-s">From ${ctx.me().dipti ? 'my' : "Dipti's"} own record, ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
+    <div class="f5-hands">${things.map(x => `<section${x.test ? ' class="t"' : ''}><div><b>${esc(x.title)}</b><span>${esc(x.fact)}</span>${x.ask ? `<em>${esc(x.ask)}</em>` : ''}</div>${x.test ? '<svg aria-hidden="true"></svg>' : ''}</section>`).join('')}</div>
+    <div class="f5-two"><button type="button" class="f5-btn lite" data-x>Close</button><button type="button" class="f5-btn" data-copy>Copy as text</button></div></div>`;
+  document.body.append(e);
+  things.forEach((x, i) => { if (x.test) { const s = e.querySelectorAll('section')[i].querySelector('svg'); keepDrawn(s, () => drawTest(s, x.test, true)); } });
+  const shut = () => { e.remove(); removeEventListener('keydown', key); back?.focus?.(); };
+  const key = v => { if (v.key === 'Escape') shut(); if (v.key === 'Tab') { const b = [...e.querySelectorAll('button')], i = b.indexOf(document.activeElement); v.preventDefault(); b[(i + (v.shiftKey ? b.length - 1 : 1)) % b.length].focus(); } };
+  addEventListener('keydown', key);
+  e.querySelector('[data-x]').onclick = shut; e.querySelector('[data-x]').focus({ preventScroll: true });
+  e.querySelector('[data-copy]').onclick = async () => {
+    try { await navigator.clipboard.writeText(visitText(things, appt)); ctx.toast('Copied. Paste it into WhatsApp or an email ✓'); } catch { ctx.toast('Could not copy on this phone'); }
   };
 }

@@ -90,5 +90,6 @@ test('a recent result speaks for its clue, and an in-range one moves the clue do
   assert.ok(keys.indexOf('HYP_SODIUM') > keys.indexOf('HYP_ADRENAL'), 'the in-range clue goes after');
   const things = visitThings(c, today);
   const adrenal = things.find(t => t.key === 'HYP_ADRENAL');
-  assert.match(adrenal.sub, /^Cortisol 4\.04 µg\/dL on 12 Dec, below range · /);
+  assert.match(adrenal.fact, /Cortisol: 4\.04 µg\/dL on 12 Dec, low/);
+  assert.ok(!things.some(t => t.key === 'HYP_SODIUM'), 'a cooled trail is not taken to the doctor');
 });

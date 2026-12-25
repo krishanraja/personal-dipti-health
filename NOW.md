@@ -1,7 +1,7 @@
 ---
 repo: krishanraja/personal-dipti-health
 product: Holistic
-as_of: 2026-12-22
+as_of: 2026-12-25
 head: see git log
 lifecycle: live
 production_url: https://www.xrds.au
@@ -22,19 +22,21 @@ Holistic is Dipti's personal health companion. It is a phone app with a fuller d
 
 Dipti, day to day. Krish signs in to help, and his entries are credited to him.
 
-## Where it is right now (as of 2026-12-22)
+## Where it is right now (as of 2026-12-25)
 
-<!-- north-star-state {"week_of":"2026-12-14","week_target":2,"current":0,"current_as_of":"2026-12-17","current_source":"Rows in her Sheet credited to Dipti, days counted, read 17 Dec 2026","urgency":4,"urgency_reason":"under 40% of the week's target at the last reading; North Star still a draft"} -->
-**North Star number: U4, far behind (draft North Star, not set).** 0 of 2, short by 2, at the last reading on 17 December (week of 14 December, Monday to Thursday). The week before had 3 days with an entry by Dipti against 2. The reading counts days; the draft metric counts times, so Krish's confirmation should settle which. Rows Claude writes are credited "Claude (for Krish)" and do not count. The urgency follows the harness contract's table and replaces the U3 written on 17 December.
+<!-- north-star-state {"week_of":"2026-12-21","week_target":2,"current":1,"current_as_of":"2026-12-25","current_source":"Rows in her Sheet credited to Dipti, days counted, read 25 Dec 2026","urgency":4,"urgency_reason":"half the week's target on Friday, after a week at 0; North Star still a draft"} -->
+**North Star number: U4, still behind (draft North Star, not set).** 1 of 2, short by 1, read on 25 December (week of 21 December, Monday to Friday). The reading counts days; the draft metric counts times, so Krish's confirmation should settle which. Rows Claude writes are credited "Claude (for Krish)" and do not count.
 
 Lifecycle: live. Production serves the latest merge to `main`; `/api/version` gives the live commit, so no pull request is named here. The two matched when read on 22 December.
 
-- On her phone and wide screens: Today with Talk to me and one card at a time, Doctors (next visit, clues, map), Record (with My care), and Ellie. The README lists what each does.
+- **Built, on the branch `claude/happy-hypatia-6zayf3`, not live:** five tabs, one job each (Today, Inside, Doctors, Results, Ellie), with trails joining them (D95 to D99). Waiting for Krish to look and say merge.
+- Live now, on her phone and wide screens: Today with Talk to me and one card at a time, Doctors (next visit, clues, map), Record (with My care), and Ellie. The README lists what each does.
 - Coming in by themselves: the weekly Drive pull and reports by email, both set up by Krish and each proven on a real file on 18 December.
 - `npm test` 240 of 240 (22 December), now run on every pull request with the simulation. Screen checks and simulation results are with each change in `HANDOVER.md`.
 
 ## What changed recently
 
+- 25 Dec 2026 (on the branch, not merged): five tabs with one job each, and trails: evidence paths read from her record, with the missing piece named (D95 to D99). Two new scan reports were added to her results at Krish's request.
 - 22 Dec 2026: the email script no longer opens 60 days of mail every 15 minutes (D94). A full mailbox could have used up Gmail's daily allowance and stopped the job. It now looks at the last 3 days, and at all 60 once a day. It is in the same script Krish has yet to paste.
 - 22 Dec 2026: no report waits unseen behind newer mail (D93). The email fix of the same day (D92) looked only at the newest 20 conversations, so a longer backlog was never filed. The script now goes through every page. A backlog is read six files at a time over the next runs instead of waiting for Monday. It is in the same script Krish has yet to paste.
 - 22 Dec 2026: a second report sent in the same email conversation is filed once, instead of being lost or filed twice (D92). It takes effect when Krish pastes the new script. Tests now run on every pull request, because a merge deploys the live app.
@@ -55,6 +57,7 @@ Older changes are in `docs/DECISIONS.md` (D1 to D75) and `HANDOVER.md`.
 
 ## What is next and what is waiting on Krish
 
+- Next (2026-12-25): Krish looks at the five tabs and says merge or what to change, and marks the private list of proposed trails and effects. Proof: `/api/version` gives the merge commit, and approved rows of kind `trail` stand in her Sheet.
 - Next (2026-12-21): Krish asks Dipti to open Today, tap Talk to me, speak one real note mixing English, Hindi and Marathi, and tap "Looks right, save it". Proof: rows credited to Dipti that day in her Sheet, and a new dated reading here. If the words come out wrong, she says so in settings, Feedback, and that note becomes the next fix.
 - Krish: confirm or replace the draft in `docs/NORTH_STAR.md`. Until then the number is a proposal.
 - Krish: paste `apps-script/Code.gs` into Apps Script and save, then Deploy, Manage deployments, edit, New version. This turns on the email fixes (D92 to D94) and clears the older step of 18 December, when the web app still served an older script. Proof: Settings in the app says the script is up to date.

@@ -69,6 +69,7 @@ Columns are found by their header text in row 1, not by position. `setup()` adds
 
 - `Conditions`: `Key` (the research pack id, e.g. `COND_X`), `AlsoCalled` (other names separated by `;`, the first one is the short name used on screen), `Plain` (one calm sentence on what it is). `Status` groups the tab: `long-term`, `watching` or `settled` (`active` and `resolved` are read as watching and settled).
 - `Evidence`: `Plain` (for an interaction: what the link means for her, in plain words; for a medicine, result or symptom row: its everyday name) and `AskPlain` (the question in her own words). Rows of kind `name` only give an everyday name to an id that has no row of its own.
+- `Evidence` rows of kind `trail`: `Title` is the question, `Entities` the path in order (up to six; a test carries the direction that would fit, `LAB_X:high`, `LAB_X:low` or its own line, `LAB_X:<75`), `Plain` what it says, `Text` what does not fit, `AskPlain` the question to take, `AskYourDoctor` what would settle it, `AppliesWhen` the doctor. `public/js/trails-model.js` reads each piece from her latest record. Rows of kind `effect`: `Entities` is the first thing and the thing it may touch, `Plain` the sentence. Both are written only after Krish approves them (D98).
 - Two things are linked on the Conditions map when one `interaction` row names both in `Entities`. Rows of kind `symptom_attribution` (lists of possible causes) never make links.
 
 ## Note tags

@@ -19,6 +19,7 @@ import { medEvents, beforeAfter, cellText, SCORES } from '../public/js/progress-
 import { dayOf } from '../public/js/facts-model.js';
 import { localDay, repeatAsk } from '../public/js/dipti-model.js';
 import { evidenceText, entitiesIn, related } from '../public/js/evidence.js';
+import { trailsText } from '../public/js/trails-model.js';
 import { person } from '../public/js/people.js';
 import { DOCTOR } from '../public/js/persona.js';
 import { roster } from '../lib/people.js';
@@ -88,7 +89,8 @@ How to reply (this is what makes you useful):
 - India and UK context: Indian brand names, Indian specialist titles (for teeth, an endodontist is an MDS in Conservative Dentistry and Endodontics), and both sets of emergency numbers (India 112 or 108; UK 999, or 111 for advice).
 
 Research (this is what makes you better than a general chatbot: you know her whole record AND you look things up):
-- Start from her record, her research pack and the general evidence corpus below.
+- Start from her record, her trails, her research pack and the general evidence corpus below.
+- Join the dots. When her question touches a trail, reason along it in order: say which pieces fit, which do not, and which one is missing, then name the one test or answer that would settle it and who can order it. If two trails meet in one test or one tablet, say so. If a result has cooled a trail, say that plainly. A trail is a question for her doctor: never say one thing caused another, and never name a condition her doctors have not.
 - Search the web when it would add something her record and the corpus do not: a symptom, test, treatment or medicine question where current guidance from India or the UK, what genuinely helps, or something new in the last two years bears on her. Do not search for small talk, thanks, or questions her record already answers (her plan, her next step, what to ask, her results, her appointments).
 - Be quick: she is waiting. One or two focused searches; read one page in full only when the exact detail matters. Do all your searching first, then write the JSON once. Write nothing before or between searches.
 - Prefer, in this order: guideline bodies and health services (NICE, NHS, ICMR, WHO, specialist societies), regulators (CDSCO, MHRA, FDA), major hospitals (AIIMS, Apollo, Mayo Clinic, Cleveland Clinic), then journals and PubMed. Well-known health publishers are fine for everyday tips. Never rely on forums, social media, sellers or a single blog, and never repeat a frightening claim from a weak source.
@@ -130,6 +132,9 @@ Return ONLY a JSON object, no markdown fences, with exactly these keys, "reply" 
   "limits": "One short sentence on what cannot be known without examining her. Empty for small talk."
 }
 "results" stays empty unless a photo is attached.
+
+# Her trails (questions her doctors can test, each piece checked against today's record)
+${canon ? trailsText(canon) : '(none)'}
 
 # Her research pack (from her Sheet: interactions, medicines, labs, recommendations; most serious first)
 ${evidenceText(canon?.evidence || [], canon?.sources || [])}

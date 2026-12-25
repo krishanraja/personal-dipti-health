@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="/ds.css">
 <link rel="stylesheet" href="/calm.css">
 <link rel="stylesheet" href="/signal.css">
+<link rel="stylesheet" href="/five.css">
 </head>
 <body>
 
@@ -67,14 +68,16 @@
     <span class="brand"><img src="/icon.svg" alt="" width="28" height="28">Holistic</span>
     <nav class="toptabs" aria-label="Sections (wide screens)">
       <button class="tt" data-go="today">Today</button>
+      <button class="tt" data-go="inside">Inside</button>
       <button class="tt" data-go="clues">Doctors</button>
-      <button class="tt" data-go="record">Record</button>
+      <button class="tt" data-go="results">Results</button>
       <button class="tt" data-go="ask" data-ask-label>Ask</button>
     </nav>
     <span class="top-right">
       <button id="addTop" class="btn primary add-top" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
       <a id="sheetLink" class="sheet-link" aria-label="My Sheet" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg><span>My Sheet</span></a>
       <button id="sync" class="sync" type="button" aria-live="polite"><i></i><span>Connecting</span></button>
+      <button class="file-btn" type="button" data-go="record">My file</button>
       <button id="shareBtn" class="icon-btn" type="button" aria-label="Write a note for a doctor"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
       <button id="gearBtn" class="icon-btn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </span>
@@ -86,7 +89,17 @@
       <div class="today" id="today"></div>
     </section>
 
-    <!-- CLUES -->
+    <!-- INSIDE -->
+    <section class="view" id="view-inside" data-view="inside" hidden>
+      <div class="five" id="inside"></div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="view" id="view-results" data-view="results" hidden>
+      <div class="five" id="results"></div>
+    </section>
+
+    <!-- DOCTORS -->
     <section class="view" id="view-clues" data-view="clues" hidden>
       <div class="clues" id="clues"></div>
     </section>
@@ -114,12 +127,15 @@
 
   <button id="addBtn" class="fab" type="button" aria-label="Add to my record"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <nav class="nav" aria-label="Sections">
+    <span class="nav-ind" aria-hidden="true"></span>
     <button class="nav-btn" data-go="today" aria-current="page">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="4"/><path d="M3 18c3-2.5 6-2.5 9 0s6 2.5 9 0"/></svg><span>Today</span></button>
+    <button class="nav-btn" data-go="inside">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6.5c4 0 6 4.5 10 4.5M7 6.5c0 6 3 11 9.5 11"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="11" r="2.5"/><circle cx="17" cy="18" r="2.5"/></svg><span>Inside</span></button>
     <button class="nav-btn" data-go="clues">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v6a6 6 0 0 0 12 0V4"/><path d="M12 16v2a3 3 0 0 0 6 0v-1"/><circle cx="18" cy="15" r="2"/></svg><span>Doctors</span></button>
-    <button class="nav-btn" data-go="record">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Record</span></button>
+    <button class="nav-btn" data-go="results">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="11" cy="17" r="2.2"/></svg><span>Results</span></button>
     <button class="nav-btn" data-go="ask">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg><span data-ask-label>Ask</span></button>
   </nav>
