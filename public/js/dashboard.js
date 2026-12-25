@@ -4,6 +4,7 @@
 // Any card opens a side panel with the detail and the evidence behind it.
 // Simplicity rules: at most 3 items per card before "more", one accent
 // colour, urgency colours only for genuine flags.
+import { whatIs } from './test-names.js';
 import { priorities, medicines, questionsByDoctor, openGaps, historyEvents } from './record-model.js';
 import { stepState, pauseLine } from './pause-model.js';
 import { dueItems } from './due-model.js';
@@ -126,7 +127,7 @@ export function renderDashboard(el, context) {
     meds: meds.current.map((m, i) => `<button class="medrow" data-m="${i}"><span><b>${esc(m.name)}</b>${m.generic ? `<small>${esc(m.generic)}</small>` : ''}</span><span>${esc(`${m.dose} ${m.timing}`.trim())}${m.differs ? `<small class="ask">Prescription: ${esc(m.rx || 'not on it')}</small>` : ''}</span><span>${esc(String(m.purpose || '').split(/[.;]\s/)[0])}</span></button>`),
     qs: qg.map(g => `<button class="dq" data-q="${esc(g.who)}"><b>${esc(g.who)}</b><span>${esc(g.questions[0].question)}</span>${g.questions.length > 1 ? '<small>and more for later</small>' : ''}</button>`),
     results: cards.map(c => `<button class="tr" data-r="${c.key}">
-      <span class="tr-l"><b>${esc(c.def.short)}</b><small>${esc(fmtDate(c.last.date, { year: true }))}</small></span>
+      <span class="tr-l"><b>${esc(c.def.short)}</b><small>${esc([whatIs(c.def.short), fmtDate(c.last.date, { year: true })].filter(Boolean).join(' · '))}</small></span>
       ${spark(c.points, { band: c.last.range })}
       <span class="tr-v"><b>${c.last.below ? '<' : ''}${c.last.value}</b><small>${esc(c.def.unit)}</small></span>
       <i class="ctag ${['ok', 'accent'].includes(cardLabel(c).tone) ? 'ok' : 'quiet'}">${esc(cardLabel(c).text || 'One result so far')}</i>

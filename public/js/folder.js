@@ -4,6 +4,7 @@
 // add them"; an appointment shows each medicine change beside her list, with
 // "Update my list" and "Not yet"; anything else is read and "Got it". The
 // rules are in folder-model.js.
+import { whatIs, under } from './test-names.js';
 import { openItems, resultRows, medUpdate, doneNote, dayMonth, phrase } from './folder-model.js';
 import { pager } from './pager.js';
 
@@ -75,7 +76,7 @@ function reportScreen(ctx, x, n, done) {
     : x.already ? 'Already in your record.' : 'A report to read.';
   const sub = add ? 'Read by AI from the file. Those outside the range first.'
     : x.already ? `Its ${x.already} results are in your results. Here is what it says.` : 'Read by AI from the file. Here is what it says.';
-  const row = r => `<div class="fo-row"><b>${esc(r.test)}</b><span class="fo-v">${esc(r.value)}${r.unit ? `<small>${esc(r.unit)}</small>` : ''}</span><span class="fo-r">${r.range ? `Lab range ${esc(r.range)}` : 'No range given'}</span>${r.out ? `<span class="fo-f"><i></i>${r.out}</span>` : '<span></span>'}</div>`;
+  const row = r => `<div class="fo-row"><b>${esc(r.test)}${under(whatIs(r.test))}</b><span class="fo-v">${esc(r.value)}${r.unit ? `<small>${esc(r.unit)}</small>` : ''}</span><span class="fo-r">${r.range ? `Lab range ${esc(r.range)}` : 'No range given'}</span>${r.out ? `<span class="fo-f"><i></i>${r.out}</span>` : '<span></span>'}</div>`;
   const cells = add ? rows.map(r => ({ html: row(r) })) : readCells(x);
   layer.innerHTML = `<div class="talk-in fo-in">
     ${top(x, n)}

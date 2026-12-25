@@ -32,11 +32,12 @@ Lifecycle: live. Production serves the latest merge to `main`; `/api/version` gi
 - On her phone and wide screens: five tabs, one job each (Today, Inside, Doctors, Results, Ellie), with trails joining them (D95 to D99). Record and My care are behind "My file".
 - Before 25 December: Today with Talk to me and one card at a time, Doctors (next visit, clues, map), Record (with My care), and Ellie. The README lists what each does.
 - Coming in by themselves: the weekly Drive pull and reports by email, both set up by Krish and each proven on a real file on 18 December.
-- `npm test` 263 of 263 (25 December), now run on every pull request with the simulation. Screen checks and simulation results are with each change in `HANDOVER.md`.
+- `npm test` 266 of 266 (25 December), now run on every pull request with the simulation. Screen checks and simulation results are with each change in `HANDOVER.md`.
 
 ## What changed recently
 
-- 25 Dec 2026 (later): plain sentences on every tab, and Inside now moves smoothly from one thing to the next (D100, D101).
+- 25 Dec 2026 (later still): every test name says what it is, on every screen (D102).
+- 25 Dec 2026 (PR #42, merged): plain sentences on every tab, and Inside now moves smoothly from one thing to the next (D100, D101).
 - 25 Dec 2026 (PR #41, merged): five tabs with one job each, and trails: evidence paths read from her record, with the missing piece named (D95 to D99). Two new scan reports were added to her results at Krish's request.
 - 22 Dec 2026: the email script no longer opens 60 days of mail every 15 minutes (D94). A full mailbox could have used up Gmail's daily allowance and stopped the job. It now looks at the last 3 days, and at all 60 once a day. It is in the same script Krish has yet to paste.
 - 22 Dec 2026: no report waits unseen behind newer mail (D93). The email fix of the same day (D92) looked only at the newest 20 conversations, so a longer backlog was never filed. The script now goes through every page. A backlog is read six files at a time over the next runs instead of waiting for Monday. It is in the same script Krish has yet to paste.

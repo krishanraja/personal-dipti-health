@@ -2,7 +2,7 @@
 
 Append-mostly. Newest first. Each one gives the decision, who made it, and why.
 
-## 2026-12-25 (later): plain words, and one thing flows into the next (D100, D101)
+## 2026-12-25 (later): plain words, and one thing flows into the next (D100 to D102)
 
 Krish: "The way these jump from one to the other is not smooth at the least, and visually informative itself ideally", and "We can't have cryptic smartass sentences like this. Everything needs to be able to be understood easily by anyone with no context."
 
@@ -10,6 +10,7 @@ Krish: "The way these jump from one to the other is not smooth at the least, and
 |---|---|---|---|
 | D100 | On Inside, the thing she taps travels to the middle, the thing she came from stays beside it with the reason they are linked, new things grow out of what they belong to, and leaving things drain back. The picture never restarts when the words above it wrap | Krish asked; Claude, the motion | The jump was a resize: a two-line headline reset every drop. Names always stay whole inside the picture, at any text size. `noscroll` now fails if the tapped thing covers most of its journey in the first frames |
 | D101 | Every sentence must be understood by someone with no context. No metaphors on screen (trail, clue, piece, cooled, touch), test names say what they are ("GGT, a liver test"), and Ellie is told the same. "A link does not mean one causes the other" replaces the shorter line Krish rejected | Krish | `test/plain-words.test.js` keeps the rejected wording out. Trail and piece stay as names in the code only |
+| D102 | Every blood test or scan named on a screen says what it is under its name, from one list (`public/js/test-names.js`). It says what is measured, never what a result means, and medicines and feelings never get one | Krish: "explain the test names everywhere" | A new test needs one line there. On short screens the picture keeps it for the middle name only; the rows below show the rest |
 
 ## 2026-12-25: five tabs, one job each, and trails (D95 to D99)
 

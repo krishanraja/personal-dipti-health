@@ -189,9 +189,6 @@ export function shared(g, a, b) {
   const near = id => new Set(g.links.filter(l => l.a === id || l.b === id).map(l => other(l, id))), B = near(b);
   return [...near(a)].filter(id => B.has(id));
 }
-// What a test is, for someone who has never heard its name.
-const LAB_WHAT = { LAB_GGT: 'a liver test', LAB_ALT: 'a liver test', LAB_AST: 'a liver test', LAB_ALP: 'a liver and bone test', LAB_IGG: 'a blood protein', LAB_GLOB: 'a blood protein', LAB_CORT: 'your body’s own steroid', LAB_HBA1C: 'your average blood sugar', LAB_HCY: 'a blood test linked to B vitamins', LAB_FERR: 'your iron stores', LAB_TIBC: 'an iron test', LAB_DHEAS: 'a hormone', LAB_FSH: 'a hormone', LAB_T3: 'a thyroid test', LAB_CK: 'a muscle test', LAB_LYM: 'a type of white blood cell', LAB_NEU: 'a type of white blood cell', LAB_EOS: 'a type of white blood cell', LAB_RDW: 'a red blood cell test', LAB_RENAL: 'a kidney test', LAB_HOMA: 'an insulin test', LAB_RF: 'a joint disease test' };
-export const plainLab = (id, label) => (LAB_WHAT[id] ? `${label}, ${LAB_WHAT[id]}` : label);
 export const ASK_BOTH = 'Ask your doctor about both';
 export const NOT_CAUSE = 'A link does not mean one causes the other.';
 // Why two things are joined, in a few words, for the thread between them.
@@ -207,7 +204,7 @@ export function insideSay(g, w, from = null) {
   if (!n) return { h: 'No links yet.', s: 'They show up here as you add more to your record.' };
   const name = n.kind === 'med' ? n.label : lower(n.label);
   if (!w.all.length) return { h: `Nothing is linked to ${name} yet.`, s: 'A few more check-ins may show a link.' };
-  const h = `${nOf(w.all.length)} linked to ${plainLab(n.id, name)}.`;
+  const h = `${nOf(w.all.length)} linked to ${name}.`;
   const both = from && g.nodes.has(from) && from !== w.focus ? shared(g, w.focus, from).length : 0;
   // The caution always wins where the link is only two things on the same days.
   if (w.all.some(l => l.type === 'seen')) return { h, s: NOT_CAUSE };

@@ -11,8 +11,9 @@
 // back the other way cools the trail, and says so: a trail that can only get
 // warmer is not an investigation. Pieces are counted, never scored as a risk
 // (D79), and no trail says one thing caused another. Pure.
+import { plainTest } from './test-names.js';
 import { localDay } from './dipti-model.js';
-import { feltDays, currentMeds, rowLabel, plainLab, BAD_NIGHT } from './inside-model.js';
+import { feltDays, currentMeds, rowLabel, BAD_NIGHT } from './inside-model.js';
 import { clueRows, CLUE_META, CLUE_RESULT, latestFor } from './clues-model.js';
 import { dateKey, fmtDate, readValue, readRange, flag } from './metrics.js';
 import { riverId } from './results-model.js';
@@ -156,7 +157,7 @@ export function insight(canon, today = localDay(Date.now()), list = trails(canon
   const up = headsUp(canon, today);
   if (up) return { kind: 'ahead', kick: 'Tomorrow', line: up.line, thing: up.b };
   const f = list.find(t => t.fresh);
-  if (f) { const cold = f.heat === 'cooled' && f.fresh.state === 'against'; return { kind: 'fresh', kick: `New result: ${plainLab(f.fresh.id, f.fresh.label)}`, line: cold ? `This looks less likely now: ${f.title}` : f.title, trail: f.id }; }
+  if (f) { const cold = f.heat === 'cooled' && f.fresh.state === 'against'; return { kind: 'fresh', kick: `New result: ${plainTest(f.fresh.label)}`, line: cold ? `This looks less likely now: ${f.title}` : f.title, trail: f.id }; }
   const t = list.find(x => x.heat !== 'cooled' && x.fits >= 1);
   return t ? { kind: 'open', kick: t.say, line: t.title, trail: t.id } : null;
 }
@@ -166,7 +167,7 @@ export function trailsText(canon, today = localDay(Date.now())) {
   const l = trails(canon, today).slice(0, 8);
   if (!l.length) return '(No trails yet.)';
   const n = nextTest(l), a = dayAfter(canon, today).slice(0, 3);
-  return [...l.map(t => `[${t.row.id}] ${t.title} ${t.say} Pieces in order: ${t.steps.map(s => `${s.label} (${({ fits: 'in her record', against: 'does not match', missing: 'needs checking', quiet: 'not clear yet' })[s.state]}: ${s.fact})`).join(' > ')}.${t.against ? ` Why it might be something else: ${t.against.replace(/\.$/, '')}.` : ''}${t.settle ? ` What would answer it: ${t.settle.replace(/\.$/, '')}.` : ''}${t.owner ? ` Doctor: ${t.owner}.` : ''}`),
-    ...(n ? [`Most useful test to ask for: ${n.label} (${n.fact}), still to be checked for ${n.trails.length} of her questions.`] : []),
+  return [...l.map(t => `[${t.row.id}] ${t.title} ${t.say} Pieces in order: ${t.steps.map(s => `${s.kind === 'lab' ? plainTest(s.label) : s.label} (${({ fits: 'in her record', against: 'does not match', missing: 'needs checking', quiet: 'not clear yet' })[s.state]}: ${s.fact})`).join(' > ')}.${t.against ? ` Why it might be something else: ${t.against.replace(/\.$/, '')}.` : ''}${t.settle ? ` What would answer it: ${t.settle.replace(/\.$/, '')}.` : ''}${t.owner ? ` Doctor: ${t.owner}.` : ''}`),
+    ...(n ? [`Most useful test to ask for: ${plainTest(n.label)} (${n.fact}), still to be checked for ${n.trails.length} of her questions.`] : []),
     ...a.map(x => `Counted in her days: the day after ${x.from}, ${x.to} was there ${x.n} of ${x.all} times, and ${x.other} of ${x.rest} times otherwise.`)].join('\n');
 }

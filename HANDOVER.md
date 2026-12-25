@@ -2,6 +2,10 @@
 
 Start with `NOW.md` (state and the one next step), then `README.md`. This file is the dated build log, newest first: each section was true on its date. An open box in an older section is history unless `NOW.md` repeats it.
 
+## 2026-12-25 (later still): test names explained (D102)
+
+- [x] `public/js/test-names.js` explains every test in the record, used in Results, Inside, Doctors, Ellie's pictures, new reports, photos, My file and the desktop view. Ellie is told to do the same. `npm test` 266/266, `simulate` 32/32, `noscroll` clean at the seven core sizes and four phones at text scale 1.3.
+
 ## 2026-12-25 (later): plain words and smooth travel on Inside (D100, D101)
 
 - [x] Wording rewritten on Today, Inside, Doctors, Results and in Ellie's instructions, with a test that keeps rejected lines out. `npm test` 263/263, `simulate` 32/32. `noscroll` is clean at the seven core sizes and four phones at text scale 1.3.

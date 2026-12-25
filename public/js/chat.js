@@ -2,6 +2,7 @@
 // a suggested reply, or send a photo of a test result. Every message is
 // answered from her record, the research pack and the evidence corpus, and
 // logged to the sheet; facts the doctor learns go into the knowledge bank.
+import { whatIs, under } from './test-names.js';
 import { triage, CONTACTS, CONTACTS_SELF } from './triage.js';
 import { createAvatar } from './avatar.js';
 import { DOCTOR } from './persona.js';
@@ -220,7 +221,7 @@ function resultsCard(m) {
   const fresh = rows.filter(r => !r.duplicate).length;
   return `<div class="rcard">
     <p class="bk">From the photo</p>
-    ${rows.map((r, i) => `<label class="rrow ${r.duplicate ? 'dup' : ''}"><input type="checkbox" data-r="${i}" ${r.duplicate ? 'disabled' : 'checked'}><span><b>${esc(r.test)}</b> ${esc(r.result)}<small>${esc(fmtDate(r.date, { year: true }) || r.date)}${r.dateGuessed ? ' (no date on photo)' : ''}${r.lab ? ' · ' + esc(r.lab) : ''}${r.duplicate ? ' · already in the record' : ''}</small></span></label>`).join('')}
+    ${rows.map((r, i) => `<label class="rrow ${r.duplicate ? 'dup' : ''}"><input type="checkbox" data-r="${i}" ${r.duplicate ? 'disabled' : 'checked'}><span><b>${esc(r.test)}</b> ${esc(r.result)}${under(whatIs(r.test))}<small>${esc(fmtDate(r.date, { year: true }) || r.date)}${r.dateGuessed ? ' (no date on photo)' : ''}${r.lab ? ' · ' + esc(r.lab) : ''}${r.duplicate ? ' · already in the record' : ''}</small></span></label>`).join('')}
     ${fresh ? `<button class="btn primary" data-saveres>Save ${fresh} to ${isDipti() ? 'my' : "Dipti's"} record</button>` : ''}
     <p class="meta">Check them against the paper first. The photo itself is not kept.</p>
   </div>`;

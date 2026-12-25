@@ -10,9 +10,9 @@ const rows = [
 ];
 test('only tests with a number and a printed range sit on the river, furthest out first', () => {
   const l = rivers(rows);
-  assert.deepEqual(l.map(t => t.name), ['Cortisol', 'Liver, GGT', 'Haemoglobin']);
+  assert.deepEqual(l.map(t => t.name), ['Cortisol', 'GGT', 'Haemoglobin']);
   assert.equal(l[0].last.text, '<0.4');
-  assert.deepEqual(resultsSay(l), { h: 'Look at Cortisol first.', s: 'Tap a test to see more.' });
+  assert.deepEqual(resultsSay(l), { h: 'Look at Cortisol first.', s: 'Cortisol is your body’s own steroid. Tap a test to see more.' });
 });
 test('places stay on the river and on the right side of the band', () => {
   for (const [v, side] of [[38, 0], [39, 1], [4000, 1], [5, 0], [4, -1], [0, -1]]) {
@@ -22,10 +22,10 @@ test('places stay on the river and on the right side of the band', () => {
 });
 test('out of range is never called better', () => {
   const l = rivers(rows), by = n => l.find(t => t.name === n);
-  assert.equal(storyLine(by('Liver, GGT')), 'Above the normal range, closer than last time.');
+  assert.equal(storyLine(by('GGT')), 'Above the normal range, closer to normal than last time.');
   assert.equal(storyLine(by('Haemoglobin')), 'Back in the normal range.');
   for (const t of l) assert.doesNotMatch(storyLine(t), /improv|better|good/i);
-  assert.match(questionFor(by('Liver, GGT')), /^My liver, GGT test was 80 U\/L on 5 Dec\. Normal is 5 to 38\./);
+  assert.match(questionFor(by('GGT')), /^My GGT test was 80 U\/L on 5 Dec\. Normal is 5 to 38\./);
 });
 test('written reports are kept in the full list, newest first', () => {
   const e = everyResult([...rows, r('2026-12-24', 'Example scan', 'Normal study', '')]);

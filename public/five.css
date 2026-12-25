@@ -133,3 +133,8 @@ svg text.d-num[font-size="26"] { font-size: 26px !important; } svg text.d-num[fo
 /* What goes first when large text leaves too little room (shed, draw.js). */
 .no-three .f5-three, .no-say .f5-s, .f5-in.no-facts .f5-crumbs small, .st-bare .in-more, .st-bare .f5-note { display: none; } .f5-in.no-facts .f5-crumbs li { grid-template-columns: 1fr; } .st-low .rs-story { height: 84px; }
 .sheet > .f5-btn { flex: none; }
+
+/* What a test is, under its name, wherever one is shown (test-names.js). */
+.wh { display: block; margin-top: 1px; font: 400 12px/1.15 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.in-nd .wh { color: inherit; opacity: .78; } .in-box .in-nd.off .wh { display: none; }
+@media (max-height: 700px) { .in-nd:not(.me) .wh { display: none; } }

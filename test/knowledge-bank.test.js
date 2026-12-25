@@ -64,7 +64,7 @@ test('bank text stays within budget and keeps the most important groups first', 
 test('bank items read in plain English', () => {
   const b = bank({ testResults: [{ date: '2026-06-01', test: 'GGT', result: '70.5' }, { date: '2026-10-05', test: 'GGT', result: '95.5 U/L' }] }, now);
   const g = bankItems(b).find(x => x.title === 'Results over time');
-  assert.match(g.items[0], /GGT \(liver enzyme\): 70\.5 → 95\.5 U\/L \(up\), latest 5 Oct 2026/);
+  assert.match(g.items[0], /GGT \(a liver test\): 70\.5 → 95\.5 U\/L \(up\), latest 5 Oct 2026/);
 });
 test('forget: a removed fact disappears until it is learned again', async () => {
   const { forgetNote } = await import('../public/js/knowledge-bank.js');
