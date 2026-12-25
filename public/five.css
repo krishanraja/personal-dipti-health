@@ -129,3 +129,4 @@ svg text.d-num[font-size="26"] { font-size: 26px !important; } svg text.d-num[fo
 @media (prefers-reduced-motion: reduce) { .wire, .f5-hand { animation: none; } .nav-ind, .f5-btn { transition: none !important; } }
 /* What goes first when large text leaves too little room (shed, draw.js). */
 .no-three .f5-three, .no-say .f5-s, .f5-in.no-facts .f5-crumbs small, .st-bare .in-more, .st-bare .f5-note { display: none; } .f5-in.no-facts .f5-crumbs li { grid-template-columns: 1fr; } .st-low .rs-story { height: 84px; }
+.sheet > .f5-btn { flex: none; }

@@ -19,7 +19,7 @@ export const MAX_NODES = 12, MAX_LINKS = 16, MAX_DIRECT = 5;
 export const BAD_NIGHT = 'SYM_INSOM';
 
 const ents = r => String(r?.entities || '').split(/[\s,;|]+/).filter(Boolean);
-export const kind = id => (/^MED_/.test(id) ? 'med' : /^SYM_/.test(id) ? 'feel' : /^COND_/.test(id) ? 'cond' : null);
+export const kind = id => (/^MED_/.test(id) ? 'med' : /^SYM_/.test(id) ? 'feel' : /^COND_/.test(id) ? 'cond' : /^LAB_/.test(id) ? 'lab' : null);
 const norm = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
 const sameMed = (name, label) => { const a = norm(name), b = norm(label); return !!a && !!b && (a === b || a.startsWith(b + ' ') || b.startsWith(a + ' ')); };
 
@@ -84,7 +84,7 @@ export function currentMeds(canon) {
   const cur = medicines(canon).current, out = new Map();
   for (const r of canon?.evidence || []) {
     const id = ents(r)[0];
-    if (!/^MED_/.test(id || '') || out.has(id) || ['interaction', 'hypothesis', 'effect'].includes(r.kind)) continue;
+    if (!/^MED_/.test(id || '') || out.has(id) || ['interaction', 'hypothesis', 'effect', 'trail'].includes(r.kind)) continue;
     const label = rowLabel(canon, id);
     if (!label) continue;
     const med = cur.find(m => sameMed(m.name, label) || sameMed(m.name, r.title) || (m.generic && norm(r.title).includes(norm(m.generic))));
@@ -122,6 +122,8 @@ export function graph(canon, today = localDay(Date.now())) {
   for (const c of canon.conditions || []) if (/^COND_/.test(c.key || '') && groupOf(c.status) !== 'settled') add(c.key, rowLabel(canon, c.key));
   for (const r of canon.evidence || []) if (r.kind === 'symptom_attribution') { const id = ents(r)[0]; if (kind(id) === 'feel') add(id, rowLabel(canon, id)); }
   for (const id of Object.keys(f60.days)) add(id, id === BAD_NIGHT ? rowLabel(canon, id) || 'Poor sleep' : rowLabel(canon, id));
+  // A test joins only when an approved effect of something she has names it.
+  for (const r of canon.evidence || []) if (r.kind === 'effect') { const [a, b] = ents(r); if (nodes.has(a) && kind(b) === 'lab') add(b, rowLabel(canon, b)); }
   for (const n of nodes.values()) { n.part = partOf(n.label); if (n.kind === 'feel') n.felt = (f60.days[n.id] || []).filter(Boolean).length; }
 
   for (const r of canon.evidence || []) {
@@ -207,5 +209,6 @@ export function choices(g) {
     ['How you feel', by('feel').sort((a, b) => b.felt - a.felt)],
     ['Your tablets', by('med')],
     ['Your conditions', by('cond')],
+    ['Your tests', by('lab')],
   ].filter(x => x[1].length);
 }

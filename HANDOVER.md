@@ -4,10 +4,10 @@ Start with `NOW.md` (state and the one next step), then `README.md`. This file i
 
 ## 2026-12-25: five tabs and trails (D95 to D99)
 
-- [x] Today, Inside, Doctors, Results and Ellie, one job each; the Map is gone. `npm test` 260/260, `simulate` 32/32, `noscroll --self-test` passes, and `noscroll` clean at the seven core sizes and four phones at text scale 1.3.
+- [x] Today, Inside, Doctors, Results and Ellie, one job each; the Map is gone. `npm test` 261/261, `simulate` 32/32, `noscroll --self-test` passes, and `noscroll` clean at the seven core sizes and four phones at text scale 1.3.
 - [x] Trails run against her real record on a private local copy, never committed. That run found the faults in D99.
-- [ ] **Krish:** look, then say merge.
-- [ ] **Krish:** mark the private list of proposed trails and effects. Only then are rows of kind `trail` and `effect` written to her Sheet. Until then trails are read from the clues already there.
+- [x] Krish looked and said "Yes merge it all. Add all trails and effects" (25 Dec). The 8 trails and 20 effects go into her Sheet once this is live. Inside also joins a test when an approved effect names one.
+- [ ] **Krish:** the start date of one tablet is unclear in the record; ask Dipti.
 
 ## 2026-12-22 (later still): a short look every run (D94)
 

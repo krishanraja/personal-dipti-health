@@ -173,6 +173,7 @@ function audit(ALLOW_CLAMP = false) {
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
     if (r.width < 43.5 || r.height < 43.5) out.push(`tap target under 44px (${Math.round(r.width)}x${Math.round(r.height)}): ` + path(el));
+    if (el.matches('.f5-btn') && r.height > 110) out.push(`a button swollen to ${Math.round(r.height)}px: ` + path(el));
   }
   return [...new Set(out)];
 }

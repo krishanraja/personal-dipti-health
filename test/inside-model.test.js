@@ -54,3 +54,12 @@ test('an empty record says so', () => {
   const g = graph(null, today);
   assert.equal(firstFocus(g), null); assert.equal(insideSay(g, web(g, null)).h, 'Nothing to follow yet.');
 });
+
+test('a test joins only through an approved effect of a tablet she takes', () => {
+  const c = fixture(), lab = { id: 'LAB_X', kind: 'lab', title: 'Test X', entities: 'LAB_X' };
+  const med = c.evidence.find(r => r.kind === 'effect').entities.split(' ')[0];
+  c.evidence.push(lab); assert.ok(!graph(c, today).nodes.has('LAB_X'));
+  c.evidence.push({ id: 'EFX', kind: 'effect', entities: 'MED_NOPE LAB_X', plain: 'Can raise it' }); assert.ok(!graph(c, today).nodes.has('LAB_X'));
+  c.evidence.push({ id: 'EFY', kind: 'effect', entities: `${med} LAB_X`, plain: 'Can raise it' });
+  const g = graph(c, today); assert.equal(g.nodes.get('LAB_X').kind, 'lab'); assert.ok(g.links.some(l => l.row?.id === 'EFY'));
+});
