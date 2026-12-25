@@ -1,7 +1,7 @@
 // Every test named on a screen says what it is, in a few plain words.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { whatIs, plainTest, whatOf } from '../public/js/test-names.js';
+import { whatIs, plainTest, whatOf, whatCondition, under } from '../public/js/test-names.js';
 
 test('common tests are explained, and near names are not mixed up', () => {
   const want = {
@@ -17,5 +17,16 @@ test('common tests are explained, and near names are not mixed up', () => {
   assert.equal(whatIs('Sleep study'), ''); assert.equal(plainTest('Sleep study'), 'Sleep study'); assert.equal(plainTest('GGT'), 'GGT, a liver test');
 });
 test('a medicine or a feeling is never given a test explanation', () => {
-  assert.equal(whatOf('MED_VITD', 'Vitamin D'), ''); assert.equal(whatOf('SYM_X', 'Iron taste'), ''); assert.equal(whatOf('LAB_VITD', 'Vitamin D'), 'a vitamin');
+  assert.equal(whatOf({}, 'MED_VITD', 'Vitamin D'), ''); assert.equal(whatOf({}, 'SYM_X', 'Iron taste'), ''); assert.equal(whatOf({}, 'LAB_VITD', 'Vitamin D'), 'a vitamin');
+});
+test('a condition is explained from its full name, or from its own words in the Sheet', () => {
+  assert.equal(whatCondition({ name: 'Example (migraine)', aliases: 'Head' }), 'strong headaches that come back');
+  assert.equal(whatCondition({ name: 'Osteoarthritis' }), 'worn joints');
+  assert.equal(whatCondition({ name: 'Prediabetes' }), 'sugar between normal and diabetes');
+  assert.equal(whatCondition({ name: 'Type 2 diabetes' }), 'blood sugar that is too high');
+  assert.equal(whatCondition({ name: 'Gastritis, resolved' }), 'a past problem, now put right');
+  assert.equal(whatCondition({ name: 'Made-up thing', plain: 'A short line. And more.' }), 'A short line');
+  assert.equal(whatCondition({ name: 'Made-up thing', plain: 'A first sentence that is far too long to sit under a name on a phone.' }), '');
+  assert.equal(whatOf({ conditions: [{ key: 'COND_X', name: 'Asthma' }] }, 'COND_X', 'Anything'), 'airways that tighten');
+  assert.equal(under('<b>x</b>'), '<i class="wh">&lt;b&gt;x&lt;/b&gt;</i>');
 });
