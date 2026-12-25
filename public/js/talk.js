@@ -179,8 +179,8 @@ function render(text, h) {
       <h1 class="bd-h1 heard-h${first.length > 44 ? ' long' : ''}">${esc(first)}</h1>
       ${flag ? `<div class="hflag" role="alert"><b>${esc(flag.title)}</b>${flag.lines.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
       <div class="hstack"></div>
-      ${clue ? `<div class="bd-card bd-grain hclue"><p class="bd-kick">Adds to a clue</p><p class="bd-t17">${esc(clueLine(h, clue))}</p>
-        <div class="hgauge">${dotRow(clue.dots)}<em>${clue.count === 1 ? 'the first sign to fit this' : `${clue.count} signs in two weeks`}</em></div>
+      ${clue ? `<div class="bd-card bd-grain hclue"><p class="bd-kick">To ask your doctor</p><p class="bd-t17">${esc(clueLine(h, clue))}</p>
+        <div class="hgauge">${dotRow(clue.dots)}<em>${clue.count === 1 ? 'once so far' : `${clue.count} times in two weeks`}</em></div>
         ${clue.ask ? `<button class="bd-btn white" data-addq>Add to my next appointment ${ARROW}</button>` : ''}</div>` : ''}
       <div class="talk-foot"><button class="bd-btn" data-words>Your words</button><button class="bd-btn ink grow" data-save>Looks right, save it</button></div>
     </div>`, l => {
@@ -212,7 +212,7 @@ export function clueLine(h, clue) {
   const NOUN = { SYM_DIZZY: 'Dizziness', SYM_HEADACHE: 'Headache', SYM_DROWSY: 'Sleepiness', SYM_RESTLESS: 'Restless legs', SYM_HAIRPULL: 'Hair pulling' };
   const names = h.symptoms.filter(s => (clue.fits || []).includes(s.key)).map(s => NOUN[s.key] || s.label).filter(Boolean).slice(0, 2).map((s, i) => (i ? s.charAt(0).toLowerCase() + s.slice(1) : s));
   const what = names.length ? names.join(' and ') : 'What you said today';
-  return `${what} ${names.length > 1 ? 'fit' : 'fits'} your ${clue.word} clue.`;
+  return `${what}: ask about ${clue.word}.`;
 }
 
 async function save(text, h, off) {

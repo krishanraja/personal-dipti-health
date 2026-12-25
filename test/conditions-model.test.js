@@ -76,11 +76,11 @@ test('care areas: every condition in exactly one area; only live priorities are 
   const areas = careAreas(c);
   assert.equal(areas.flatMap(a => a.conditions).length, 4);
   assert.deepEqual(areas.filter(a => a.now).map(a => a.id), ['teeth']);
-  assert.equal(areas[0].tag.text, 'In hand');
+  assert.equal(areas[0].tag.text, 'Being looked into');
   assert.equal(areas.find(a => a.id === 'gut').doctor, ''); // a lab never "looks after" her
   assert.equal(areas.find(a => a.id === 'everyday').conditions[0].tag.text, 'Settled');
   assert.equal(areas.find(a => a.id === 'mind').conditions[0].tag.text, 'Long-term');
-  assert.equal(todayLine(c), 'One thing is in hand this week. Everything else is known and looked after.');
+  assert.equal(todayLine(c), 'One thing is being looked into this week. Everything else is known and looked after.');
 });
 
 test('the story so far: notes about an area, newest first, whatever form the date is in', async () => {

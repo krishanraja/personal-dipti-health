@@ -12,7 +12,7 @@
 // warmer is not an investigation. Pieces are counted, never scored as a risk
 // (D79), and no trail says one thing caused another. Pure.
 import { localDay } from './dipti-model.js';
-import { feltDays, currentMeds, rowLabel, BAD_NIGHT } from './inside-model.js';
+import { feltDays, currentMeds, rowLabel, plainLab, BAD_NIGHT } from './inside-model.js';
 import { clueRows, CLUE_META, CLUE_RESULT, latestFor } from './clues-model.js';
 import { dateKey, fmtDate, readValue, readRange, flag } from './metrics.js';
 import { riverId } from './results-model.js';
@@ -82,9 +82,9 @@ function finish(t, today) {
   const cold = at('against'), gaps = at('missing');
   const fresh = t.steps.filter(s => s.kind === 'lab' && s.day && ago(s.day, today) <= FRESH).sort((a, b) => b.day.localeCompare(a.day))[0] || null;
   const heat = cold.length ? 'cooled' : gaps.length ? 'open' : fits === all ? 'full' : 'thin';
-  const say = cold.length ? `${cold[0].label} ${cold[0].kind === 'lab' ? 'came back the other way' : 'is not on your list now'}, so this trail has cooled.`
-    : gaps.length ? `${NUM[fits]} of ${NUM[all].toLowerCase()} pieces fit. ${gaps[0].label} is the missing one.`
-      : fits === all ? `${all === 2 ? 'Both' : `All ${NUM[all].toLowerCase()}`} pieces fit. Worth taking to your doctor.` : `${NUM[fits]} of ${NUM[all].toLowerCase()} pieces fit so far.`;
+  const say = cold.length ? (cold[0].kind === 'lab' ? `Your ${lower(cold[0].label)} result does not match, so this looks less likely.` : `${cold[0].label} is not on your list now, so this may not apply.`)
+    : gaps.length ? `${NUM[fits]} of these ${NUM[all].toLowerCase()} ${fits === 1 ? 'is' : 'are'} in your record. ${gaps[0].label} needs checking.`
+      : fits === all ? `${all === 2 ? 'Both' : `All ${NUM[all].toLowerCase()}`} of these are in your record. Ask your doctor.` : `${NUM[fits]} of these ${NUM[all].toLowerCase()} ${fits === 1 ? 'is' : 'are'} in your record so far.`;
   return { ...t, fits, all, heat, fresh, say, next: gaps[0] || null };
 }
 
@@ -135,7 +135,7 @@ export function dayAfter(canon, today = localDay(Date.now())) {
 export function headsUp(canon, today = localDay(Date.now())) {
   const f = feltDays(canon, today, 14), last = f.window.length - 1;
   const x = dayAfter(canon, today).find(l => f.days[l.a]?.[last]);
-  return x ? { ...x, line: `After ${x.from}, the next day brought ${x.to} ${x.n} of ${x.all} times. Tomorrow could be gentler if you plan for it.` } : null;
+  return x ? { ...x, line: `You had ${x.from} today. After days like this, you had ${x.to} the next day ${x.n} times out of ${x.all}. Try to keep tomorrow light.` } : null;
 }
 
 // The test that would tell her most: the missing piece on the most trails,
@@ -154,9 +154,9 @@ export function nextTest(list) {
 // result has just moved, then the fullest trail still open.
 export function insight(canon, today = localDay(Date.now()), list = trails(canon, today)) {
   const up = headsUp(canon, today);
-  if (up) return { kind: 'ahead', kick: 'Looking ahead', line: up.line, thing: up.b };
+  if (up) return { kind: 'ahead', kick: 'Tomorrow', line: up.line, thing: up.b };
   const f = list.find(t => t.fresh);
-  if (f) { const cold = f.heat === 'cooled' && f.fresh.state === 'against'; return { kind: 'fresh', kick: `New: ${f.fresh.label}`, line: cold ? `“${f.title}” has cooled.` : f.title, trail: f.id }; }
+  if (f) { const cold = f.heat === 'cooled' && f.fresh.state === 'against'; return { kind: 'fresh', kick: `New result: ${plainLab(f.fresh.id, f.fresh.label)}`, line: cold ? `This looks less likely now: ${f.title}` : f.title, trail: f.id }; }
   const t = list.find(x => x.heat !== 'cooled' && x.fits >= 1);
   return t ? { kind: 'open', kick: t.say, line: t.title, trail: t.id } : null;
 }
@@ -166,7 +166,7 @@ export function trailsText(canon, today = localDay(Date.now())) {
   const l = trails(canon, today).slice(0, 8);
   if (!l.length) return '(No trails yet.)';
   const n = nextTest(l), a = dayAfter(canon, today).slice(0, 3);
-  return [...l.map(t => `[${t.row.id}] ${t.title} ${t.say} Pieces in order: ${t.steps.map(s => `${s.label} (${s.state}: ${s.fact})`).join(' > ')}.${t.against ? ` What does not fit: ${t.against}.` : ''}${t.settle ? ` Would settle it: ${t.settle}.` : ''}${t.owner ? ` Doctor: ${t.owner}.` : ''}`),
-    ...(n ? [`Test that would tell most: ${n.label} (${n.fact}), the missing piece on ${n.trails.length} ${n.trails.length === 1 ? 'trail' : 'trails'}.`] : []),
+  return [...l.map(t => `[${t.row.id}] ${t.title} ${t.say} Pieces in order: ${t.steps.map(s => `${s.label} (${({ fits: 'in her record', against: 'does not match', missing: 'needs checking', quiet: 'not clear yet' })[s.state]}: ${s.fact})`).join(' > ')}.${t.against ? ` Why it might be something else: ${t.against.replace(/\.$/, '')}.` : ''}${t.settle ? ` What would answer it: ${t.settle.replace(/\.$/, '')}.` : ''}${t.owner ? ` Doctor: ${t.owner}.` : ''}`),
+    ...(n ? [`Most useful test to ask for: ${n.label} (${n.fact}), still to be checked for ${n.trails.length} of her questions.`] : []),
     ...a.map(x => `Counted in her days: the day after ${x.from}, ${x.to} was there ${x.n} of ${x.all} times, and ${x.other} of ${x.rest} times otherwise.`)].join('\n');
 }

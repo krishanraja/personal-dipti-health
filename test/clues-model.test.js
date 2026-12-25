@@ -44,7 +44,7 @@ test("today's questions skip what she already answered and only ask about clues 
 });
 
 test('the why line names the clue in everyday words', () => {
-  assert.equal(whyLine(fixture(), signal('dizzy_standing')), 'This helps with your sodium clue.');
+  assert.equal(whyLine(fixture(), signal('dizzy_standing')), 'This helps your doctors look into your blood salt.');
 });
 
 test('a voice note adds to the clue it fits most, and names only fitting symptoms', () => {

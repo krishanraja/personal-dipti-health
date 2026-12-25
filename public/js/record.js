@@ -163,7 +163,7 @@ const SPOKES = {
   },
   gaps: canon => {
     const g = openGaps(canon);
-    rowList('To tidy up', 'KnowledgeGaps', g.map(x => ({
+    rowList('Details to check', 'KnowledgeGaps', g.map(x => ({
       title: firstOf(x.gap), sub: x.whatAnswersIt ? `Settled by: ${x.whatAnswersIt}` : '',
       detail: `<p>${esc(x.gap)}</p>${x.stepToClose ? `<p class="soft">${esc(x.stepToClose)}</p>` : ''}<button class="btn primary" data-clear>Cleared up</button>`,
       wire: (on, close) => on('[data-clear]', async () => {
@@ -263,14 +263,14 @@ function render() {
   const checked = m.current.map(x => x.checked).filter(Boolean).sort();
   const n = nextAppointment(canon);
   const tileList = [
-      tile('priorities', 'Priorities', pr.length ? "What's in hand" : 'Nothing open', pr[0] ? short(pr[0].title) : 'All sorted', pr.slice(1, 4).map(p => short(p.title))),
+      tile('priorities', 'Priorities', pr.length ? 'What you are working on' : 'Nothing open', pr[0] ? short(pr[0].title) : 'All sorted', pr.slice(1, 4).map(p => short(p.title))),
       tile('medicines', 'Medicines', 'Your daily list', m.differ ? 'A few to confirm' : checked.length ? `Checked ${fmtDate(checked[checked.length - 1])}` : 'Kept up to date', m.current.slice(0, 3).map(x => [x.name, x.dose].filter(Boolean).join(' · '))),
       tile('results', 'Results', 'Blood tests', latest[0] ? `Latest ${fmtDate(latest[0].last.date)}` : 'None yet', latest.slice(0, 3).map(r => r.def.short)),
       tile('questions', 'Questions', 'Ready for visits', qs[0] ? `${qs[0].questions.length > 2 ? 'Some' : qs[0].questions.length} for ${short(qs[0].who)}` : 'None yet', qs.slice(0, 3).map(g => short(g.who))),
       tile('appointments', 'Appointments', n ? short(n.with) : 'Nothing booked', n ? whenText(n.date, n.time) : 'Add one with +', ap.slice(1, 4).map(a => `${whenText(a.date, a.time)} · ${a.with}`)),
       tile('doctors', 'Doctors', 'Your team', 'Who looks after what', (canon.clinicians || []).slice(0, 3).map(c => short(c.name))),
       tile('history', 'History', "What you've added", lastEv ? `Latest ${lastEv.date.replace(/ \d{4}$/, '')}` : 'Nothing yet', ev3.map(e => e.title)),
-      tile('gaps', 'To tidy up', gaps ? 'A few details' : 'All tidy', gaps ? 'Nothing urgent. Ask at a visit.' : 'Nothing to confirm', [], 'quiet-tile'),
+      tile('gaps', 'Details to check', gaps ? 'A few details' : 'All checked', gaps ? 'Nothing urgent. Ask at a visit.' : 'Nothing to confirm', [], 'quiet-tile'),
   ];
   if (!ctx.isWide()) return phoneHome(canon, { pr, m, qs, qn, rc: latest, n, gaps, checked, short });
   const tilesHtml = ctx.isWide()
@@ -335,7 +335,7 @@ function phoneHome(canon, { pr, m, qs, qn, rc, n, gaps, checked, short }) {
       : sub('Add them as you go')),
   ];
   const extras = `<button class="rt6-prog c6" data-progress type="button">${icon('trend')}<span class="rt6-pt"><b>My progress over time</b><small>Check-ins, results, steps</small></span>${GLYPH.chev}</button>
-    <div class="rt6-links"><button class="rt6-link" data-go="history" type="button">${GLYPH.history}History</button><button class="rt6-link" data-go="gaps" type="button">${GLYPH.tidy}${gaps ? `To tidy up (${gaps})` : 'All tidy'}</button></div>`;
+    <div class="rt6-links"><button class="rt6-link" data-go="history" type="button">${GLYPH.history}History</button><button class="rt6-link" data-go="gaps" type="button">${GLYPH.tidy}${gaps ? `Details to check (${gaps})` : 'All checked'}</button></div>`;
   root.innerHTML = `<div class="rec-home rt6-home fit">
     <h1 class="rt6-title">${you() ? 'My' : "Dipti's"} record</h1>
     ${recCompact ? '<div class="rt6-pages"></div>' : `<div class="rt6-grid">${tiles.join('')}</div>${extras}`}

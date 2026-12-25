@@ -11,16 +11,16 @@ const one = (entities, testResults) => { const c = fixture(); c.evidence.push(ro
 test('each piece is read from her record as it stands today', () => {
   const t = one('MED_A LAB_NA:low SYM_FATIGUE', [{ date: day(3), test: 'Sodium', result: '130 mmol/L', range: '136-146' }]);
   assert.deepEqual(t.steps.map(s => s.state), ['fits', 'fits', 'fits']);
-  assert.equal(t.heat, 'full'); assert.equal(t.fresh.id, 'LAB_NA'); assert.match(t.say, /^All three pieces fit/);
+  assert.equal(t.heat, 'full'); assert.equal(t.fresh.id, 'LAB_NA'); assert.match(t.say, /^All three of these are in your record\. Ask your doctor\.$/);
 });
 test('a result the other way cools the trail and says so', () => {
   const t = one('MED_A LAB_NA:low SYM_FATIGUE', [{ date: day(3), test: 'Sodium', result: '139 mmol/L', range: '136-146' }]);
-  assert.equal(t.heat, 'cooled'); assert.match(t.say, /came back the other way, so this trail has cooled/);
+  assert.equal(t.heat, 'cooled'); assert.match(t.say, /result does not match, so this looks less likely/);
 });
 test('a test never done, or long ago, is the missing piece', () => {
   assert.equal(one('MED_A LAB_NA:low SYM_FATIGUE', []).next.id, 'LAB_NA');
   const old = one('MED_A LAB_NA:low SYM_FATIGUE', [{ date: day(300), test: 'Sodium', result: '130', range: '136-146' }]);
-  assert.equal(old.heat, 'open'); assert.match(old.say, /Two of three pieces fit\. Blood salt is the missing one\./);
+  assert.equal(old.heat, 'open'); assert.match(old.say, /Two of these three are in your record\. Blood salt needs checking\./);
 });
 test('a stopped medicine is never a live piece', () => {
   assert.equal(one('MED_OLD SYM_FATIGUE').steps[0].state, 'against');
@@ -38,7 +38,7 @@ test('the day after is only spoken of with enough days and a real gap', () => {
   const c = { evidence: fixture().evidence, checkins: seq.map((b, i) => ci(seq.length - 1 - i, b, seq[i - 1])) };
   const l = dayAfter(c, today).find(x => x.a === 'SYM_RUQ' && x.b === 'SYM_FATIGUE');
   assert.deepEqual([l.n, l.all, l.other], [4, 4, 0]);
-  assert.match(headsUp(c, today).line, /^After tummy pain, the next day brought tiredness 4 of 4 times/);
+  assert.match(headsUp(c, today).line, /^You had tummy pain today\. After days like this, you had tiredness the next day 4 times out of 4\./);
   assert.deepEqual(dayAfter({ evidence: c.evidence, checkins: c.checkins.slice(-4) }, today), []);
 });
 
@@ -65,8 +65,8 @@ test('the test that would tell most is the missing piece on the most trails', ()
 test('Today leads with the trail a new result touched, and Ellie is told what does not fit', () => {
   const c = fixture(); c.evidence.push(row('MED_A LAB_NA:low SYM_FATIGUE', { text: 'It began earlier' }));
   c.testResults = [{ date: day(3), test: 'Sodium', result: '130 mmol/L', range: '136-146' }];
-  const i = insight(c, today); assert.equal(i.kind, 'fresh'); assert.equal(i.trail, 'TR01'); assert.match(i.kick, /^New: /);
-  const t = trailsText(c, today); assert.match(t, /\[TR01\]/); assert.match(t, /What does not fit: It began earlier\./);
+  const i = insight(c, today); assert.equal(i.kind, 'fresh'); assert.equal(i.trail, 'TR01'); assert.match(i.kick, /^New result: /);
+  const t = trailsText(c, today); assert.match(t, /\[TR01\]/); assert.match(t, /Why it might be something else: It began earlier\./);
   assert.equal(insight({ ...c, evidence: [], checkins: [], notes: [] }, today), null);
 });
 test('up to three things go to the doctor, and a cooled trail stays home', () => {

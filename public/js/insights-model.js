@@ -101,11 +101,11 @@ export function areaCheckins(canon, areaId, now = new Date()) {
   const last = rows.filter(c => Number.isFinite(+c[s.key]) && c[s.key] !== '').pop();
   const recent = v.slice(-5).join(' → ');
   const w = Math.round(tr.week), b = Math.round(tr.before);
-  const words = tr.dir === 'easing' ? `Easing: about ${w} this week, from ${b} the week before.`
-    : tr.dir === 'higher' ? `Higher: about ${w} this week, from ${b} the week before. Worth mentioning to your doctor.`
-    : tr.dir === 'steady' ? `Steady: about ${w} this week, much as the week before.`
+  const words = tr.dir === 'easing' ? `Better: about ${w} this week. It was ${b} the week before.`
+    : tr.dir === 'higher' ? `Worse: about ${w} this week. It was ${b} the week before. Tell your doctor.`
+    : tr.dir === 'steady' ? `About the same: ${w} this week and ${b} the week before.`
     : `Your last check-ins: ${recent} out of 10.`;
-  return { ts: last?.tsUTC || '', title: 'Your check-ins', text: `${lower(s.label)} ${tr.dir ? `(${recent} out of 10). ` : ''}${words}`.replace(/^./, c => c.toUpperCase()) + (climbing(canon, s.key) && tr.dir !== 'higher' ? ' It has gone up three check-ins running; worth a word with your doctor.' : '') };
+  return { ts: last?.tsUTC || '', title: 'Your check-ins', text: `${lower(s.label)} ${tr.dir ? `(${recent} out of 10). ` : ''}${words}`.replace(/^./, c => c.toUpperCase()) + (climbing(canon, s.key) && tr.dir !== 'higher' ? ' It has gone up in your last three check-ins. Tell your doctor.' : '') };
 }
 
 // Medicines on her list that a note names, by brand or generic. A check-in

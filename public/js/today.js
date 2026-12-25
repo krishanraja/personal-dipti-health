@@ -321,7 +321,7 @@ export function startCheckin() {
 
 function checkinResult(verdict, a, ok, read = { lines: [] }) {
   const map = {
-    Steady: ['routine', read.lines.some(l => /lower than/.test(l)) && !read.lines.some(l => /higher than/.test(l)) ? 'Steady, and some of it easing' : 'Steady', 'Nothing has changed for the worse. Keep going with your plan.'],
+    Steady: ['routine', read.lines.some(l => /lower than/.test(l)) && !read.lines.some(l => /higher than/.test(l)) ? 'About the same, and some things are better' : 'About the same', 'Nothing has changed for the worse. Keep going with your plan.'],
     Changed: ['soon', 'Something changed', 'Not an emergency. Worth mentioning to the right doctor this week.'],
     'Act-today': ['urgent', 'Call your doctor today', a.bowels === 'diarrhoea' ? SICK_DAY : 'Pain this strong needs a same-day word with your doctor or dentist.'],
   };

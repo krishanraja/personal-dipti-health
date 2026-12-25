@@ -27,7 +27,7 @@ export function renderHome(root, ctx, h) {
   const tip = insight(canon, today, list), todo = nowQueue(canon, { today, skip: [] }).some(x => x.kind !== 'checkin');
   const redraw = () => renderHome(root, ctx, h);
   // A run of bad days is the headline: the picture never argues with the card.
-  if (run) { say.h = /[.?!]$/.test(run.title) ? run.title : `${run.title}.`; say.s = 'Each bar is a day. Shorter is easier.'; say.nights = null; }
+  if (run) { say.h = /[.?!]$/.test(run.title) ? run.title : `${run.title}.`; say.s = 'Each bar is one day. A shorter bar is a better day.'; say.nights = null; }
 
   const lead = run ? `<section class="f5-lead" data-one="run"><p><small>One thing for today</small><b>${esc(firstSentence(run.todo))}</b></p><span><button class="f5-pill ink" data-run-ok>Done</button>${me.dipti ? '<button class="f5-pill" data-run-share>Let Krish know</button>' : ''}</span></section>`
     : fc ? `<section class="f5-lead"><p><small>New in your folder</small><b>${esc(fc.title)}</b></p><span><button class="f5-pill ink" data-folder-open>Have a look</button><button class="f5-pill" data-folder-later>Later</button></span></section>`

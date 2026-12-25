@@ -12,7 +12,7 @@ test('only tests with a number and a printed range sit on the river, furthest ou
   const l = rivers(rows);
   assert.deepEqual(l.map(t => t.name), ['Cortisol', 'Liver, GGT', 'Haemoglobin']);
   assert.equal(l[0].last.text, '<0.4');
-  assert.deepEqual(resultsSay(l), { h: 'Cortisol stands out most.', s: 'Tap a test for its story.' });
+  assert.deepEqual(resultsSay(l), { h: 'Look at Cortisol first.', s: 'Tap a test to see more.' });
 });
 test('places stay on the river and on the right side of the band', () => {
   for (const [v, side] of [[38, 0], [39, 1], [4000, 1], [5, 0], [4, -1], [0, -1]]) {

@@ -13,9 +13,9 @@ export const MAX_DOTS = 10;
 
 // Everyday names for each clue key, used in "This helps with your … clue".
 export const CLUE_WORD = {
-  HYP_ADRENAL: 'steroid', HYP_SODIUM: 'sodium', HYP_SEDATION: 'sleepy-tablets', HYP_MYOPATHY: 'leg-strength',
-  HYP_SENSITISATION: 'pain-volume', HYP_BRUXISM: 'grinding', HYP_RLS: 'restless-legs', HYP_OSA: 'night-breathing',
-  HYP_MOOD: 'mood', HYP_HCQPIG: 'skin', HYP_INSULIN: 'blood-sugar',
+  HYP_ADRENAL: 'your steroid dose', HYP_SODIUM: 'your blood salt', HYP_SEDATION: 'your sleepy tablets', HYP_MYOPATHY: 'your leg strength',
+  HYP_SENSITISATION: 'your tooth pain', HYP_BRUXISM: 'teeth grinding', HYP_RLS: 'your restless legs', HYP_OSA: 'your breathing at night',
+  HYP_MOOD: 'your mood', HYP_HCQPIG: 'your skin', HYP_INSULIN: 'your blood sugar',
 };
 
 // One-tap signals. Each answer that "fits" counts once towards the clues it
@@ -102,7 +102,7 @@ export function dueSignals(canon, today = localDay(Date.now()), n = 2) {
 export function whyLine(canon, s) {
   const rows = clueRows(canon);
   const key = Object.values(s.fits).flat().find(k => rows[k]);
-  return key ? `This helps with your ${CLUE_WORD[key] || 'open'} clue.` : 'This helps your doctors see the pattern.';
+  return key && CLUE_WORD[key] ? `This helps your doctors look into ${CLUE_WORD[key]}.` : 'This helps your doctors see what is going on.';
 }
 
 // After a voice note: the clue it adds most to, if any, with how many of her
@@ -129,13 +129,13 @@ export function clueForNote(canon, heard, today = localDay(Date.now())) {
 // that would. General wording only; her own facts stay in the Sheet row.
 export const CLUE_META = {
   HYP_SODIUM: { title: 'Is your blood salt low?', owner: 'GP', test: 'A sodium blood test' },
-  HYP_ADRENAL: { title: 'Is the steroid cut leaving you short?', owner: 'Endocrinologist', test: 'A morning cortisol test, and a steroid card' },
-  HYP_SEDATION: { title: 'Are the sleepy tablets adding up?', owner: 'Psychiatrist', test: 'One review of all your sleepy tablets' },
+  HYP_ADRENAL: { title: 'Is your steroid dose too low?', owner: 'Endocrinologist', test: 'A morning cortisol test, and a steroid card' },
+  HYP_SEDATION: { title: 'Are your tablets together making you sleepy?', owner: 'Psychiatrist', test: 'One review of all your sleepy tablets' },
   HYP_MYOPATHY: { title: 'Are steroids weakening your legs?', owner: 'Rheumatologist', test: 'A strength check and a CK blood test' },
-  HYP_SENSITISATION: { title: 'Is the pain being turned up?', owner: 'Orofacial pain specialist', test: 'A face-pain specialist exam' },
-  HYP_BRUXISM: { title: 'Is grinding behind the tooth pain?', owner: 'Dentist', test: 'A jaw check, and a night guard' },
+  HYP_SENSITISATION: { title: 'Are your nerves making the pain feel stronger?', owner: 'Orofacial pain specialist', test: 'A face-pain specialist exam' },
+  HYP_BRUXISM: { title: 'Could teeth grinding be hurting your tooth?', owner: 'Dentist', test: 'A jaw check, and a night guard' },
   HYP_RLS: { title: 'Are your legs restless at night?', owner: 'GP', test: 'Ferritin and iron saturation' },
-  HYP_OSA: { title: 'Has your night breathing changed?', owner: 'Sleep physician', test: 'A home sleep test' },
+  HYP_OSA: { title: 'Is your breathing at night getting worse?', owner: 'Sleep physician', test: 'A home sleep test' },
   HYP_MOOD: { title: 'Is low mood part of the tiredness?', owner: 'Psychiatrist', test: 'A short mood check every two weeks' },
   HYP_HCQPIG: { title: 'Is a tablet darkening your skin?', owner: 'Dermatologist', test: 'A skin check' },
   HYP_INSULIN: { title: 'Is blood sugar darkening your skin?', owner: 'Endocrinologist', test: 'An afternoon sugar check' },

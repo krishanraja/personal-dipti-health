@@ -327,7 +327,16 @@ async function fiveWalk(p, vp, nav) {
   if (await must(`${V} [data-why]`, 'no way to follow a trail up')) { await pages(p, vp, 'inside: a trail explained', '.sheet'); await closeLayer(p); }
   if (await visibleClick(p, `${V} [data-next]:not([disabled])`)) { await wait(p, 900); await check(p, vp, 'inside: the next trail'); }
   if (await must(`${V} [data-step]`, 'no step on the next trail') && await must('.sheet [data-f]', 'could not follow one thing')) {
-    await wait(p, 900); await check(p, vp, 'inside: one thing');
+    await wait(p, 2600); await check(p, vp, 'inside: one thing');
+    // The tapped thing must travel to its new place, never land there in a frame.
+    const first = await p.evaluate(() => new Promise(done => {
+      const e = [...document.querySelectorAll('.in-nd:not(.me):not(.wait):not(.bye):not(:disabled)')][0]; if (!e || matchMedia('(prefers-reduced-motion: reduce)').matches) return done(0);
+      const at = () => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, a = at(); let one;
+      e.click(); requestAnimationFrame(() => requestAnimationFrame(() => { one = at(); }));
+      setTimeout(() => { const z = at(), far = Math.hypot(z[0] - a[0], z[1] - a[1]); done(far < 30 ? 0 : Math.hypot(one[0] - a[0], one[1] - a[1]) / far); }, 2600);
+    }));
+    if (first > .7) failures.push(`${vp.join('x')} inside: the tapped thing jumped instead of travelling`);
+    await check(p, vp, 'inside: after travelling');
     if (await visibleClick(p, `${V} [data-link]`)) { await wait(p, 300); await pages(p, vp, 'inside: a link', '.sheet'); await closeLayer(p); }
     if (await visibleClick(p, `${V} [data-all]`)) { await wait(p, 300); await pages(p, vp, 'inside: everything that touches it', '.sheet'); await closeLayer(p); }
     if (await must(`${V} [data-choose]`, 'no way to choose a thing')) { await pages(p, vp, 'inside: choose a thing', '.sheet'); await closeLayer(p); }

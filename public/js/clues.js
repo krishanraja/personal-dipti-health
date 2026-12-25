@@ -16,7 +16,7 @@ const ARROW = '<span class="bd-arrow" aria-hidden="true"><svg viewBox="0 0 24 24
 const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>';
 const dotRow = n => `<span class="dotrow" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`;
-const signs = n => (n > 1 ? `${n} signs in two weeks` : n === 1 ? '1 sign in two weeks' : 'No signs yet');
+const signs = n => (n > 1 ? `Noted ${n} times in two weeks` : n === 1 ? 'Noted once in two weeks' : 'Not noted yet');
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five'];
 const short = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const apptDay = a => (a ? new Date(`${a.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : '');
@@ -32,7 +32,7 @@ const nav = s => { screen = s; render(); };
 
 function render() {
   const canon = ctx.canon();
-  if (!canon) { root.innerHTML = '<div class="cl6"><p class="bd-kick">Clues</p><h1 class="bd-h1">Loading your record.</h1></div>'; return; }
+  if (!canon) { root.innerHTML = '<div class="cl6"><p class="bd-kick">Doctors</p><h1 class="bd-h1">Loading your record.</h1></div>'; return; }
   if (screen.name === 'doctors') return doctorsScreen(root, ctx, nav);
   const list = cluesList(canon, localDay(Date.now()));
   if (screen.name === 'clue') { const c = list.find(x => x.key === screen.key); if (c) return clueScreen(canon, c); }
@@ -48,10 +48,10 @@ function listScreen(canon, list) {
       <span class="cl-m">${dotRow(c.count)}<em>${signs(c.count)}</em></span></button>`;
   root.innerHTML = `<div class="cl6">
     <div class="cl-top"><button class="bd-round" data-home aria-label="Back to your next visit">${BACK}</button>${appt ? `<button class="bd-chip" data-appt aria-label="Questions for ${esc(apptLabel(appt))}">${esc(apptDay(appt))} ›</button>` : ''}</div>
-    <p class="bd-kick cl-k2">Every clue</p>
-    <h1 class="bd-h1">What we're testing.</h1>
-    ${list.length ? `<div class="cl-sum"><div><span>Open clues</span><b>${list.length}</b></div><div><span>Signs, 2 weeks</span><b>${total}</b></div><div><span>On your list</span><b>${list.filter(c => c.onList).length}</b></div></div>
-    <div class="cl-deck"></div>` : '<p class="bd-p cl-empty">No clues yet. They come from the research pack in your Sheet.</p>'}
+    <p class="bd-kick cl-k2">Doctors</p>
+    <h1 class="bd-h1">Questions to ask.</h1>
+    ${list.length ? `<div class="cl-sum"><div><span>Questions</span><b>${list.length}</b></div><div><span>Times noted, 2 weeks</span><b>${total}</b></div><div><span>On your list</span><b>${list.filter(c => c.onList).length}</b></div></div>
+    <div class="cl-deck"></div>` : '<p class="bd-p cl-empty">No questions yet.</p>'}
     ${list.length && !appt ? '<button class="bd-btn cl-qs" data-appt>Questions for your next appointment</button>' : ''}
   </div>`;
   root.onclick = e => {
@@ -60,28 +60,28 @@ function listScreen(canon, list) {
     if (e.target.closest('[data-appt]')) { screen = { name: 'appt', from: 'list' }; render(); }
   };
   const deck = root.querySelector('.cl-deck');
-  if (deck) pager(deck, list.map((c, i) => ({ html: card(c, i) })), { label: 'Clues' });
+  if (deck) pager(deck, list.map((c, i) => ({ html: card(c, i) })), { label: 'Questions' });
 }
 
 function clueScreen(canon, c) {
   const cells = [
     `<div class="hcell"><p class="bd-kick">Your last two weeks</p><div class="cl-days" role="img" aria-label="${esc(signs(c.count))}">${c.days.map(d => `<i class="${d}"></i>`).join('')}</div><div class="cl-dl"><span>${esc(short(c.window[0]))}</span><span>Today</span></div></div>`,
-    `<div class="hcell"><p class="bd-kick">What fits</p>${c.fits.length ? c.fits.map(f => `<div class="hrr"><span>${esc(f.label)}</span><small><b>${f.days}</b> ${f.days === 1 ? 'day' : 'days'}</small></div>`).join('') : '<p class="bd-p13 cl-none">Nothing yet. The one-tap questions on Today and your voice notes count here.</p>'}</div>`,
-    ...(c.test ? [`<div class="hcell"><p class="bd-kick">What would settle it</p><div class="hrr"><span>${esc(c.test)}</span><small>${esc(c.owner)}</small></div></div>`] : []),
+    `<div class="hcell"><p class="bd-kick">What you have noted</p>${c.fits.length ? c.fits.map(f => `<div class="hrr"><span>${esc(f.label)}</span><small><b>${f.days}</b> ${f.days === 1 ? 'day' : 'days'}</small></div>`).join('') : '<p class="bd-p13 cl-none">Nothing yet. The one-tap questions on Today and your voice notes count here.</p>'}</div>`,
+    ...(c.test ? [`<div class="hcell"><p class="bd-kick">What would answer it</p><div class="hrr"><span>${esc(c.test)}</span><small>${esc(c.owner)}</small></div></div>`] : []),
     ...(c.latest ? [`<div class="hcell"><p class="bd-kick">Your latest</p><p class="cl-latest">${esc(c.latest.line)}.</p></div>`] : []),
   ];
   root.innerHTML = `<div class="cl6 cl-one">
-    <div class="talk-top"><button class="bd-round" data-back aria-label="Back to clues">${BACK}</button>${c.owner ? `<span class="bd-chip cl-own"><i></i><span class="cl-own-pre">Owner: your </span>${esc(/^[A-Z][a-z]/.test(c.owner) ? c.owner.charAt(0).toLowerCase() + c.owner.slice(1) : c.owner)}</span>` : ''}</div>
-    <p class="bd-kick cl-k">Clue</p>
+    <div class="talk-top"><button class="bd-round" data-back aria-label="Back to questions">${BACK}</button>${c.owner ? `<span class="bd-chip cl-own"><i></i><span class="cl-own-pre">Owner: your </span>${esc(/^[A-Z][a-z]/.test(c.owner) ? c.owner.charAt(0).toLowerCase() + c.owner.slice(1) : c.owner)}</span>` : ''}</div>
+    <p class="bd-kick cl-k">A question for your doctor</p>
     <h1 class="bd-h1 cl-h">${esc(c.title)}</h1>
     ${c.plain ? `<p class="bd-p cl-sub">${esc(c.plain)}</p>` : ''}
     <div class="hstack cl-stack"></div>
     <div class="talk-foot"><button class="bd-btn" data-ellie>Ask Ellie</button>${c.ask ? `<button class="bd-btn ink grow" data-add ${c.onList ? 'disabled' : ''}>${c.onList ? 'On your list ✓' : `Add to appointment ${UP}`}</button>` : ''}</div>
   </div>`;
-  pager(root.querySelector('.cl-stack'), cells.map(html => ({ html })), { label: 'This clue' });
+  pager(root.querySelector('.cl-stack'), cells.map(html => ({ html })), { label: 'This question' });
   root.onclick = async e => {
     if (e.target.closest('[data-back]')) { screen = { name: screen.from || 'list' }; return render(); }
-    if (e.target.closest('[data-ellie]')) return ctx.openAsk(`Tell me about my clue: ${c.title}`);
+    if (e.target.closest('[data-ellie]')) return ctx.openAsk(`Tell me about this question for my doctor: ${c.title}`);
     const add = e.target.closest('[data-add]');
     if (add && !add.disabled) {
       add.disabled = true;
@@ -104,10 +104,10 @@ function apptScreen(canon, list) {
   const differ = medicines(canon).differ;
   const rows = picks.map(c => `<button class="cl-check" data-tick="${esc(c.key)}" aria-pressed="${c.onList}"><span class="cl-box${c.onList ? ' on' : ''}">${c.onList ? '✓' : ''}</span><span><b>${esc(c.ask)}</b><small>${esc(c.title)} · ${esc(signs(c.count))}</small></span></button>`);
   root.innerHTML = `<div class="cl6 cl-one">
-    <div class="talk-top"><button class="bd-round" data-back aria-label="Back to clues">${BACK}</button>${appt ? `<span class="bd-chip">${esc(apptDay(appt))}</span>` : ''}</div>
+    <div class="talk-top"><button class="bd-round" data-back aria-label="Back to questions">${BACK}</button>${appt ? `<span class="bd-chip">${esc(apptDay(appt))}</span>` : ''}</div>
     <p class="bd-kick cl-k">${appt ? 'Your next appointment' : 'Questions to take'}</p>
     <h1 class="bd-h1 cl-h">${picks.length ? `${NUM[picks.length] || picks.length} ${picks.length === 1 ? 'thing' : 'things'} to ask.` : 'Nothing to ask yet.'}</h1>
-    <p class="bd-p cl-sub">${appt?.with ? `With ${esc(appt.with)}. ` : ''}From your clues, in the order they matter most. Tap one to add it.</p>
+    <p class="bd-p cl-sub">${appt?.with ? `With ${esc(appt.with)}. ` : ''}The most important ones are first. Tap one to add it.</p>
     <div class="hstack cl-stack"></div>
     <div class="talk-foot"><button class="bd-btn" data-mine>Questions</button><button class="bd-btn ink grow" data-copy ${ticked.length ? '' : 'disabled'}>Copy as a note</button></div>
   </div>`;

@@ -61,7 +61,7 @@ export function trendOf(rows, key) {
   const a = pick(rows.slice(0, h)), b = pick(rows.slice(h));
   if (a.length < 3 || b.length < 3) return { word: 'Too few days', from: mean(a), to: mean(b), known: false };
   const m = mean(b) - mean(a);
-  return { word: m <= -MOVE ? 'Easing' : m >= MOVE ? 'Harder' : 'About the same', from: mean(a), to: mean(b), known: true };
+  return { word: m <= -MOVE ? 'Better' : m >= MOVE ? 'Worse' : 'About the same', from: mean(a), to: mean(b), known: true };
 }
 
 // Tiredness after a bad night beside tiredness after the other nights.
@@ -77,13 +77,13 @@ export function nights(rows) {
 export function todaySay(rows, { you = true, name = 'Dipti' } = {}) {
   const n = notedDays(rows), now = rows[rows.length - 1];
   const nt = nights(rows);
-  if (now.noted && nt) return { state: 'nights', h: 'Bad nights, tired days.', s: 'Orange days came after a bad night.', nights: nt };
+  if (now.noted && nt) return { state: 'nights', h: 'You are more tired after a bad night.', s: 'Orange bars are the days after a bad night.', nights: nt };
   if (n < ENOUGH) {
-    const s = n ? `${n} of the last ${rows.length} days noted. A few more and patterns show.` : 'Each day you tell me becomes a bar in the ring.';
-    return now.noted ? { state: 'in', h: 'Today is in.', s } : { state: 'few', h: you ? 'How is today?' : `How is ${name} today?`, s };
+    const s = n ? `${n} of the last ${rows.length} days noted. A few more days will show how you are doing.` : 'Tell me about your day and it shows here as a bar.';
+    return now.noted ? { state: 'in', h: 'Today is saved.', s } : { state: 'few', h: you ? 'How is today?' : `How is ${name} today?`, s };
   }
-  if (now.noted) return { state: 'in', h: 'Today is in.', s: 'Each bar is a day. Shorter is easier.' };
+  if (now.noted) return { state: 'in', h: 'Today is saved.', s: 'Each bar is one day. A shorter bar is a better day.' };
   const t = trendOf(rows);
-  const h = !t.known ? (you ? 'How is today?' : `How is ${name} today?`) : t.word === 'Easing' ? 'An easier week.' : t.word === 'Harder' ? 'A harder week.' : 'A week much like the last.';
-  return { state: 'week', h, s: 'Each bar is a day. Shorter is easier.' };
+  const h = !t.known ? (you ? 'How is today?' : `How is ${name} today?`) : t.word === 'Better' ? 'An easier week than last week.' : t.word === 'Worse' ? 'A harder week than last week.' : 'About the same as last week.';
+  return { state: 'week', h, s: 'Each bar is one day. A shorter bar is a better day.' };
 }

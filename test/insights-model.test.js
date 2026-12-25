@@ -47,7 +47,7 @@ test('a My care area carries its own check-in story; areas without a score do no
   const canon = { checkins: [ci(12, 6), ci(10, 6), ci(5, 3), ci(1, 2)] };
   const s = areaCheckins(canon, 'teeth', now);
   assert.equal(s.title, 'Your check-ins');
-  assert.match(s.text, /^Tooth pain \(6 → 6 → 3 → 2 out of 10\)\. Easing/);
+  assert.match(s.text, /^Tooth pain \(6 → 6 → 3 → 2 out of 10\)\. Better/);
   assert.equal(areaCheckins(canon, 'heart', now), null);
   assert.equal(areaCheckins({ checkins: [] }, 'teeth', now), null);
 });

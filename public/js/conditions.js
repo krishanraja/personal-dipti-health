@@ -118,7 +118,7 @@ function areaItems2(a) {
   const items = a.conditions.map(c => ({ html: `<button class="cond-row" data-c="${esc(c.id)}" ${c.id === sel ? 'aria-current="true"' : ''}><span class="area-t"><b>${esc(c.short)}</b>${c.line ? `<small>${esc(c.line)}</small>` : ''}</span>${tag(c.tag)}</button>` }));
   const story = storyFor(canon, a.id);
   if (story.length) {
-    items.push({ html: '<p class="lbl story-h">The story so far</p>', keep: true });
+    items.push({ html: '<p class="lbl story-h">What has happened</p>', keep: true });
     story.forEach((x, i) => items.push({ html: `<button class="story-row" data-story="${i}"><span class="story-when">${esc(x.ts ? fmtDate(x.ts, { year: true }) : '')}${x.ts ? ' · ' : ''}${esc(x.title)}</span><span class="story-text">${esc(lead(x.text))}</span>${lead(x.text) !== String(x.text).trim() ? '<small class="story-more">Tap to read it all</small>' : ''}</button>` }));
   }
   const g = a.doctor ? questionsByDoctor(canon).filter(q => q.who.startsWith(a.doctor) || a.doctor.startsWith(q.who.split(' (')[0])) : [];
@@ -174,7 +174,7 @@ function ownItems(z) {
     ['Comes from', c.evidence === 'Doc' ? 'A lab or scan report' : you() ? 'What you said' : 'What Dipti said'],
     ...(z.doctor ? [['Looks after it', esc(z.doctor.name)]] : []),
   ];
-  const items = [{ html: '<p class="kicker zfacts-h">Where it stands</p>', keep: true },
+  const items = [{ html: '<p class="kicker zfacts-h">How it is now</p>', keep: true },
     ...facts.map(([k, v]) => ({ html: `<dl class="zfacts zfact"><dt>${k}</dt><dd>${v}</dd></dl>` }))];
   // Medicines and results: the heading stays with its first row, and the
   // pager fits as many rows on a page as there is room for.
@@ -274,7 +274,7 @@ function mapView(box, z) {
   const links = z.links;
   if (!links.length) {
     box.innerHTML = `<section class="zsec map-empty"><p class="kicker">How it connects</p>
-      <p>Nothing in ${yours()} research pack links ${esc(z.short.toLowerCase())} to the rest of ${yours()} record.</p>
+      <p>We found no links between ${esc(z.short.toLowerCase())} and the rest of ${yours()} record.</p>
       <p class="soft">So you can look at it on its own. If it changes, ${esc(DOCTOR.name)} can help you think it through.</p></section>`;
     return;
   }
@@ -330,7 +330,7 @@ function storyHtml(l) {
   return `<p class="kicker k-${l.kind}"><i class="kdot"></i>${esc(KINDS[l.kind])}</p><h3 class="sheet-title">${esc(l.label)}</h3>
     ${s.plain ? `<p class="ls-plain">${esc(s.plain)}</p>` : ''}
     ${s.ask ? `<div class="answer-box"><p class="kicker">Worth asking</p><p>${esc(s.ask)}</p></div>` : ''}
-    ${s.more ? `<p class="meta">Linked ${s.more + 1} ways in ${yours()} research pack.</p>` : ''}`;
+    ${s.more ? `<p class="meta">Linked ${s.more + 1} ways in ${yours()} record.</p>` : ''}`;
 }
 
 // One link's story in a sheet, with previous and next so she can read them all.
@@ -494,7 +494,7 @@ function renderArea6(canon, a) {
     tile6('pill', 'Medicines', meds.length, meds.length ? meds.slice(0, 2).map(m => m.name).join(', ') : 'None linked', 'data-t="meds"'),
     tile6('drop', 'Results', results.length, results.length ? (warm ? `${results.find(r => cardLabel(r).tone === 'warm').def.short} ${warm.text.toLowerCase()}` : 'Nothing out of range') : 'None linked', 'data-t="results"'),
     tile6('ask', 'To ask', qs.length, a.doctor ? `For ${a.doctor}` : 'Questions', 'data-t="qs"'),
-    tile6('history', 'The story so far', story.length, latest ? `Latest ${latest}` : 'Nothing yet', 'data-t="story"'),
+    tile6('history', 'What has happened', story.length, latest ? `Latest ${latest}` : 'Nothing yet', 'data-t="story"'),
     a.doctor ? tile6('sparkle', 'Write a note', '', `To ${a.doctor}`, 'data-t="note"') : tile6('sparkle', `Ask ${DOCTOR.first}`, '', 'About this part of you', 'data-t="ask6"'),
   ];
   root.innerHTML = `<div class="cv care area6">
@@ -513,7 +513,7 @@ function renderArea6(canon, a) {
     meds: () => listSheet(a.label, 'Medicines', meds.map(m => ({ title: m.name, sub: `${m.dose || ''} ${m.timing || ''}`.trim() }))),
     results: () => listSheet(a.label, 'Results', results.map(resultRow)),
     qs: () => listSheet(a.label, a.doctor ? `To ask ${a.doctor}` : 'To ask', qs.map(q => ({ title: q.question }))),
-    story: () => listSheet(a.label, 'The story so far', story.map(x => ({ title: x.title, sub: `${x.ts ? fmtDate(x.ts, { year: true }) + ' · ' : ''}${x.text}` }))),
+    story: () => listSheet(a.label, 'What has happened', story.map(x => ({ title: x.title, sub: `${x.ts ? fmtDate(x.ts, { year: true }) + ' · ' : ''}${x.text}` }))),
   };
   fitTiles(box, tiles, t => open[t]?.());
 }
@@ -527,7 +527,7 @@ function renderCond6(canon, areas) {
   const group = Object.fromEntries(GROUPS)[z.group];
   const facts = [['Status', `${group}${z.priority ? `, priority ${z.priority.n} for ${you() ? 'you' : 'her'} now` : ''}`], ...(since(c.since) ? [['Since', since(c.since)]] : []), ['Comes from', c.evidence === 'Doc' ? 'A lab or scan report' : you() ? 'What you said' : 'What Dipti said'], ...(z.doctor ? [['Looks after it', z.doctor.name]] : [])];
   const tiles = [
-    tile6('check', 'Where it stands', '', group, 'data-t="facts"'),
+    tile6('check', 'How it is now', '', group, 'data-t="facts"'),
     tile6('history', `From ${yours()} record`, '', c.notes ? firstS(c.notes) : 'Nothing written yet', 'data-t="notes"'),
     tile6('pill', 'Medicines', z.meds.length, z.meds.length ? z.meds.slice(0, 2).map(m => m.med.name).join(', ') : 'None linked', 'data-t="meds"'),
     tile6('drop', 'Results', z.results.length, z.results.length ? (warm ? warm.text : 'Nothing out of range') : 'None linked', 'data-t="results"'),
@@ -545,7 +545,7 @@ function renderCond6(canon, areas) {
   box.querySelector('[data-ask]').onclick = () => ctx.openAsk(askAbout(z));
   const open = {
     map: () => { tab = 'map'; render(); },
-    facts: () => listSheet(z.short, 'Where it stands', [...facts.map(([k, v]) => ({ title: v, sub: k })), ...(c.name !== z.short ? [{ title: c.name, sub: `In ${yours()} record as` }] : []), ...(c.plain ? [{ title: c.plain, sub: 'In plain words' }] : [])]),
+    facts: () => listSheet(z.short, 'How it is now', [...facts.map(([k, v]) => ({ title: v, sub: k })), ...(c.name !== z.short ? [{ title: c.name, sub: `In ${yours()} record as` }] : []), ...(c.plain ? [{ title: c.plain, sub: 'In plain words' }] : [])]),
     notes: () => listSheet(z.short, `From ${yours()} record`, String(c.notes || '').split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean).map(t => ({ title: t }))),
     meds: () => listSheet(z.short, 'Medicines', z.meds.map(({ med }) => ({ title: med.name, sub: `${med.dose || ''} ${med.timing || ''}`.trim() }))),
     results: () => listSheet(z.short, 'Results', z.results.map(resultRow)),
